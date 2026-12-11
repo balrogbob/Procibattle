@@ -1,0 +1,619 @@
+"""Low-poly mesh building blocks, model hierarchy and exporters (OBJ, GLB).
+
+Standard library only. Conventions:
+  * 1 unit = 1 metre, +Y is up, models face +Z, and -X is the model's right.
+  * Triangles wind counter-clockwise seen from outside (front faces), as glTF expects.
+  * Shading is flat: every triangle has its own normal (the low-poly RTS look).
+  * Each triangle stores a material name (a slot from atlas.SLOTS) and UVs local
+    to that material's tile; the exporters map them into the shared atlas.
+"""
+
+import json
+import math
+import struct
+from array import array
+
+from . import atlas
+
+# --------------------------------------------------------------------------- vectors
+
+
+def add(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def mul(a, s):
+    return (a[0] * s, a[1] * s, a[2] * s)
+
+
+def dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def length(a):
+    return math.sqrt(dot(a, a))
+
+
+def normalize(a):
+    n = length(a)
+    return (a[0] / n, a[1] / n, a[2] / n) if n > 1e-12 else (0.0, 0.0, 0.0)
+
+
+def centroid(points):
+    n = float(len(points))
+    return (sum(p[0] for p in points) / n, sum(p[1] for p in points) / n, sum(p[2] for p in points) / n)
+
+
+def lerp(a, b, t):
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
+
+
+# --------------------------------------------------------------------------- matrices
+# 4x4 row-major nested lists; points are column vectors: p' = M p.
+
+IDENTITY = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
+
+
+def matmul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
+def compose(*matrices):
+    """compose(A, B, C) = A @ B @ C: C is applied first."""
+    out = IDENTITY
+    for m in matrices:
+        out = matmul(out, m)
+    return out
+
+
+def translate(x, y=0.0, z=0.0):
+    if isinstance(x, (tuple, list)):
+        x, y, z = x
+    return [[1.0, 0.0, 0.0, x], [0.0, 1.0, 0.0, y], [0.0, 0.0, 1.0, z], [0.0, 0.0, 0.0, 1.0]]
+
+
+def scale(x, y=None, z=None):
+    y = x if y is None else y
+    z = x if z is None else z
+    return [[x, 0.0, 0.0, 0.0], [0.0, y, 0.0, 0.0], [0.0, 0.0, z, 0.0], [0.0, 0.0, 0.0, 1.0]]
+
+
+def rot_x(a):
+    """Positive angles turn +Y towards +Z (pitch a +Z-pointing barrel up with a negative angle)."""
+    c, s = math.cos(a), math.sin(a)
+    return [[1.0, 0.0, 0.0, 0.0], [0.0, c, -s, 0.0], [0.0, s, c, 0.0], [0.0, 0.0, 0.0, 1.0]]
+
+
+def rot_y(a):
+    """Positive angles turn +Z towards +X (a left turn, seen from above)."""
+    c, s = math.cos(a), math.sin(a)
+    return [[c, 0.0, s, 0.0], [0.0, 1.0, 0.0, 0.0], [-s, 0.0, c, 0.0], [0.0, 0.0, 0.0, 1.0]]
+
+
+def rot_z(a):
+    """Positive angles turn +X towards +Y."""
+    c, s = math.cos(a), math.sin(a)
+    return [[c, -s, 0.0, 0.0], [s, c, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
+
+
+def euler(rx=0.0, ry=0.0, rz=0.0):
+    """Rotation about X, then Y, then Z (matrix Rz @ Ry @ Rx)."""
+    if isinstance(rx, (tuple, list)):
+        rx, ry, rz = rx
+    return compose(rot_z(rz), rot_y(ry), rot_x(rx))
+
+
+def apply(m, p):
+    return (m[0][0] * p[0] + m[0][1] * p[1] + m[0][2] * p[2] + m[0][3],
+            m[1][0] * p[0] + m[1][1] * p[1] + m[1][2] * p[2] + m[1][3],
+            m[2][0] * p[0] + m[2][1] * p[1] + m[2][2] * p[2] + m[2][3])
+
+
+def _det3(m):
+    return (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+            - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+            + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+
+
+def euler_to_quat(rx, ry, rz):
+    """Quaternion (x, y, z, w) for euler(rx, ry, rz)."""
+    def q(axis, a):
+        s = math.sin(a / 2.0)
+        return (math.cos(a / 2.0), axis[0] * s, axis[1] * s, axis[2] * s)
+
+    def qmul(a, b):
+        aw, ax, ay, az = a
+        bw, bx, by, bz = b
+        return (aw * bw - ax * bx - ay * by - az * bz,
+                aw * bx + ax * bw + ay * bz - az * by,
+                aw * by - ax * bz + ay * bw + az * bx,
+                aw * bz + ax * by - ay * bx + az * bw)
+
+    w, x, y, z = qmul(qmul(q((0, 0, 1), rz), q((0, 1, 0), ry)), q((1, 0, 0), rx))
+    return (x, y, z, w)
+
+
+# --------------------------------------------------------------------------- mesh
+
+def _newell(points):
+    nx = ny = nz = 0.0
+    for i, a in enumerate(points):
+        b = points[(i + 1) % len(points)]
+        nx += (a[1] - b[1]) * (a[2] + b[2])
+        ny += (a[2] - b[2]) * (a[0] + b[0])
+        nz += (a[0] - b[0]) * (a[1] + b[1])
+    return (nx, ny, nz)
+
+
+def planar_uv(points, normal):
+    """Project a face into its material tile, keeping its aspect ratio.
+
+    Horizontal faces use world X/Z; other faces keep "down" pointing down the
+    tile, so stripes and planks line up between neighbouring faces.
+    """
+    if abs(normal[1]) > 0.7:
+        u_axis, v_axis = (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)
+    else:
+        u_axis = normalize(cross((0.0, 1.0, 0.0), normal))
+        v_axis = normalize(cross(normal, u_axis))
+        if v_axis[1] > 0:
+            v_axis = mul(v_axis, -1.0)
+    us = [dot(p, u_axis) for p in points]
+    vs = [dot(p, v_axis) for p in points]
+    u0, v0 = min(us), min(vs)
+    w, h = max(us) - u0, max(vs) - v0
+    extent = max(w, h, 1e-9)
+    du, dv = (1.0 - w / extent) / 2.0, (1.0 - h / extent) / 2.0  # centre in the tile
+    return [((u - u0) / extent + du, (v - v0) / extent + dv) for u, v in zip(us, vs)]
+
+
+class Mesh:
+    """A bag of flat-shaded triangles: (p0, p1, p2, uv0, uv1, uv2, material)."""
+
+    def __init__(self):
+        self.tris = []
+
+    def __len__(self):
+        return len(self.tris)
+
+    def poly(self, points, material, outward=None, uvs=None):
+        """Add a convex polygon. If `outward` (a point inside the solid) is
+        given, the polygon is flipped if needed so its front faces away from it."""
+        points = [tuple(float(c) for c in p) for p in points]
+        n = _newell(points)
+        if length(n) < 1e-10:
+            return self
+        if outward is not None and dot(n, sub(centroid(points), outward)) < 0:
+            points.reverse()
+            if uvs is not None:
+                uvs = list(reversed(uvs))
+            n = mul(n, -1.0)
+        if uvs is None:
+            uvs = planar_uv(points, normalize(n))
+        for i in range(1, len(points) - 1):
+            a, b, c = points[0], points[i], points[i + 1]
+            if length(cross(sub(b, a), sub(c, a))) > 1e-10:
+                self.tris.append((a, b, c, uvs[0], uvs[i], uvs[i + 1], material))
+        return self
+
+    def merge(self, other, matrix=None):
+        if matrix is None:
+            self.tris.extend(other.tris)
+            return self
+        flip = _det3(matrix) < 0
+        for a, b, c, ua, ub, uc, m in other.tris:
+            a, b, c = apply(matrix, a), apply(matrix, b), apply(matrix, c)
+            if flip:
+                self.tris.append((a, c, b, ua, uc, ub, m))
+            else:
+                self.tris.append((a, b, c, ua, ub, uc, m))
+        return self
+
+    def transformed(self, *matrices):
+        return Mesh().merge(self, compose(*matrices))
+
+    def mirrored_x(self):
+        return self.transformed(scale(-1.0, 1.0, 1.0))
+
+    def bounds(self):
+        if not self.tris:
+            return (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)
+        pts = [p for t in self.tris for p in t[:3]]
+        return (tuple(min(p[i] for p in pts) for i in range(3)),
+                tuple(max(p[i] for p in pts) for i in range(3)))
+
+
+def _face_material(mats, normal, default_key="side"):
+    """mats is a material name, or a dict keyed by top/bottom/front/back/left/right/side."""
+    if isinstance(mats, str):
+        return mats
+    nx, ny, nz = normal
+    ax = max(abs(nx), abs(ny), abs(nz))
+    if ax == abs(ny):
+        key = "top" if ny > 0 else "bottom"
+    elif ax == abs(nz):
+        key = "front" if nz > 0 else "back"
+    else:
+        key = "left" if nx > 0 else "right"
+    return mats.get(key, mats.get(default_key, mats.get("default", "paint")))
+
+
+def _add_faces(mesh, faces, mats, inside):
+    for face in faces:
+        n = _newell(face)
+        if dot(n, sub(centroid(face), inside)) < 0:
+            n = mul(n, -1.0)
+        mesh.poly(face, _face_material(mats, normalize(n)), outward=inside)
+    return mesh
+
+
+# --------------------------------------------------------------------------- primitives
+
+def hexa(corners, mats="paint"):
+    """Solid from 8 corners: 4 bottom then 4 top, each in order around the face."""
+    b, t = corners[:4], corners[4:]
+    faces = [list(b), list(t)] + [[b[i], b[(i + 1) % 4], t[(i + 1) % 4], t[i]] for i in range(4)]
+    return _add_faces(Mesh(), faces, mats, centroid(corners))
+
+
+def box(sx, sy, sz, mats="paint", center=(0.0, 0.0, 0.0), top=(1.0, 1.0), shift=(0.0, 0.0)):
+    """Box of size sx*sy*sz around `center`. `top` scales the top face (x, z)
+    for a tapered box and `shift` slides the top face (x, z) for a sloped one."""
+    cx, cy, cz = center
+    hx, hy, hz = sx / 2.0, sy / 2.0, sz / 2.0
+    tx, tz = hx * top[0], hz * top[1]
+    bottom = [(cx - hx, cy - hy, cz - hz), (cx + hx, cy - hy, cz - hz),
+              (cx + hx, cy - hy, cz + hz), (cx - hx, cy - hy, cz + hz)]
+    sx_, sz_ = cx + shift[0], cz + shift[1]
+    upper = [(sx_ - tx, cy + hy, sz_ - tz), (sx_ + tx, cy + hy, sz_ - tz),
+             (sx_ + tx, cy + hy, sz_ + tz), (sx_ - tx, cy + hy, sz_ + tz)]
+    return hexa(bottom + upper, mats)
+
+
+def extrude(profile_zy, width, mats="paint", x_center=0.0):
+    """Prism from a convex side profile [(z, y), ...], extruded along X."""
+    hw = width / 2.0
+    left = [(x_center + hw, y, z) for z, y in profile_zy]
+    right = [(x_center - hw, y, z) for z, y in profile_zy]
+    n = len(profile_zy)
+    faces = [left, right] + [[left[i], left[(i + 1) % n], right[(i + 1) % n], right[i]] for i in range(n)]
+    return _add_faces(Mesh(), faces, mats, centroid(left + right))
+
+
+def loft(rings, mats="paint", caps=(True, True), cap_mats=None, edge_mats=None, seg_mats=None):
+    """Skin a list of rings (equal-length lists of 3D points).
+
+    edge_mats[i] sets the material of ring edge i along the whole loft;
+    seg_mats[j] sets the material of the whole segment between ring j and j+1;
+    cap_mats = (start, end) materials of the end caps.
+    """
+    m = Mesh()
+    n = len(rings[0])
+    centres = [centroid(r) for r in rings]
+    for j in range(len(rings) - 1):
+        a, b = rings[j], rings[j + 1]
+        inside = lerp(centres[j], centres[j + 1], 0.5)
+        for i in range(n):
+            i2 = (i + 1) % n
+            mat = mats
+            if seg_mats is not None and seg_mats[j] is not None:
+                mat = seg_mats[j]
+            if edge_mats is not None and edge_mats[i] is not None:
+                mat = edge_mats[i]
+            m.poly([a[i], a[i2], b[i2], b[i]], mat, outward=inside)
+    cap_mats = cap_mats or (mats, mats)
+    if caps[0]:
+        m.poly(rings[0], cap_mats[0], outward=centres[1])
+    if caps[1]:
+        m.poly(rings[-1], cap_mats[1], outward=centres[-2])
+    return m
+
+
+def ring(center, rx, ry, sides=8, axis="z", phase=None):
+    """Ellipse of `sides` points around `center`, perpendicular to `axis`.
+    rx, ry are the radii along the two other axes (x/y for z, x/z for y, z/y for x)."""
+    phase = math.pi / sides if phase is None else phase
+    cx, cy, cz = center
+    pts = []
+    for i in range(sides):
+        a = phase + 2.0 * math.pi * i / sides
+        c, s = math.cos(a) * rx, math.sin(a) * ry
+        if axis == "z":
+            pts.append((cx + c, cy + s, cz))
+        elif axis == "y":
+            pts.append((cx + c, cy, cz + s))
+        else:
+            pts.append((cx, cy + s, cz + c))
+    return pts
+
+
+def cylinder(r0, r1, length_, mats="metal", sides=8, axis="y", center=(0.0, 0.0, 0.0), cap_mats=None):
+    """Cylinder or cone of radii r0 (start) and r1 (end) centred on `center`.
+    Along "y" it runs bottom to top, along "z" back to front, along "x" right to left."""
+    h = length_ / 2.0
+    cx, cy, cz = center
+    if axis == "y":
+        a, b = (cx, cy - h, cz), (cx, cy + h, cz)
+    elif axis == "z":
+        a, b = (cx, cy, cz - h), (cx, cy, cz + h)
+    else:
+        a, b = (cx - h, cy, cz), (cx + h, cy, cz)
+    r0 = max(r0, 1e-4)
+    r1 = max(r1, 1e-4)
+    rings = [ring(a, r0, r0, sides, axis), ring(b, r1, r1, sides, axis)]
+    return loft(rings, mats, cap_mats=cap_mats or (mats, mats))
+
+
+def sphere(radius, mats="paint", lat=6, lon=8, center=(0.0, 0.0, 0.0), stretch=(1.0, 1.0, 1.0),
+           hemisphere=False):
+    """Low-poly UV sphere (or the top half of one, with a flat base)."""
+    cx, cy, cz = center
+    sx, sy, sz = stretch
+    top = math.pi / 2.0
+    bottom = 0.0 if hemisphere else -math.pi / 2.0
+    rings = []
+    for i in range(lat + 1):
+        phi = bottom + (top - bottom) * i / lat
+        y = math.sin(phi) * radius * sy
+        r = math.cos(phi) * radius
+        rings.append([(cx + math.cos(t) * r * sx, cy + y, cz + math.sin(t) * r * sz)
+                      for t in (2.0 * math.pi * k / lon for k in range(lon))])
+    m = Mesh()
+    c = (cx, cy, cz)
+    for j in range(lat):
+        for k in range(lon):
+            k2 = (k + 1) % lon
+            m.poly([rings[j][k], rings[j][k2], rings[j + 1][k2], rings[j + 1][k]], mats, outward=c)
+    if hemisphere:
+        m.poly(rings[0], mats, outward=add(c, (0.0, radius, 0.0)))
+    return m
+
+
+def panel(center, u, v, material, thickness=0.0):
+    """Flat quad (a decal) spanning center +/- u +/- v, facing cross(u, v).
+    Give it a thickness to turn it into a thin slab instead."""
+    n = normalize(cross(u, v))
+    corners = [add(add(center, mul(u, su)), mul(v, sv)) for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    if thickness <= 0:
+        return Mesh().poly(corners, material, outward=sub(center, n))
+    back = [sub(p, mul(n, thickness)) for p in corners]
+    return hexa(back + corners, material)
+
+
+def wing(root_chord, tip_chord, span, sweep=0.0, thickness=0.12, mats="paint", tip_mat=None,
+         decal=None, decal_at=0.7):
+    """Tapered, swept wing along +X from the root at x=0, leading edge at z=0.
+
+    The airfoil is a flat-topped hexagon of constant thickness, so a decal can
+    sit on its flat upper surface: decal="insignia" puts one at `decal_at` of
+    the span. Rotate/mirror the result for dihedral, fins and the other side.
+    """
+    def section(x, chord, z_le):
+        t = thickness / 2.0
+        return [(x, 0.0, z_le), (x, t, z_le - 0.2 * chord), (x, t, z_le - 0.7 * chord),
+                (x, 0.0, z_le - chord), (x, -t, z_le - 0.7 * chord), (x, -t, z_le - 0.2 * chord)]
+
+    m = loft([section(0.0, root_chord, 0.0), section(span, tip_chord, -sweep)], mats,
+             cap_mats=(mats, tip_mat or mats))
+    if decal:
+        s = decal_at
+        chord = root_chord + (tip_chord - root_chord) * s
+        z_le = -sweep * s
+        size = min(0.22 * chord, 0.2 * span)
+        c = (span * s, thickness / 2.0 + 0.01, z_le - 0.45 * chord)
+        m.merge(panel(c, (0.0, 0.0, -size), (size, 0.0, 0.0), decal))  # faces up
+    return m
+
+
+# --------------------------------------------------------------------------- models
+
+class Part:
+    def __init__(self, name, mesh=None, offset=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), parent=None):
+        self.name = name
+        self.mesh = mesh if mesh is not None else Mesh()
+        self.offset = tuple(offset)
+        self.rot = tuple(rot)
+        self.parent = parent
+
+    def local_matrix(self):
+        return compose(translate(self.offset), euler(self.rot))
+
+
+class Model:
+    """A hierarchy of named parts. Each part's mesh is in its own space, around
+    its pivot; `offset` places the pivot in the parent's space and `rot` turns
+    the part about it (so a turret can traverse and a barrel can elevate)."""
+
+    def __init__(self, name, meta=None):
+        self.name = name
+        self.parts = {}
+        self.meta = dict(meta or {})
+
+    def add(self, name, mesh=None, offset=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), parent=None):
+        if name in self.parts:
+            raise ValueError(f"duplicate part {name!r}")
+        if parent is not None and parent not in self.parts:
+            raise ValueError(f"unknown parent {parent!r}")
+        part = Part(name, mesh, offset, rot, parent)
+        self.parts[name] = part
+        return part
+
+    def world_matrix(self, name):
+        part = self.parts[name]
+        m = part.local_matrix()
+        while part.parent is not None:
+            part = self.parts[part.parent]
+            m = matmul(part.local_matrix(), m)
+        return m
+
+    def world_mesh(self):
+        out = Mesh()
+        for name, part in self.parts.items():
+            out.merge(part.mesh, self.world_matrix(name))
+        return out
+
+    def triangle_count(self):
+        return sum(len(p.mesh) for p in self.parts.values())
+
+    def to_arrays(self, scheme="woodland", team="blue"):
+        """Flat, world-space vertex lists for engines that take raw buffers
+        (ursina's Mesh, moderngl, pyglet...). Three vertices per triangle."""
+        colours = atlas.slot_colours(scheme, team)
+        positions, normals, uvs, colors = [], [], [], []
+        for a, b, c, ua, ub, uc, mat in self.world_mesh().tris:
+            n = normalize(cross(sub(b, a), sub(c, a)))
+            col = tuple(x / 255.0 for x in colours[mat]) + (1.0,)
+            for p, uv in ((a, ua), (b, ub), (c, uc)):
+                positions.append(p)
+                normals.append(n)
+                uvs.append(atlas.to_atlas(mat, *uv))
+                colors.append(col)
+        return {"positions": positions, "normals": normals, "uvs": uvs, "colors": colors}
+
+
+# --------------------------------------------------------------------------- exporters
+
+def export_obj(model, path, texture="atlas.png", scheme="woodland", team="blue"):
+    """Write model.obj + model.mtl. Each part is an `o` group placed in world
+    space; vertices also carry colours (`v x y z r g b`) for untextured use.
+    Pivots for animating parts are written to the .json from export_meta."""
+    import os
+
+    base = os.path.splitext(path)[0]
+    mtl_name = os.path.basename(base) + ".mtl"
+    colours = atlas.slot_colours(scheme, team)
+    lines = [f"# {model.name} - procibattle assetgen", f"mtllib {mtl_name}"]
+    vi = 1
+    for name, part in model.parts.items():
+        if not part.mesh.tris:
+            continue
+        lines.append(f"o {name}")
+        lines.append("usemtl atlas")
+        world = Mesh().merge(part.mesh, model.world_matrix(name))
+        for a, b, c, ua, ub, uc, mat in world.tris:
+            n = normalize(cross(sub(b, a), sub(c, a)))
+            r, g, bl = (x / 255.0 for x in colours[mat])
+            for p in (a, b, c):
+                lines.append(f"v {p[0]:.5f} {p[1]:.5f} {p[2]:.5f} {r:.3f} {g:.3f} {bl:.3f}")
+            for uv in (ua, ub, uc):
+                u, v = atlas.to_atlas(mat, *uv)
+                lines.append(f"vt {u:.5f} {1.0 - v:.5f}")
+            lines.append(f"vn {n[0]:.4f} {n[1]:.4f} {n[2]:.4f}")
+            vn = (vi + 2) // 3
+            lines.append(f"f {vi}/{vi}/{vn} {vi + 1}/{vi + 1}/{vn} {vi + 2}/{vi + 2}/{vn}")
+            vi += 3
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    with open(base + ".mtl", "w") as f:
+        f.write("newmtl atlas\nKa 1 1 1\nKd 1 1 1\nKs 0 0 0\nd 1\nillum 1\n"
+                f"map_Kd {texture}\n")
+
+
+def export_meta(model, path):
+    """JSON sidecar: part hierarchy, pivots (world space) and model metadata."""
+    parts = []
+    for name, part in model.parts.items():
+        m = model.world_matrix(name)
+        lo, hi = part.mesh.bounds()
+        parts.append({
+            "name": name, "parent": part.parent,
+            "offset": [round(x, 4) for x in part.offset],
+            "rotation_euler_xyz": [round(x, 4) for x in part.rot],
+            "pivot_world": [round(m[i][3], 4) for i in range(3)],
+            "local_bounds": [[round(x, 4) for x in lo], [round(x, 4) for x in hi]],
+            "triangles": len(part.mesh),
+        })
+    lo, hi = model.world_mesh().bounds()
+    data = {"name": model.name, "meta": model.meta, "units": "metres, +Y up, facing +Z",
+            "bounds": [[round(x, 4) for x in lo], [round(x, 4) for x in hi]],
+            "triangles": model.triangle_count(), "parts": parts}
+    with open(path, "w") as f:
+        json.dump(data, f, indent=2)
+
+
+def export_glb(model, path, texture_png=None, texture_uri="atlas.png"):
+    """Write a binary glTF with one node per part (keeping the hierarchy, so
+    turrets, propellers and limbs can be animated). `texture_png` (bytes) embeds
+    the atlas; without it the file points at `texture_uri` next to it."""
+    blob = bytearray()
+    views, accessors, meshes, nodes = [], [], [], []
+
+    def push(data, target=None):
+        while len(blob) % 4:
+            blob.append(0)
+        view = {"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)}
+        if target:
+            view["target"] = target
+        blob.extend(data)
+        views.append(view)
+        return len(views) - 1
+
+    index = {name: i for i, name in enumerate(model.parts)}
+    for name, part in model.parts.items():
+        node = {"name": name}
+        if any(part.offset):
+            node["translation"] = list(part.offset)
+        if any(part.rot):
+            node["rotation"] = list(euler_to_quat(*part.rot))
+        children = [index[n] for n, p in model.parts.items() if p.parent == name]
+        if children:
+            node["children"] = children
+        if part.mesh.tris:
+            pos, nor, tex = array("f"), array("f"), array("f")
+            for a, b, c, ua, ub, uc, mat in part.mesh.tris:
+                n = normalize(cross(sub(b, a), sub(c, a)))
+                for p, uv in ((a, ua), (b, ub), (c, uc)):
+                    pos.extend(p)
+                    nor.extend(n)
+                    tex.extend(atlas.to_atlas(mat, *uv))
+            count = len(pos) // 3
+            lo = [min(pos[i::3]) for i in range(3)]
+            hi = [max(pos[i::3]) for i in range(3)]
+            attrs = {}
+            for key, arr_, kind, extra in (("POSITION", pos, "VEC3", {"min": lo, "max": hi}),
+                                           ("NORMAL", nor, "VEC3", {}), ("TEXCOORD_0", tex, "VEC2", {})):
+                v = push(arr_.tobytes(), 34962)
+                acc = {"bufferView": v, "componentType": 5126, "count": count, "type": kind}
+                acc.update(extra)
+                accessors.append(acc)
+                attrs[key] = len(accessors) - 1
+            meshes.append({"name": name, "primitives": [{"attributes": attrs, "material": 0, "mode": 4}]})
+            node["mesh"] = len(meshes) - 1
+        nodes.append(node)
+
+    if texture_png is not None:
+        image = {"bufferView": push(bytes(texture_png)), "mimeType": "image/png"}
+    else:
+        image = {"uri": texture_uri}
+    while len(blob) % 4:
+        blob.append(0)
+
+    gltf = {
+        "asset": {"version": "2.0", "generator": "procibattle assetgen"},
+        "scene": 0,
+        "scenes": [{"name": model.name, "nodes": [index[n] for n, p in model.parts.items() if p.parent is None],
+                    "extras": model.meta}],
+        "nodes": nodes, "meshes": meshes,
+        "materials": [{"name": "atlas", "pbrMetallicRoughness": {
+            "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.85}}],
+        "textures": [{"sampler": 0, "source": 0}],
+        "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
+        "images": [image],
+        "buffers": [{"byteLength": len(blob)}],
+        "bufferViews": views, "accessors": accessors,
+    }
+    js = json.dumps(gltf, separators=(",", ":")).encode()
+    js += b" " * ((4 - len(js) % 4) % 4)
+    total = 12 + 8 + len(js) + 8 + len(blob)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, total))
+        f.write(struct.pack("<I4s", len(js), b"JSON") + js)
+        f.write(struct.pack("<I4s", len(blob), b"BIN\x00") + bytes(blob))
