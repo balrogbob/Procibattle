@@ -6,7 +6,7 @@ import struct
 import tempfile
 import unittest
 
-from assetgen import atlas, mesh, units
+from procibattle import atlas, mesh, units
 
 
 def signed_volume(m):
@@ -77,13 +77,13 @@ except ImportError:  # texture and render tests need numpy
 @unittest.skipIf(np is None, "numpy not installed")
 class TextureTests(unittest.TestCase):
     def test_atlas(self):
-        from assetgen import texgen
+        from procibattle import texgen
         img = texgen.atlas_image("desert", "#ff8800", tile=32)
-        self.assertEqual(img.shape, (128, 128, 3))
+        self.assertEqual(img.shape, (256, 256, 3))
         self.assertEqual(img.dtype, np.uint8)
 
     def test_world_textures_tile(self):
-        from assetgen import texgen
+        from procibattle import texgen
         for name in texgen.WORLD_TEXTURES:
             img = texgen.world_texture(name, 64).astype(int)
             # opposite edges must be about as similar as neighbouring columns are
@@ -92,7 +92,7 @@ class TextureTests(unittest.TestCase):
             self.assertLess(seam, inner * 3 + 6, name)
 
     def test_png_roundtrip(self):
-        from assetgen import pngio, texgen
+        from procibattle import pngio, texgen
         img = texgen.world_texture("rock", 32)
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "r.png")
@@ -101,8 +101,8 @@ class TextureTests(unittest.TestCase):
         self.assertTrue((back[:, :, :3] == img).all())
 
     def test_render(self):
-        from assetgen import render, texgen
-        sprite = render.render(units.tank("light", 0), texgen.atlas_image(tile=16), size=48)
+        from procibattle import render, texgen
+        sprite = render.render(units.tank("light", 0), texgen.atlas_image(tile=32), size=48)
         self.assertEqual(sprite.shape, (48, 48, 4))
         self.assertGreater((sprite[:, :, 3] > 0).mean(), 0.1)
 

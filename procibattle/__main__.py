@@ -1,4 +1,4 @@
-"""Command line: python -m assetgen <command> [options]
+"""Command line: python -m procibattle <command> [options]
 
   models    3D models (.glb with the atlas embedded, and/or .obj + .mtl), plus a
             .json per model listing its parts and pivots
@@ -7,7 +7,7 @@
   preview   one image showing every unit, to eyeball a seed or scheme
   all       models + textures + sprites with the defaults
 
-Run `python -m assetgen <command> -h` for the options of each.
+Run `python -m procibattle <command> -h` for the options of each.
 """
 
 import argparse
@@ -198,7 +198,7 @@ def cmd_preview(args):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="python -m assetgen", description=__doc__,
+    p = argparse.ArgumentParser(prog="python -m procibattle", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
 

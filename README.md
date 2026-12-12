@@ -22,7 +22,7 @@ other. The models themselves are in metres.)*
 
 ```sh
 pip install numpy
-python -m assetgen all              # everything, with the default options, into ./assets
+python -m procibattle all              # everything, with the default options, into ./assets
 ```
 
 `all` writes:
@@ -62,19 +62,19 @@ Each limb is also a pivoted part, so you can animate them in your engine instead
 
 ```sh
 # models: pick kinds, variants, seeds, scheme and team
-python -m assetgen models --kinds tank,plane --variants heavy,fighter --seeds 0-4 --scheme desert --team red
-python -m assetgen models --kinds soldier --poses all --walk-frames 6     # one file per pose/frame
-python -m assetgen models --formats obj                                   # obj only
+python -m procibattle models --kinds tank,plane --variants heavy,fighter --seeds 0-4 --scheme desert --team red
+python -m procibattle models --kinds soldier --poses all --walk-frames 6     # one file per pose/frame
+python -m procibattle models --formats obj                                   # obj only
 
 # textures
-python -m assetgen textures --schemes woodland,desert --teams red,blue,"#ff66cc"
-python -m assetgen textures --world grass,sand,water --world-size 512 --normals
+python -m procibattle textures --schemes woodland,desert --teams red,blue,"#ff66cc"
+python -m procibattle textures --world grass,sand,water --world-size 512 --normals
 
 # sprite sheets for a 2D game
-python -m assetgen sprites --kinds tank,soldier --directions 16 --size 128 --elevation 45
+python -m procibattle sprites --kinds tank,soldier --directions 16 --size 128 --elevation 45
 
 # one image of every unit, to compare seeds or schemes
-python -m assetgen preview --seeds 3 --scheme arctic --team purple
+python -m procibattle preview --seeds 3 --scheme arctic --team purple
 ```
 
 Camouflage schemes: `woodland`, `desert`, `arctic`, `navy`, `urban`. Boats use `navy` unless you
@@ -129,14 +129,14 @@ move a tank and a squad. It picks the cell for each unit's heading:
 
 ```sh
 pip install pygame
-python -m assetgen all
+python -m procibattle all
 python examples/pygame_sprites.py
 ```
 
 ## Using it from Python
 
 ```python
-from assetgen import units, mesh, texgen, pngio, render
+from procibattle import units, mesh, texgen, pngio, render
 
 tank = units.tank("heavy", seed=3)                  # mesh.Model
 tank.parts["turret"].rot = (0.0, 0.6, 0.0)          # traverse the turret (radians)

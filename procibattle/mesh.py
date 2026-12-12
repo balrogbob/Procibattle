@@ -490,7 +490,7 @@ def export_obj(model, path, texture="atlas.png", scheme="woodland", team="blue")
     base = os.path.splitext(path)[0]
     mtl_name = os.path.basename(base) + ".mtl"
     colours = atlas.slot_colours(scheme, team)
-    lines = [f"# {model.name} - procibattle assetgen", f"mtllib {mtl_name}"]
+    lines = [f"# {model.name} - procibattle", f"mtllib {mtl_name}"]
     vi = 1
     for name, part in model.parts.items():
         if not part.mesh.tris:
@@ -597,7 +597,7 @@ def export_glb(model, path, texture_png=None, texture_uri="atlas.png"):
         blob.append(0)
 
     gltf = {
-        "asset": {"version": "2.0", "generator": "procibattle assetgen"},
+        "asset": {"version": "2.0", "generator": "procibattle"},
         "scene": 0,
         "scenes": [{"name": model.name, "nodes": [index[n] for n, p in model.parts.items() if p.parent is None],
                     "extras": model.meta}],

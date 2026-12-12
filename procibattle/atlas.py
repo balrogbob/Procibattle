@@ -1,7 +1,7 @@
 """Shared texture-atlas layout used by both the mesh and the texture generator.
 
-Every model uses ONE texture: a square atlas split into a 4x4 grid of
-material tiles. The mesh generator writes UVs that point into these tiles and
+Every model (units, buildings, props) uses ONE texture: a square atlas split
+into an 8x8 grid of material tiles. The mesh generator writes UVs that point into these tiles and
 the texture generator paints them, so any atlas (any camo scheme, any team
 colour) fits any model. To recolour a unit for another team, swap the atlas.
 
@@ -11,7 +11,7 @@ The OBJ exporter flips v, because OBJ puts (0, 0) at the bottom-left.
 This module only needs the standard library.
 """
 
-GRID = 4  # tiles per row/column
+GRID = 8  # tiles per row/column (64 slots; unused slots are reserved)
 
 # Order matters: index -> tile position (row-major, row 0 at the top).
 SLOTS = [
@@ -31,6 +31,37 @@ SLOTS = [
     "glow",      # lights and engine exhaust (draw unlit if you can)
     "insignia",  # team roundel on the paint colour
     "grille",    # vents and slats
+    # --- structures, props and resources
+    "concrete",    # cast concrete with formwork lines
+    "brick",       # red brick
+    "roof_tile",   # clay roof tiles
+    "roof_metal",  # corrugated metal sheet
+    "plaster",     # rendered/plastered wall
+    "stone",       # stone blocks
+    "planks",      # wooden wall planks (vertical)
+    "window",      # a grid of window panes (some lit)
+    "door",        # metal door / hangar door
+    "hazard",      # yellow and black warning stripes
+    "sandbag",     # stacked sandbags
+    "camo_net",    # camouflage netting
+    "canvas",      # tent canvas
+    "pad",         # asphalt pad with a painted marking
+    "bark",        # tree bark
+    "leaves",      # broadleaf foliage
+    "pine",        # conifer needles
+    "palm",        # palm fronds
+    "rock",        # natural rock
+    "dirt",        # bare earth
+    "grass",       # grass (prop bases, turf roofs)
+    "char",        # burnt, sooty surface (wrecks, ruins)
+    "rubble",      # broken concrete and brick
+    "rust",        # rusted metal
+    "crate",       # wooden crate with a frame
+    "drum",        # oil drum with ribs
+    "ore",         # gold ore crystals (resource)
+    "crystal",     # blue crystal (resource)
+    "oil",         # glossy crude oil
+    "solar",       # solar panel cells
 ]
 SLOT_INDEX = {name: i for i, name in enumerate(SLOTS)}
 
@@ -91,6 +122,36 @@ FIXED_COLOURS = {
     "leather": (70, 50, 34),
     "glow": (255, 200, 90),
     "grille": (44, 46, 48),
+    "concrete": (150, 148, 142),
+    "brick": (150, 70, 52),
+    "roof_tile": (160, 80, 56),
+    "roof_metal": (120, 126, 130),
+    "plaster": (206, 196, 176),
+    "stone": (140, 134, 124),
+    "planks": (128, 92, 58),
+    "window": (60, 90, 120),
+    "door": (88, 92, 96),
+    "hazard": (230, 190, 30),
+    "sandbag": (170, 150, 108),
+    "camo_net": (80, 92, 56),
+    "canvas": (150, 142, 108),
+    "pad": (62, 62, 64),
+    "bark": (90, 66, 44),
+    "leaves": (66, 112, 44),
+    "pine": (40, 78, 46),
+    "palm": (92, 136, 52),
+    "rock": (120, 116, 110),
+    "dirt": (112, 84, 56),
+    "grass": (82, 124, 46),
+    "char": (36, 32, 30),
+    "rubble": (128, 122, 114),
+    "rust": (130, 70, 36),
+    "crate": (150, 112, 66),
+    "drum": (60, 90, 60),
+    "ore": (220, 176, 50),
+    "crystal": (70, 170, 230),
+    "oil": (20, 20, 24),
+    "solar": (30, 50, 90),
 }
 
 

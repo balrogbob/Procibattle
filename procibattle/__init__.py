@@ -1,6 +1,6 @@
 """Procedural RTS asset generator: low-poly unit meshes and procedural textures.
 
-    from assetgen import units, mesh, texgen, render, pngio
+    from procibattle import units, mesh, texgen, render, pngio
 
     tank = units.tank("heavy", seed=3)              # a mesh.Model (needs only the stdlib)
     mesh.export_glb(tank, "tank.glb", texture_png=pngio.encode_png(texgen.atlas_image("desert", "red")))

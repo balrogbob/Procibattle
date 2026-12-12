@@ -1,6 +1,6 @@
 """Drive generated sprite sheets around in pygame.
 
-    python -m assetgen sprites --kinds tank,soldier --variants medium,rifle
+    python -m procibattle sprites --kinds tank,soldier --variants medium,rifle
     python examples/pygame_sprites.py
 
 Click to send the units somewhere; they turn to face where they are heading.
@@ -18,7 +18,7 @@ SPRITES = os.path.join(HERE, "..", "assets", "sprites")
 
 
 class SpriteSheet:
-    """Cells of a sheet written by `python -m assetgen sprites`: rows are
+    """Cells of a sheet written by `python -m procibattle sprites`: rows are
     frames/poses (named in the .json), columns are directions."""
 
     def __init__(self, name):
@@ -65,12 +65,12 @@ class Unit:
 def main():
     pygame.init()
     screen = pygame.display.set_mode((960, 640))
-    pygame.display.set_caption("assetgen sprites")
+    pygame.display.set_caption("procibattle sprites")
     try:
         tank = SpriteSheet("tank_medium_0")
         trooper = SpriteSheet("soldier_rifle_0")
     except FileNotFoundError:
-        sys.exit("make the sprites first: python -m assetgen sprites --kinds tank,soldier --variants medium,rifle")
+        sys.exit("make the sprites first: python -m procibattle sprites --kinds tank,soldier --variants medium,rifle")
     walk = [r for r in trooper.info["rows"] if r.startswith("walk")]
     units = [Unit(tank, 300, 300, 90)] + [Unit(trooper, 420 + i * 30, 360, 45, walk) for i in range(4)]
     grass = None
