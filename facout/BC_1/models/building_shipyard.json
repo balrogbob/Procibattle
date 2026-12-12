@@ -1,0 +1,109 @@
+{
+  "name": "building_shipyard_294",
+  "meta": {
+    "kind": "building",
+    "building": "shipyard",
+    "seed": 294,
+    "state": "complete",
+    "stage": 1.0,
+    "tile_size": 4.0,
+    "footprint_tiles": [
+      5,
+      5
+    ],
+    "footprint_m": [
+      20.0,
+      20.0
+    ],
+    "blocks_movement": true,
+    "role": "naval",
+    "exit": [
+      0.0,
+      14.0
+    ],
+    "requires_shore": true,
+    "water_side": "+z",
+    "faction": "The Bright Covenant",
+    "building_name": "Mk V Bunker"
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -9.85,
+      -2.4,
+      -10.0
+    ],
+    [
+      9.85,
+      13.05,
+      12.0
+    ]
+  ],
+  "triangles": 238,
+  "parts": [
+    {
+      "name": "root",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -9.85,
+          -2.4,
+          -10.0
+        ],
+        [
+          9.85,
+          5.32,
+          9.5
+        ]
+      ],
+      "triangles": 190
+    },
+    {
+      "name": "crane",
+      "parent": "root",
+      "offset": [
+        6.0,
+        0.8,
+        1.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        6.0,
+        0.8,
+        1.0
+      ],
+      "local_bounds": [
+        [
+          -0.8,
+          0.0,
+          -3.0
+        ],
+        [
+          0.8,
+          12.25,
+          11.0
+        ]
+      ],
+      "triangles": 48
+    }
+  ]
+}

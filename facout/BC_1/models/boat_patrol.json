@@ -1,0 +1,169 @@
+{
+  "name": "boat_patrol_197",
+  "meta": {
+    "kind": "boat",
+    "variant": "patrol",
+    "seed": 197,
+    "movement": "water",
+    "waterline_y": 0.0,
+    "length": 14.75,
+    "faction": "The Bright Covenant",
+    "unit_name": "FR-34 Moray",
+    "stats": {
+      "hp": 290,
+      "armour": "light",
+      "speed": 11.6,
+      "damage": 28.0,
+      "reload": 1.0,
+      "range": 7.0,
+      "cost": 620,
+      "build": 10.0,
+      "naval": true,
+      "dps": 28.0
+    }
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -1.9505,
+      -0.8,
+      -7.3771
+    ],
+    [
+      1.9505,
+      5.21,
+      7.3771
+    ]
+  ],
+  "triangles": 332,
+  "parts": [
+    {
+      "name": "hull",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -1.9505,
+          -0.8,
+          -7.3771
+        ],
+        [
+          1.9505,
+          5.21,
+          7.3771
+        ]
+      ],
+      "triangles": 196
+    },
+    {
+      "name": "turret_0",
+      "parent": "hull",
+      "offset": [
+        0.0,
+        1.2443,
+        4.1312
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        1.2443,
+        4.1312
+      ],
+      "local_bounds": [
+        [
+          -0.45,
+          0.0,
+          -0.4157
+        ],
+        [
+          0.45,
+          1.1,
+          0.4157
+        ]
+      ],
+      "triangles": 40
+    },
+    {
+      "name": "gun_0",
+      "parent": "turret_0",
+      "offset": [
+        0.0,
+        0.7,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        -0.1745,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        1.9443,
+        4.1312
+      ],
+      "local_bounds": [
+        [
+          -0.2,
+          -0.125,
+          -0.35
+        ],
+        [
+          0.2,
+          0.125,
+          1.25
+        ]
+      ],
+      "triangles": 52
+    },
+    {
+      "name": "turret_1",
+      "parent": "hull",
+      "offset": [
+        0.0,
+        1.1,
+        -5.3115
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        3.1416,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        1.1,
+        -5.3115
+      ],
+      "local_bounds": [
+        [
+          -0.2772,
+          0.0,
+          -0.2772
+        ],
+        [
+          0.2772,
+          0.5333,
+          1.0
+        ]
+      ],
+      "triangles": 44
+    }
+  ]
+}

@@ -16,6 +16,8 @@
             icons, rank badges, pixel font) and unit portraits / build icons
   map       RTS maps: heightmap, colour map, minimap, walk/build grids,
             starts, resources and scenery (.json), optional terrain .glb
+  faction   complete factions: name, colours, emblem, doctrine, named roster
+            with stats, models, portraits, icons, UI kit, voice and music
   all       everything, with the defaults
 
 Run `python -m procibattle <command> -h` for the options of each.
@@ -391,23 +393,7 @@ def cmd_ui(args):
     th = ui.theme(args.team, args.style)
     out = os.path.join(args.out, "ui", f"{args.team.lstrip('#')}_{args.style}")
     os.makedirs(out, exist_ok=True)
-    meta = {"theme": th, "nine_slice": {}, "cursors": {}, "font": {}}
-    kit = ui.hud_kit(th, args.seed)
-    for name, img in kit.items():
-        pngio.write_png(os.path.join(out, f"{name}.png"), img)
-    for kind in ui.PANEL_KINDS:  # record 9-slice borders
-        _, border = ui.panel(96, 48 if kind.startswith("button") else 96, th, kind, seed=args.seed)
-        meta["nine_slice"][f"panel_{kind}"] = border
-    for c in ui.CURSORS:
-        meta["cursors"][f"cursor_{c}"] = ui.cursor(c)[1]
-    for i, f in enumerate(ui.ping()):
-        pngio.write_png(os.path.join(out, f"ping_{i}.png"), f)
-    sheet, index = ui.font_sheet(args.font_scale)
-    pngio.write_png(os.path.join(out, "font.png"), sheet)
-    meta["font"] = {"glyphs": index, "advance": (ui.FONT_W + 1) * args.font_scale,
-                    "line_height": (ui.FONT_H + 1) * args.font_scale}
-    pngio.write_png(os.path.join(out, "preview.png"), ui.kit_preview(kit, columns=12))
-    count = len(kit)
+    count = ui.save_kit(out, th, args.seed, args.font_scale)["count"]
     if args.portraits:
         kinds = _list(args.portraits, ["tank", "plane", "boat", "soldier", "building"], "kind")
         cat = catalog()
@@ -423,9 +409,26 @@ def cmd_ui(args):
                     pngio.write_png(os.path.join(out, f"icon_{kind}_{v}{suffix}.png"),
                                     ui.build_icon(model, at, 64, th, hotkey=v[0], state=state))
                 count += 1
-    with open(os.path.join(out, "ui.json"), "w") as f:
-        json.dump(meta, f, indent=1)
     print(f"{count} ui pieces -> {out}")
+
+
+def cmd_faction(args):
+    from . import faction
+
+    for seed in _seeds(args.seeds):
+        f = faction.generate(seed, args.colour or None, args.name_style or None, args.scheme or None)
+        print(f"  {f.name} ({f.short_name}): {f.doctrine['name']}, {f.camo_scheme} camo, {len(f.roster)} units")
+        if args.json_only:
+            os.makedirs(os.path.join(args.out, "factions"), exist_ok=True)
+            with open(os.path.join(args.out, "factions", f"faction_{seed}.json"), "w") as fh:
+                fh.write(f.to_json())
+            continue
+        _need_numpy("faction export")
+        folder = faction.export(f, os.path.join(args.out, "factions"), tile=args.tile,
+                                models=not args.no_models, audio=not args.no_audio)
+        from . import pngio
+        pngio.write_png(os.path.join(folder, "card.png"), faction.card(f))
+        print(f"    -> {folder}")
 
 
 def cmd_map(args):
@@ -568,6 +571,18 @@ def main(argv=None):
     sp.add_argument("--glb-step", type=int, default=1, help="cells per terrain mesh vertex")
     sp.set_defaults(func=cmd_map)
 
+    sp = sub.add_parser("faction", help="generate complete factions")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0-1")
+    sp.add_argument("--colour", default="", help="team colour (name or #rrggbb; default picked per seed)")
+    sp.add_argument("--name-style", default="", help="hard, flowing, clipped, grand or frost")
+    sp.add_argument("--scheme", default="", help="camo scheme (default picked per seed)")
+    sp.add_argument("--tile", type=int, default=64, help="atlas tile size")
+    sp.add_argument("--no-models", action="store_true", help="skip models, portraits and icons")
+    sp.add_argument("--no-audio", action="store_true", help="skip voice lines and music")
+    sp.add_argument("--json-only", action="store_true", help="only faction.json (no numpy needed)")
+    sp.set_defaults(func=cmd_faction)
+
     sp = sub.add_parser("all", help="everything with default options")
     common(sp)
     sp.set_defaults(func=None)
@@ -578,7 +593,7 @@ def main(argv=None):
         out, tile = args.out, args.tile
         steps = [["textures", "--tile", str(tile), "--damaged"], ["models", "--tile", str(tile)],
                  ["sprites", "--tile", str(tile)], ["sfx"], ["music"], ["effects"], ["emblems"], ["ui", "--portraits", "all"],
-                 ["map", "--glb"], ["map", "--style", "islands", "--players", "4"], ["names", "--json", os.path.join(out, "names.json")]]
+                 ["map", "--glb"], ["map", "--style", "islands", "--players", "4"], ["faction"], ["names", "--json", os.path.join(out, "names.json")]]
         for c in steps:
             print(f"== {c[0]}")
             main(c + (["--out", out] if c[0] != "names" else []))

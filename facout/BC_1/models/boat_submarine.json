@@ -1,0 +1,107 @@
+{
+  "name": "boat_submarine_165",
+  "meta": {
+    "kind": "boat",
+    "variant": "submarine",
+    "seed": 165,
+    "movement": "water",
+    "waterline_y": 0.0,
+    "length": 25.16,
+    "dive_offset_y": -4.28,
+    "faction": "The Bright Covenant",
+    "unit_name": "RA-45 Barracuda",
+    "stats": {
+      "hp": 410,
+      "armour": "medium",
+      "speed": 6.96,
+      "damage": 160.0,
+      "reload": 6.0,
+      "range": 9.0,
+      "cost": 1410,
+      "build": 21.0,
+      "naval": true,
+      "stealth": true,
+      "dps": 26.7
+    }
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -1.72,
+      -2.2933,
+      -12.8492
+    ],
+    [
+      1.72,
+      3.9064,
+      12.5789
+    ]
+  ],
+  "triangles": 452,
+  "parts": [
+    {
+      "name": "hull",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -1.72,
+          -2.2933,
+          -12.5789
+        ],
+        [
+          1.72,
+          3.9064,
+          12.5789
+        ]
+      ],
+      "triangles": 304
+    },
+    {
+      "name": "prop",
+      "parent": "hull",
+      "offset": [
+        0.0,
+        -0.8546,
+        -12.5789
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        -0.8546,
+        -12.5789
+      ],
+      "local_bounds": [
+        [
+          -0.8034,
+          -0.6977,
+          -0.2703
+        ],
+        [
+          0.8034,
+          0.8304,
+          0.0423
+        ]
+      ],
+      "triangles": 148
+    }
+  ]
+}

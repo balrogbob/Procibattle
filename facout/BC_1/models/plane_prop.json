@@ -1,0 +1,104 @@
+{
+  "name": "plane_prop_843",
+  "meta": {
+    "kind": "plane",
+    "variant": "prop",
+    "seed": 843,
+    "movement": "air",
+    "length": 9.97,
+    "faction": "The Bright Covenant",
+    "unit_name": "HJ-4 Gannet",
+    "stats": {
+      "hp": 190,
+      "armour": "light",
+      "speed": 18.56,
+      "damage": 22.0,
+      "reload": 0.6,
+      "range": 6.0,
+      "cost": 570,
+      "build": 10.0,
+      "air": true,
+      "dps": 36.7
+    }
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -6.3134,
+      -1.5272,
+      -5.2481
+    ],
+    [
+      6.3134,
+      1.8744,
+      5.3514
+    ]
+  ],
+  "triangles": 422,
+  "parts": [
+    {
+      "name": "fuselage",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -6.3134,
+          -1.5272,
+          -5.2481
+        ],
+        [
+          6.3134,
+          1.8744,
+          4.8282
+        ]
+      ],
+      "triangles": 322
+    },
+    {
+      "name": "prop",
+      "parent": "fuselage",
+      "offset": [
+        0.0,
+        0.0,
+        4.8807
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        4.8807
+      ],
+      "local_bounds": [
+        [
+          -1.2877,
+          -0.7841,
+          -0.062
+        ],
+        [
+          1.2877,
+          1.4464,
+          0.4708
+        ]
+      ],
+      "triangles": 100
+    }
+  ]
+}

@@ -1,0 +1,424 @@
+{
+  "name": "soldier_rifle_79_idle",
+  "meta": {
+    "kind": "soldier",
+    "variant": "rifle",
+    "seed": 79,
+    "pose": "idle",
+    "phase": 0.0,
+    "movement": "ground",
+    "faction": "The Bright Covenant",
+    "unit_name": "HA-47 Commando",
+    "stats": {
+      "hp": 50,
+      "armour": "none",
+      "speed": 3.02,
+      "damage": 8.0,
+      "reload": 0.9,
+      "range": 5.0,
+      "cost": 100,
+      "build": 3.0,
+      "dps": 8.9
+    }
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -0.3298,
+      0.01,
+      -0.2784
+    ],
+    [
+      0.4406,
+      1.9091,
+      0.6476
+    ]
+  ],
+  "triangles": 450,
+  "parts": [
+    {
+      "name": "pelvis",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.9659,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.9659,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -0.1776,
+          -0.1,
+          -0.1086
+        ],
+        [
+          0.1776,
+          0.105,
+          0.1086
+        ]
+      ],
+      "triangles": 24
+    },
+    {
+      "name": "thigh_l",
+      "parent": "pelvis",
+      "offset": [
+        0.0888,
+        -0.08,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.03
+      ],
+      "pivot_world": [
+        0.0888,
+        0.8859,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -0.074,
+          -0.4481,
+          -0.079
+        ],
+        [
+          0.074,
+          0.0,
+          0.079
+        ]
+      ],
+      "triangles": 12
+    },
+    {
+      "name": "shin_l",
+      "parent": "thigh_l",
+      "offset": [
+        0.0,
+        -0.4481,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.1023,
+        0.438,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -0.0592,
+          -0.4182,
+          -0.085
+        ],
+        [
+          0.0592,
+          0.0,
+          0.175
+        ]
+      ],
+      "triangles": 24
+    },
+    {
+      "name": "thigh_r",
+      "parent": "pelvis",
+      "offset": [
+        -0.0888,
+        -0.08,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        -0.03
+      ],
+      "pivot_world": [
+        -0.0888,
+        0.8859,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -0.074,
+          -0.4481,
+          -0.079
+        ],
+        [
+          0.074,
+          0.0,
+          0.079
+        ]
+      ],
+      "triangles": 12
+    },
+    {
+      "name": "shin_r",
+      "parent": "thigh_r",
+      "offset": [
+        0.0,
+        -0.4481,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        -0.1023,
+        0.438,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -0.0592,
+          -0.4182,
+          -0.085
+        ],
+        [
+          0.0592,
+          0.0,
+          0.175
+        ]
+      ],
+      "triangles": 24
+    },
+    {
+      "name": "torso",
+      "parent": "pelvis",
+      "offset": [
+        0.0,
+        0.1,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        1.0659,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -0.2171,
+          0.0,
+          -0.2784
+        ],
+        [
+          0.2171,
+          0.52,
+          0.1234
+        ]
+      ],
+      "triangles": 36
+    },
+    {
+      "name": "head",
+      "parent": "torso",
+      "offset": [
+        0.0,
+        0.52,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        1.5859,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -0.1524,
+          0.0,
+          -0.1574
+        ],
+        [
+          0.1524,
+          0.3232,
+          0.1474
+        ]
+      ],
+      "triangles": 170
+    },
+    {
+      "name": "arm_l",
+      "parent": "torso",
+      "offset": [
+        0.2665,
+        0.47,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        -0.575,
+        0.25,
+        0.06
+      ],
+      "pivot_world": [
+        0.2665,
+        1.5359,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -0.0518,
+          -0.2987,
+          -0.0518
+        ],
+        [
+          0.0518,
+          0.0,
+          0.0518
+        ]
+      ],
+      "triangles": 24
+    },
+    {
+      "name": "forearm_l",
+      "parent": "arm_l",
+      "offset": [
+        0.0,
+        -0.2987,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        -1.35,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.3216,
+        1.288,
+        0.1574
+      ],
+      "local_bounds": [
+        [
+          -0.0444,
+          -0.3538,
+          -0.0444
+        ],
+        [
+          0.0444,
+          0.0,
+          0.0444
+        ]
+      ],
+      "triangles": 24
+    },
+    {
+      "name": "arm_r",
+      "parent": "torso",
+      "offset": [
+        -0.2665,
+        0.47,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        -0.425,
+        0.0,
+        -0.06
+      ],
+      "pivot_world": [
+        -0.2665,
+        1.5359,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -0.0518,
+          -0.2987,
+          -0.0518
+        ],
+        [
+          0.0518,
+          0.0,
+          0.0518
+        ]
+      ],
+      "triangles": 24
+    },
+    {
+      "name": "forearm_r",
+      "parent": "arm_r",
+      "offset": [
+        0.0,
+        -0.2987,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        -1.25,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        -0.2828,
+        1.2642,
+        0.1232
+      ],
+      "local_bounds": [
+        [
+          -0.0444,
+          -0.3538,
+          -0.0444
+        ],
+        [
+          0.0444,
+          0.0,
+          0.0444
+        ]
+      ],
+      "triangles": 24
+    },
+    {
+      "name": "weapon",
+      "parent": "torso",
+      "offset": [
+        0.0,
+        0.28,
+        0.24
+      ],
+      "rotation_euler_xyz": [
+        -0.95,
+        0.0,
+        -0.75
+      ],
+      "pivot_world": [
+        0.0,
+        1.3459,
+        0.24
+      ],
+      "local_bounds": [
+        [
+          -0.03,
+          -0.17,
+          -0.4
+        ],
+        [
+          0.03,
+          0.05,
+          0.71
+        ]
+      ],
+      "triangles": 52
+    }
+  ]
+}

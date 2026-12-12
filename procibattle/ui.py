@@ -634,7 +634,7 @@ _FONT = {
     "%": (24, 25, 2, 4, 8, 19, 3), "!": (4, 4, 4, 4, 4, 0, 4), "?": (14, 17, 1, 2, 4, 0, 4),
     "$": (4, 15, 20, 14, 5, 30, 4), "#": (10, 10, 31, 10, 31, 10, 10), "(": (2, 4, 8, 8, 8, 4, 2),
     ")": (8, 4, 2, 2, 2, 4, 8), "'": (4, 4, 8, 0, 0, 0, 0), "=": (0, 0, 31, 0, 31, 0, 0),
-    "<": (2, 4, 8, 16, 8, 4, 2), ">": (8, 4, 2, 1, 2, 4, 8), "_": (0, 0, 0, 0, 0, 0, 31),
+    '"': (10, 10, 20, 0, 0, 0, 0), "<": (2, 4, 8, 16, 8, 4, 2), ">": (8, 4, 2, 1, 2, 4, 8), "_": (0, 0, 0, 0, 0, 0, 31),
 }
 FONT_CHARS = "".join(sorted(_FONT))
 
@@ -819,3 +819,35 @@ def kit_preview(kit, cell=None, columns=10, background=(40, 44, 50)):
         f = _float(im)
         _over_rgb(out[y0:y0 + h, x0:x0 + w], f[:, :, :3], f[:, :, 3])
     return _done(out)[:, :, :3].copy()
+
+
+def save_kit(folder, th=None, seed=0, font_scale=2):
+    """Write the HUD kit, ping frames, font sheet and a preview into `folder`.
+    Returns the metadata (theme, 9-slice borders, cursor hotspots, font glyphs),
+    which is also written as ui.json."""
+    import json
+    import os
+
+    from . import pngio
+
+    th = th or theme()
+    os.makedirs(folder, exist_ok=True)
+    kit = hud_kit(th, seed)
+    for name, img in kit.items():
+        pngio.write_png(os.path.join(folder, f"{name}.png"), img)
+    meta = {"theme": th, "nine_slice": {}, "cursors": {}}
+    for kind in PANEL_KINDS:
+        _, border = panel(96, 48 if kind.startswith("button") else 96, th, kind, seed=seed)
+        meta["nine_slice"][f"panel_{kind}"] = border
+    for c in CURSORS:
+        meta["cursors"][f"cursor_{c}"] = cursor(c)[1]
+    for i, f in enumerate(ping()):
+        pngio.write_png(os.path.join(folder, f"ping_{i}.png"), f)
+    sheet, index = font_sheet(font_scale)
+    pngio.write_png(os.path.join(folder, "font.png"), sheet)
+    meta["font"] = {"glyphs": index, "advance": (FONT_W + 1) * font_scale, "line_height": (FONT_H + 1) * font_scale}
+    pngio.write_png(os.path.join(folder, "preview.png"), kit_preview(kit, columns=12))
+    with open(os.path.join(folder, "ui.json"), "w") as f:
+        json.dump(meta, f, indent=1)
+    meta["count"] = len(kit)
+    return meta

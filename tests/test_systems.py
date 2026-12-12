@@ -283,3 +283,40 @@ class MusicTests(unittest.TestCase):
         for v in layers.values():
             self.assertTrue(np.isfinite(v).all())
             self.assertLessEqual(np.abs(v).max(), 1.0)
+
+
+class FactionTests(unittest.TestCase):
+    def test_generate(self):
+        from procibattle import faction
+        a, b = faction.generate(3), faction.generate(3)
+        self.assertEqual(a.to_json(), b.to_json())
+        self.assertNotEqual(a.name, faction.generate(4).name)
+        kinds = {u["kind"] for u in a.roster}
+        self.assertEqual(kinds, {"tank", "plane", "boat", "soldier"})
+        keys = [u["hotkey"] for u in a.roster]
+        self.assertEqual(len(keys), len(set(keys)))  # hotkeys are unique
+        self.assertTrue(all(k and k.isalpha() for k in keys))
+        for u in a.roster:
+            self.assertGreater(u["stats"]["hp"], 0)
+            self.assertGreater(u["stats"]["cost"], 0)
+            units.build(u["kind"], u["variant"], u["model_seed"])  # every unit builds
+
+    def test_doctrines_trade_off(self):
+        from procibattle import faction
+        for d in faction.DOCTRINES:
+            m = d["mult"]
+            gain = m.get("hp", 1) * m.get("speed", 1) * m.get("damage", 1) * m.get("range", 1) / \
+                (m.get("cost", 1) * m.get("build", 1) ** 0.5 * m.get("reload", 1))
+            self.assertLess(abs(gain - 1), 0.12, d["name"])
+
+    @unittest.skipIf(np is None, "numpy not installed")
+    def test_export_light(self):
+        import os
+        import tempfile
+        from procibattle import faction
+        f = faction.generate(1)
+        with tempfile.TemporaryDirectory() as d:
+            out = faction.export(f, d, tile=32, models=False, audio=False, ui_kit=False)
+            for name in ("faction.json", "emblem.png", "flag.png", "atlas.png", "atlas_naval.png"):
+                self.assertTrue(os.path.exists(os.path.join(out, name)), name)
+        self.assertEqual(faction.card(f, tile=32).shape[2], 4)

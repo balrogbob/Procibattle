@@ -1,0 +1,76 @@
+{
+  "name": "building_house_949",
+  "meta": {
+    "kind": "building",
+    "building": "house",
+    "seed": 949,
+    "state": "complete",
+    "stage": 1.0,
+    "tile_size": 4.0,
+    "footprint_tiles": [
+      2,
+      2
+    ],
+    "footprint_m": [
+      8.0,
+      8.0
+    ],
+    "blocks_movement": true,
+    "role": "civilian",
+    "exit": [
+      1.24,
+      3.7
+    ],
+    "neutral": true,
+    "faction": "The Bright Covenant",
+    "building_name": "V341 Hall"
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -3.6,
+      0.0,
+      -3.6
+    ],
+    [
+      3.6,
+      4.9,
+      3.6
+    ]
+  ],
+  "triangles": 62,
+  "parts": [
+    {
+      "name": "root",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -3.6,
+          0.0,
+          -3.6
+        ],
+        [
+          3.6,
+          4.9,
+          3.6
+        ]
+      ],
+      "triangles": 62
+    }
+  ]
+}

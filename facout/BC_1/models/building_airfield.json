@@ -1,0 +1,107 @@
+{
+  "name": "building_airfield_74",
+  "meta": {
+    "kind": "building",
+    "building": "airfield",
+    "seed": 74,
+    "state": "complete",
+    "stage": 1.0,
+    "tile_size": 4.0,
+    "footprint_tiles": [
+      6,
+      4
+    ],
+    "footprint_m": [
+      24.0,
+      16.0
+    ],
+    "blocks_movement": true,
+    "role": "aircraft",
+    "exit": [
+      0.0,
+      4.8
+    ],
+    "faction": "The Bright Covenant",
+    "building_name": "BR-22 Outpost"
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -11.68,
+      0.0,
+      -6.88
+    ],
+    [
+      11.68,
+      12.62,
+      6.72
+    ]
+  ],
+  "triangles": 172,
+  "parts": [
+    {
+      "name": "root",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -11.68,
+          0.0,
+          -6.88
+        ],
+        [
+          11.68,
+          11.62,
+          6.72
+        ]
+      ],
+      "triangles": 148
+    },
+    {
+      "name": "radar",
+      "parent": "root",
+      "offset": [
+        7.2,
+        12.42,
+        -4.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        7.2,
+        12.42,
+        -4.0
+      ],
+      "local_bounds": [
+        [
+          -1.2,
+          -0.7,
+          -0.075
+        ],
+        [
+          1.2,
+          0.2,
+          0.075
+        ]
+      ],
+      "triangles": 24
+    }
+  ]
+}

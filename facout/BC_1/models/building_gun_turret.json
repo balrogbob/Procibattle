@@ -1,0 +1,136 @@
+{
+  "name": "building_gun_turret_394",
+  "meta": {
+    "kind": "building",
+    "building": "gun_turret",
+    "seed": 394,
+    "state": "complete",
+    "stage": 1.0,
+    "tile_size": 4.0,
+    "footprint_tiles": [
+      1,
+      1
+    ],
+    "footprint_m": [
+      4.0,
+      4.0
+    ],
+    "blocks_movement": true,
+    "role": "defence",
+    "exit": null,
+    "faction": "The Bright Covenant",
+    "building_name": "T310 Works"
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -1.95,
+      0.0,
+      -1.95
+    ],
+    [
+      1.95,
+      2.7,
+      4.1
+    ]
+  ],
+  "triangles": 112,
+  "parts": [
+    {
+      "name": "root",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -1.95,
+          0.0,
+          -1.95
+        ],
+        [
+          1.95,
+          1.8,
+          1.95
+        ]
+      ],
+      "triangles": 40
+    },
+    {
+      "name": "turret",
+      "parent": "root",
+      "offset": [
+        0,
+        1.8,
+        0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        1.8,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -0.8,
+          0.0,
+          -1.0
+        ],
+        [
+          0.8,
+          0.9,
+          1.0
+        ]
+      ],
+      "triangles": 40
+    },
+    {
+      "name": "gun",
+      "parent": "turret",
+      "offset": [
+        0,
+        0.5,
+        0.9
+      ],
+      "rotation_euler_xyz": [
+        -0.05,
+        0,
+        0
+      ],
+      "pivot_world": [
+        0.0,
+        2.3,
+        0.9
+      ],
+      "local_bounds": [
+        [
+          -0.25,
+          -0.2,
+          -0.2
+        ],
+        [
+          0.25,
+          0.2,
+          3.2
+        ]
+      ],
+      "triangles": 32
+    }
+  ]
+}

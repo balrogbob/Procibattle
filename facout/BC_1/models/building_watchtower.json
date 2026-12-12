@@ -1,0 +1,73 @@
+{
+  "name": "building_watchtower_277",
+  "meta": {
+    "kind": "building",
+    "building": "watchtower",
+    "seed": 277,
+    "state": "complete",
+    "stage": 1.0,
+    "tile_size": 4.0,
+    "footprint_tiles": [
+      1,
+      1
+    ],
+    "footprint_m": [
+      4.0,
+      4.0
+    ],
+    "blocks_movement": true,
+    "role": "defence",
+    "exit": null,
+    "sight_bonus": true,
+    "faction": "The Bright Covenant",
+    "building_name": "VI Bunker"
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -1.8,
+      0.0,
+      -1.8
+    ],
+    [
+      1.8,
+      9.0,
+      1.8
+    ]
+  ],
+  "triangles": 188,
+  "parts": [
+    {
+      "name": "root",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -1.8,
+          0.0,
+          -1.8
+        ],
+        [
+          1.8,
+          9.0,
+          1.8
+        ]
+      ],
+      "triangles": 188
+    }
+  ]
+}

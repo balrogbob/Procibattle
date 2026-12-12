@@ -1,0 +1,107 @@
+{
+  "name": "building_radar_559",
+  "meta": {
+    "kind": "building",
+    "building": "radar",
+    "seed": 559,
+    "state": "complete",
+    "stage": 1.0,
+    "tile_size": 4.0,
+    "footprint_tiles": [
+      2,
+      2
+    ],
+    "footprint_m": [
+      8.0,
+      8.0
+    ],
+    "blocks_movement": true,
+    "role": "radar",
+    "exit": [
+      0.0,
+      5.5
+    ],
+    "faction": "The Bright Covenant",
+    "building_name": "II Outpost"
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -3.85,
+      0.0,
+      -3.85
+    ],
+    [
+      3.85,
+      8.9792,
+      3.85
+    ]
+  ],
+  "triangles": 140,
+  "parts": [
+    {
+      "name": "root",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -3.85,
+          0.0,
+          -3.85
+        ],
+        [
+          3.85,
+          7.3,
+          3.85
+        ]
+      ],
+      "triangles": 66
+    },
+    {
+      "name": "dish",
+      "parent": "root",
+      "offset": [
+        0,
+        7.9,
+        0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        7.9,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -2.2,
+          -0.6745,
+          -2.0263
+        ],
+        [
+          2.2,
+          1.0792,
+          1.7
+        ]
+      ],
+      "triangles": 74
+    }
+  ]
+}

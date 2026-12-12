@@ -1,0 +1,200 @@
+{
+  "name": "plane_bomber_343",
+  "meta": {
+    "kind": "plane",
+    "variant": "bomber",
+    "seed": 343,
+    "movement": "air",
+    "length": 21.82,
+    "faction": "The Bright Covenant",
+    "unit_name": "KJ-55 Peregrine",
+    "stats": {
+      "hp": 470,
+      "armour": "medium",
+      "speed": 13.92,
+      "damage": 220.0,
+      "reload": 8.0,
+      "range": 2.0,
+      "cost": 1580,
+      "build": 23.0,
+      "air": true,
+      "dps": 27.5
+    }
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -15.9211,
+      -1.8132,
+      -11.1097
+    ],
+    [
+      15.9211,
+      3.571,
+      10.9113
+    ]
+  ],
+  "triangles": 988,
+  "parts": [
+    {
+      "name": "fuselage",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -15.9211,
+          -1.2896,
+          -11.1097
+        ],
+        [
+          15.9211,
+          3.571,
+          10.9113
+        ]
+      ],
+      "triangles": 516
+    },
+    {
+      "name": "prop_0",
+      "parent": "fuselage",
+      "offset": [
+        5.1803,
+        -0.1309,
+        5.1993
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        5.1803,
+        -0.1309,
+        5.1993
+      ],
+      "local_bounds": [
+        [
+          -1.6823,
+          -1.6823,
+          -0.0695
+        ],
+        [
+          1.6823,
+          1.6823,
+          0.5475
+        ]
+      ],
+      "triangles": 124
+    },
+    {
+      "name": "prop_1",
+      "parent": "fuselage",
+      "offset": [
+        -5.1803,
+        -0.1309,
+        5.1993
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.7
+      ],
+      "pivot_world": [
+        -5.1803,
+        -0.1309,
+        5.1993
+      ],
+      "local_bounds": [
+        [
+          -1.6823,
+          -1.6823,
+          -0.0695
+        ],
+        [
+          1.6823,
+          1.6823,
+          0.5475
+        ]
+      ],
+      "triangles": 124
+    },
+    {
+      "name": "prop_2",
+      "parent": "fuselage",
+      "offset": [
+        9.6593,
+        0.1038,
+        4.7574
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        1.4
+      ],
+      "pivot_world": [
+        9.6593,
+        0.1038,
+        4.7574
+      ],
+      "local_bounds": [
+        [
+          -1.6823,
+          -1.6823,
+          -0.0695
+        ],
+        [
+          1.6823,
+          1.6823,
+          0.5475
+        ]
+      ],
+      "triangles": 124
+    },
+    {
+      "name": "prop_3",
+      "parent": "fuselage",
+      "offset": [
+        -9.6593,
+        0.1038,
+        4.7574
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        2.1
+      ],
+      "pivot_world": [
+        -9.6593,
+        0.1038,
+        4.7574
+      ],
+      "local_bounds": [
+        [
+          -1.4971,
+          -0.9108,
+          -0.0695
+        ],
+        [
+          1.4971,
+          1.6823,
+          0.5475
+        ]
+      ],
+      "triangles": 100
+    }
+  ]
+}

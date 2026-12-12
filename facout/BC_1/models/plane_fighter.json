@@ -1,0 +1,72 @@
+{
+  "name": "plane_fighter_410",
+  "meta": {
+    "kind": "plane",
+    "variant": "fighter",
+    "seed": 410,
+    "movement": "air",
+    "length": 13.53,
+    "faction": "The Bright Covenant",
+    "unit_name": "Mk IV Hornet",
+    "stats": {
+      "hp": 230,
+      "armour": "light",
+      "speed": 27.84,
+      "damage": 40.0,
+      "reload": 1.2,
+      "range": 8.0,
+      "cost": 960,
+      "build": 15.0,
+      "air": true,
+      "dps": 33.3
+    }
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -5.0187,
+      -0.6891,
+      -7.4025
+    ],
+    [
+      5.0187,
+      2.7025,
+      6.7626
+    ]
+  ],
+  "triangles": 490,
+  "parts": [
+    {
+      "name": "fuselage",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -5.0187,
+          -0.6891,
+          -7.4025
+        ],
+        [
+          5.0187,
+          2.7025,
+          6.7626
+        ]
+      ],
+      "triangles": 490
+    }
+  ]
+}

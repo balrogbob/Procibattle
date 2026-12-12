@@ -1,0 +1,75 @@
+{
+  "name": "building_power_plant_655",
+  "meta": {
+    "kind": "building",
+    "building": "power_plant",
+    "seed": 655,
+    "state": "complete",
+    "stage": 1.0,
+    "tile_size": 4.0,
+    "footprint_tiles": [
+      3,
+      3
+    ],
+    "footprint_m": [
+      12.0,
+      12.0
+    ],
+    "blocks_movement": true,
+    "role": "power",
+    "exit": [
+      0.0,
+      8.0
+    ],
+    "faction": "The Bright Covenant",
+    "building_name": "Keep"
+  },
+  "units": "metres, +Y up, facing +Z",
+  "bounds": [
+    [
+      -5.85,
+      0.0,
+      -5.85
+    ],
+    [
+      5.85,
+      11.3,
+      5.85
+    ]
+  ],
+  "triangles": 294,
+  "parts": [
+    {
+      "name": "root",
+      "parent": null,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_bounds": [
+        [
+          -5.85,
+          0.0,
+          -5.85
+        ],
+        [
+          5.85,
+          11.3,
+          5.85
+        ]
+      ],
+      "triangles": 294
+    }
+  ]
+}
