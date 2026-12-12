@@ -8,6 +8,8 @@
   preview   one image showing many models, to eyeball a seed or scheme
   names     faction, map, unit, commander and operation names, and briefings
   sfx       synthesized sound effects (.wav)
+  music     adaptive music: calm / tension / battle loops (.wav) that share
+            one score, victory and defeat stingers, and the score as .mid
   effects   animated effect sprite sheets (explosions, smoke, fire...) + .json
   emblems   faction emblems and flags (.png) + their design specs (.json)
   ui        HUD kit (panels, buttons, bars, selection rings, markers, cursors,
@@ -321,6 +323,30 @@ def cmd_sfx(args):
     print(f"{len(names) * args.variants} sounds -> {sfx_dir}")
 
 
+def cmd_music(args):
+    _need_numpy("music")
+    from . import music, wavio
+
+    out = os.path.join(args.out, "music")
+    os.makedirs(out, exist_ok=True)
+    for seed in _seeds(args.seeds):
+        song = music.compose(seed, args.scale or None, args.key or None, args.tempo or None, args.bars)
+        stem = f"theme_{seed}"
+        music.write_midi(song, os.path.join(out, f"{stem}.mid"))
+        if not args.midi_only:
+            for layer, audio in music.render_layers(song, seed).items():
+                wavio.write_wav(os.path.join(out, f"{stem}_{layer}.wav"), audio, music.RATE)
+            for kind in ("victory", "defeat"):
+                wavio.write_wav(os.path.join(out, f"{stem}_{kind}.wav"), music.render_stinger(kind, song, seed),
+                                music.RATE)
+                music.write_midi(music.stinger(kind, song), os.path.join(out, f"{stem}_{kind}.mid"))
+        info = song.describe()
+        with open(os.path.join(out, f"{stem}.json"), "w") as f:
+            json.dump(info, f, indent=1)
+        print(f"  {stem}: {info['key']} {info['scale']}, {info['tempo']} bpm, {info['seconds']}s loop")
+    print(f"music -> {out}")
+
+
 def cmd_effects(args):
     _need_numpy("effects")
     from . import effects, pngio
@@ -493,6 +519,16 @@ def main(argv=None):
     sp.add_argument("--seed", type=int, default=0)
     sp.set_defaults(func=cmd_sfx)
 
+    sp = sub.add_parser("music", help="adaptive music loops, stingers and MIDI")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--scale", default="", help="minor, dorian, phrygian, harmonic, major or mixolydian")
+    sp.add_argument("--key", default="", help="tonic, e.g. A or F#")
+    sp.add_argument("--tempo", type=int, default=0, help="beats per minute (default picked per seed)")
+    sp.add_argument("--bars", type=int, default=16)
+    sp.add_argument("--midi-only", action="store_true", help="write the .mid score only (fast)")
+    sp.set_defaults(func=cmd_music)
+
     sp = sub.add_parser("effects", help="animated effect sprite sheets")
     sp.add_argument("--out", default="assets")
     sp.add_argument("--effects", default="all", help="comma list of effects (default all)")
@@ -541,7 +577,7 @@ def main(argv=None):
     if args.func is None:  # all
         out, tile = args.out, args.tile
         steps = [["textures", "--tile", str(tile), "--damaged"], ["models", "--tile", str(tile)],
-                 ["sprites", "--tile", str(tile)], ["sfx"], ["effects"], ["emblems"], ["ui", "--portraits", "all"],
+                 ["sprites", "--tile", str(tile)], ["sfx"], ["music"], ["effects"], ["emblems"], ["ui", "--portraits", "all"],
                  ["map", "--glb"], ["map", "--style", "islands", "--players", "4"], ["names", "--json", os.path.join(out, "names.json")]]
         for c in steps:
             print(f"== {c[0]}")

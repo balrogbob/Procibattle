@@ -253,3 +253,33 @@ class UITests(unittest.TestCase):
         i = ui.build_icon(units.build("tank", "light", 0), at, 48, hotkey="T")
         self.assertEqual(p.shape, (48, 48, 4))
         self.assertEqual(i.shape, (48, 48, 4))
+
+
+class MusicTests(unittest.TestCase):
+    def test_compose_and_midi(self):
+        from procibattle import music
+        a, b = music.compose(5), music.compose(5)
+        self.assertEqual(a.tracks, b.tracks)
+        self.assertEqual(a.bars, 16)
+        for layer in music.LAYERS.values():
+            for t in layer:
+                self.assertIn(t, a.tracks)
+        for notes in a.tracks.values():
+            for start, length, _, vel in notes:
+                self.assertTrue(0 <= start < a.beats and length > 0 and 0 < vel <= 1)
+        data = music.midi_bytes(a)
+        self.assertEqual(data[:4], b"MThd")
+        self.assertEqual(data.count(b"MTrk"), len(a.tracks) + 1)
+        music.stinger("victory", a)
+
+    @unittest.skipIf(np is None, "numpy not installed")
+    def test_render_layers_loop(self):
+        from procibattle import music
+        song = music.compose(2, tempo=180, bars=4)
+        layers = music.render_layers(song)
+        lengths = {v.shape for v in layers.values()}
+        self.assertEqual(len(lengths), 1)  # identical lengths, so they crossfade
+        self.assertEqual(lengths.pop(), (int(song.seconds * music.RATE), 2))
+        for v in layers.values():
+            self.assertTrue(np.isfinite(v).all())
+            self.assertLessEqual(np.abs(v).max(), 1.0)
