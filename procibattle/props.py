@@ -318,8 +318,8 @@ def ruin_wall(seed=0):
                     top=(1.0, 1.0), shift=(r.uniform(-0.1, 0.1), 0)))
     for _ in range(r.randint(3, 6)):
         s = r.uniform(0.3, 0.8)
-        m.merge(displace(sphere(s, "rubble", 2, 5, (r.uniform(-L / 2, L / 2), s * 0.3, r.uniform(-1.2, 1.2)),
-                                (1, 0.5, 1)), r, s * 0.25))
+        m.merge(seat(displace(sphere(s, "rubble", 2, 5, (r.uniform(-L / 2, L / 2), s * 0.3, r.uniform(-1.2, 1.2)),
+                                     (1, 0.5, 1)), r, s * 0.25), 0.1))
     return _model("ruin_wall", seed, m, L / 2, wall=True)
 
 
@@ -334,7 +334,7 @@ def rubble_pile(seed=0):
     for _ in range(2):  # bent rebar
         m.merge(cylinder(0.03, 0.03, 1.6, "rust", 4, "y", (0, 0.8, 0)).transformed(
             translate(r.uniform(-1.5, 1.5), 0.2, r.uniform(-1.5, 1.5)), rot_z(r.uniform(-0.8, 0.8))))
-    return _model("rubble_pile", seed, m, 2.4, blocks=False)
+    return _model("rubble_pile", seed, seat(m, 0.15), 2.4, blocks=False)
 
 
 def crater(seed=0):
