@@ -41,8 +41,12 @@ class UnitTests(unittest.TestCase):
             for phase in (0.0, 0.25, 0.5):
                 model = units.soldier("rifle", 0, pose, phase)
                 lo, hi = model.world_mesh().bounds()
-                self.assertTrue(1.6 < hi[1] < 2.2, (pose, phase, hi))
+                top = {"crouch": (1.0, 1.7), "die": (0.4, 2.2), "jump": (1.4, 2.2)}.get(pose, (1.6, 2.2))
+                self.assertTrue(top[0] < hi[1] < top[1], (pose, phase, hi))
                 self.assertGreater(lo[1], -0.15)
+                self.assertEqual(sorted(model.parts), sorted(units.soldier("rifle", 0).parts))  # same rig
+        lying = units.soldier("rifle", 0, "die", 1.0).world_mesh().bounds()[1][1]
+        self.assertLess(lying, 0.9)
 
     def test_ground_units_sit_on_the_ground(self):
         for variant in units.TANK_VARIANTS:

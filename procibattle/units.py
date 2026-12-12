@@ -557,7 +557,7 @@ def boat(variant="destroyer", seed=0):
 # =========================================================================== soldiers
 
 SOLDIER_VARIANTS = ["rifle", "rocket", "mg", "sniper", "officer"]
-SOLDIER_POSES = ["idle", "walk", "aim"]
+SOLDIER_POSES = ["idle", "walk", "aim", "run", "jump", "crouch", "die"]
 
 
 def _limb(top_w, bottom_w, length_, depth, mat, bottom_d=None):
@@ -599,10 +599,19 @@ def _weapon(kind, rng):
     return m
 
 
+def _part_world(model, name):
+    m = Mesh()
+    m.merge(model.parts[name].mesh, model.world_matrix(name))
+    return m.tris
+
+
 def soldier(variant="rifle", seed=0, pose="idle", phase=0.0):
     """Foot soldier about 1.8 m tall, feet at y=0.
 
-    pose: "idle", "walk" (use phase 0..1 for the frame of the cycle) or "aim".
+    pose: "idle", "walk" and "run" (phase 0..1 = the frame of the cycle),
+    "aim", "crouch" (crouched, aiming), "jump" (phase 0..1 from take-off to
+    landing; the feet leave the ground, the game moves the sprite) and "die"
+    (phase 0..1 from hit to lying on the ground).
     Each limb is its own pivoted part, so you can also animate them in-engine.
     """
     if variant not in SOLDIER_VARIANTS:
@@ -615,8 +624,13 @@ def soldier(variant="rifle", seed=0, pose="idle", phase=0.0):
     model = Model(f"soldier_{variant}_{seed}_{pose}", {"kind": "soldier", "variant": variant, "seed": seed,
                                                        "pose": pose, "phase": phase, "movement": "ground"})
     hip_y = 0.97 * tall
-    swing = math.sin(TAU * phase) if pose == "walk" else 0.0
-    bob = abs(math.cos(TAU * phase)) * 0.03 if pose == "walk" else 0.0
+    moving = pose in ("walk", "run")
+    amp = 1.6 if pose == "run" else 1.0
+    swing = math.sin(TAU * phase) if moving else 0.0
+    bob = abs(math.cos(TAU * phase)) * 0.03 * amp if moving else 0.0
+    tuck = math.sin(math.pi * min(max(phase, 0.0), 1.0)) if pose == "jump" else 0.0
+    fall = min(max(phase, 0.0), 1.0) if pose == "die" else 0.0
+    aiming = pose in ("aim", "crouch")
 
     pelvis = box(0.34 * build, 0.2, 0.2 * build, "cloth", center=(0.0, 0.0, 0.0))
     pelvis.merge(box(0.36 * build, 0.07, 0.22 * build, "leather", center=(0.0, 0.07, 0.0)))  # belt
@@ -626,8 +640,18 @@ def soldier(variant="rifle", seed=0, pose="idle", phase=0.0):
     thigh_l, shin_l = 0.45 * tall, 0.42 * tall
     for side, sx in (("l", 1), ("r", -1)):
         s = swing * sx
-        if pose == "walk":
-            hip, knee = -0.45 * s, max(0.0, 0.7 * math.sin(TAU * phase + (0 if sx > 0 else math.pi) + 1.2))
+        if moving:
+            hip = -0.45 * s * amp - (0.15 if pose == "run" else 0.0)
+            knee = max(0.0, 0.7 * amp * math.sin(TAU * phase + (0 if sx > 0 else math.pi) + 1.2))
+            if pose == "run":
+                knee += 0.25
+        elif pose == "jump":  # knees drawn up towards the apex
+            hip = -(0.35 + 0.75 * tuck) if sx > 0 else -(0.1 + 0.5 * tuck)
+            knee = 0.45 + 1.3 * tuck if sx > 0 else 0.3 + 1.0 * tuck
+        elif pose == "crouch":  # one knee down, the other foot forward
+            hip, knee = (-1.45, 1.55) if sx > 0 else (0.2, 1.75)
+        elif pose == "die":  # knees buckle as the body falls back
+            hip, knee = -0.5 * fall * (1.0 if sx > 0 else 0.6), 0.9 * fall
         elif pose == "aim":
             hip, knee = (-0.25 if sx > 0 else 0.15), (0.25 if sx > 0 else 0.1)
         else:
@@ -640,7 +664,7 @@ def soldier(variant="rifle", seed=0, pose="idle", phase=0.0):
         model.add(f"shin_{side}", shin, offset=(0.0, -thigh_l, 0.0), rot=(knee, 0.0, 0.0), parent=f"thigh_{side}")
 
     # torso, with a team-coloured vest stripe and a backpack
-    lean = -0.12 if pose == "aim" else (-0.08 if pose == "walk" else 0.0)
+    lean = {"aim": -0.12, "walk": -0.08, "run": -0.3, "jump": -0.18, "crouch": -0.15, "die": 0.35 * fall}.get(pose, 0.0)
     torso = hexa([(-0.16 * build, 0.0, -0.1 * build), (0.16 * build, 0.0, -0.1 * build),
                   (0.16 * build, 0.0, 0.1 * build), (-0.16 * build, 0.0, 0.1 * build),
                   (-0.22 * build, 0.52, -0.12 * build), (0.22 * build, 0.52, -0.12 * build),
@@ -672,26 +696,31 @@ def soldier(variant="rifle", seed=0, pose="idle", phase=0.0):
     upper_l, fore_l = 0.3 * tall, 0.27 * tall
     gun = {"officer": "pistol"}.get(variant, variant)
     for side, sx in (("l", 1), ("r", -1)):
-        if pose == "aim":
+        if aiming:
             if gun == "rocket":
                 shoulder, elbow, yaw = (-0.35, -1.4, 0.0) if sx < 0 else (-1.1, -0.6, -0.5)
             elif gun == "pistol":
                 shoulder, elbow, yaw = (-1.45, 0.0, -0.15) if sx < 0 else (0.0, -0.2, 0.0)
             else:
                 shoulder, elbow, yaw = (-1.15, -0.55, 0.25 * -sx) if sx < 0 else (-1.2, -0.25, -0.5)
-        elif pose == "walk":
-            shoulder, elbow, yaw = 0.35 * swing * sx - 0.25, -0.7, 0.0
+        elif moving:
+            shoulder, elbow, yaw = 0.35 * amp * swing * sx - 0.25, -0.7 - (0.5 if pose == "run" else 0.0), 0.0
+        elif pose == "jump":
+            shoulder, elbow, yaw = -0.6 - 0.5 * tuck, -0.9, 0.0
+        elif pose == "die":  # arms flung out to the sides
+            shoulder, elbow, yaw = -0.25 - 0.2 * fall, -0.75 + 0.45 * fall, 0.0
         else:
             shoulder, elbow, yaw = -0.25, -0.75, 0.0
-        if pose != "aim" and gun in ("rifle", "sniper", "mg"):  # hands on the weapon at the chest
+        if not aiming and pose != "die" and gun in ("rifle", "sniper", "mg"):  # hands on the weapon at the chest
             shoulder, elbow, yaw = (shoulder * 0.3 - 0.35, -1.25, 0.0) if sx < 0 else (shoulder * 0.3 - 0.5, -1.35, 0.25)
-        if pose != "aim" and gun == "rocket" and sx < 0:  # steadying the launcher on the shoulder
+        if not aiming and pose != "die" and gun == "rocket" and sx < 0:  # steadying the launcher on the shoulder
             shoulder, elbow, yaw = -0.6, -1.5, 0.0
-        if gun == "pistol" and pose != "aim" and sx > 0:
-            shoulder, elbow = 0.05 + (0.35 * swing if pose == "walk" else 0.0), -0.15
+        if gun == "pistol" and not aiming and pose != "die" and sx > 0:
+            shoulder, elbow = 0.05 + (0.35 * amp * swing if moving else 0.0), -0.15
         upper = _limb(0.1 * build, 0.09 * build, upper_l, 0.1 * build, "cloth")
         upper.merge(box(0.105 * build, 0.07, 0.105 * build, "team", center=(0.0, -0.08, 0.0)))  # arm band
-        model.add(f"arm_{side}", upper, offset=(sx * 0.27 * build, 0.47, 0.0), rot=(shoulder, yaw, sx * 0.06),
+        roll = sx * (0.06 + 1.2 * fall)
+        model.add(f"arm_{side}", upper, offset=(sx * 0.27 * build, 0.47, 0.0), rot=(shoulder, yaw, roll),
                   parent="torso")
         fore = _limb(0.09 * build, 0.075 * build, fore_l, 0.09 * build, "cloth")
         fore.merge(box(0.08, 0.09, 0.08, "skin", center=(0.0, -fore_l - 0.04, 0.0)))  # hand
@@ -701,7 +730,7 @@ def soldier(variant="rifle", seed=0, pose="idle", phase=0.0):
     # weapon (child of the torso; placed per pose)
     w = _weapon(gun, rng)
     if gun == "pistol":
-        if pose == "aim":
+        if aiming:
             # in the right hand, at the end of the straight arm
             model.add("weapon", w, offset=(0.0, -fore_l - 0.08, 0.0), rot=(math.pi / 2, 0.0, 0.0),
                       parent="forearm_r")
@@ -709,15 +738,35 @@ def soldier(variant="rifle", seed=0, pose="idle", phase=0.0):
             model.add("weapon", w, offset=(-0.24 * build, 0.02, 0.05), rot=(math.pi / 2 - 0.2, 0.0, 0.0),
                       parent="torso")
     elif gun == "rocket":
-        if pose == "aim":
+        if aiming:
             model.add("weapon", w, offset=(-0.2 * build, 0.6, 0.0), parent="torso")
         else:
             model.add("weapon", w, offset=(-0.2 * build, 0.58, -0.05), rot=(0.12, 0.0, 0.0), parent="torso")
     else:
-        if pose == "aim":
+        if aiming:
             model.add("weapon", w, offset=(-0.12 * build, 0.44, 0.3), rot=(0.0, 0.03, 0.0), parent="torso")
         else:  # port arms: diagonally across the chest, muzzle up and to the left
+            # (when dying it is let go and settles flat across the body)
             model.add("weapon", w, offset=(0.0, 0.28, 0.24), rot=(-0.95, 0.0, -0.75), parent="torso")
+    if pose == "die":  # the whole body tips over backwards about the feet
+        p = model.parts["pelvis"]
+        p.rot = (-1.45 * fall * fall * (3 - 2 * fall), 0.0, 0.0)
+        if fall > 0:  # the weapon is let go: turn it towards the flattest angle
+            wpart = model.parts["weapon"]
+            start = wpart.rot
+            best, best_top = start, None
+            steps = [k * math.pi / 8 for k in range(-8, 8)]
+            for rx in steps:
+                for rz in steps:
+                    wpart.rot = (rx, 0.0, rz)
+                    top = max(v[1] for t in _part_world(model, "weapon") for v in t[:3])
+                    if best_top is None or top < best_top - 1e-6:
+                        best, best_top = wpart.rot, top
+            wpart.rot = tuple(a + (b - a) * fall for a, b in zip(start, best))
+    if pose in ("run", "crouch", "die"):  # keep the lowest point on the ground
+        low = min(v[1] for t in model.world_mesh().tris for v in t[:3])
+        p = model.parts["pelvis"]
+        p.offset = (p.offset[0], p.offset[1] - low, p.offset[2])
     return model
 
 

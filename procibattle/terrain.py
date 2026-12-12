@@ -229,10 +229,16 @@ WALK_SLOPE = 0.6    # rise over run; steeper than this is cliff (about 31 degree
 BUILD_SLOPE = 0.22
 
 
+def relief_m(size):
+    """Height range in metres for a map `size` cells across: relief scales with
+    the map, so small maps are not all cliffs (MAX_HEIGHT_M at 128 cells)."""
+    return MAX_HEIGHT_M * size / 128.0
+
+
 def _slope(h):
-    """Slope as rise over run in metres (height 0..1 spans MAX_HEIGHT_M)."""
+    """Slope as rise over run in metres (height 0..1 spans relief_m(size))."""
     gy, gx = np.gradient(h)
-    return np.sqrt(gx * gx + gy * gy) * MAX_HEIGHT_M / CELL
+    return np.sqrt(gx * gx + gy * gy) * relief_m(h.shape[0]) / CELL
 
 
 def _neighbour_mean(h):
@@ -295,7 +301,7 @@ def _erode(h, rng, iterations=6, k=0.0035, talus=0.012):
     """Stream-power fluvial erosion (cuts valleys) plus thermal erosion (softens cliffs)."""
     for _ in range(iterations):
         acc, _ = _flow(_fill(h))
-        s = _slope(h) * CELL / MAX_HEIGHT_M
+        s = _slope(h) * CELL / relief_m(h.shape[0])
         h = h - k * np.sqrt(acc) * s * (1.0 + 0.3 * rng.random(h.shape))
         for _ in range(3):  # thermal: move material from steep cells to their neighbours
             avg = _neighbour_mean(h)
@@ -407,6 +413,7 @@ def generate(size=128, players=2, style="temperate", seed=0, resources_per_playe
     rng = rng_for("map", style, seed)
     pr = random.Random(f"map-{style}-{seed}")
     m = Map(size, seed, style)
+    m.max_height_m = relief_m(size)
     n = size
 
     # 1. terrain and erosion
