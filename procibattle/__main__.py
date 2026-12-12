@@ -1,11 +1,14 @@
 """Command line: python -m procibattle <command> [options]
 
   models    3D models (.glb with the atlas embedded, and/or .obj + .mtl), plus a
-            .json per model listing its parts and pivots
-  textures  unit atlases (camo scheme x team colour) and tileable world textures
+            .json per model listing its parts and pivots; optional LODs and wrecks
+  textures  atlases (camo scheme x team colour, optionally battle-damaged) and
+            tileable world textures
   sprites   pre-rendered sprite sheets (directions x frames) for 2D games
-  preview   one image showing every unit, to eyeball a seed or scheme
-  all       models + textures + sprites with the defaults
+  preview   one image showing many models, to eyeball a seed or scheme
+  names     faction, map, unit, commander and operation names, and briefings
+  sfx       synthesized sound effects (.wav)
+  all       everything, with the defaults
 
 Run `python -m procibattle <command> -h` for the options of each.
 """
@@ -16,7 +19,7 @@ import os
 import sys
 import time
 
-from . import atlas, mesh, units
+from . import atlas, mesh, props, units
 
 
 def _need_numpy(what):
@@ -48,12 +51,28 @@ def _list(text, allowed, name):
     return items
 
 
+def catalog():
+    """kind -> (builder(variant, seed), variants) for everything that makes a model."""
+    cat = {kind: (lambda v, s, fn=fn: fn(v, s), variants) for kind, (fn, variants) in units.UNITS.items()}
+    cat["prop"] = (props.build, list(props.PROPS))
+    try:
+        from . import buildings
+        cat["building"] = (buildings.build, list(buildings.BUILDINGS))
+    except ImportError:
+        pass
+    return cat
+
+
+DEFAULT_KINDS = "tank,plane,boat,soldier,building,prop"
+
+
 def _jobs(args):
     """(kind, variant, seed) for every model the arguments ask for."""
-    kinds = _list(args.kinds, list(units.UNITS), "kind")
+    cat = catalog()
+    kinds = _list(args.kinds, [k for k in DEFAULT_KINDS.split(",") if k in cat], "kind")
     jobs = []
     for kind in kinds:
-        variants = units.UNITS[kind][1]
+        variants = cat[kind][1]
         chosen = variants if args.variants in (None, "", "all") else [v for v in args.variants.split(",") if v in variants]
         for variant in chosen:
             for seed in _seeds(args.seeds):
@@ -63,6 +82,10 @@ def _jobs(args):
     return jobs
 
 
+def _build(kind, variant, seed):
+    return catalog()[kind][0](variant, seed)
+
+
 def _scheme_for(kind, args):
     return args.boat_scheme if kind == "boat" and args.boat_scheme else args.scheme
 
@@ -70,17 +93,21 @@ def _scheme_for(kind, args):
 _atlas_cache = {}
 
 
-def _atlas(scheme, team, tile, out_dir):
+def _atlas(scheme, team, tile, out_dir, damaged=False):
     """Generate (once) and save the atlas; returns (path, png bytes, image) or Nones without numpy."""
-    key = (scheme, team, tile)
+    key = (scheme, team, tile, damaged)
     if key not in _atlas_cache:
-        path = os.path.join(out_dir, "textures", f"atlas_{scheme}_{team.lstrip('#')}.png")
+        suffix = "_damaged" if damaged else ""
+        path = os.path.join(out_dir, "textures", f"atlas_{scheme}_{team.lstrip('#')}{suffix}.png")
         try:
             from . import pngio, texgen
         except ImportError:
             _atlas_cache[key] = (path, None, None)
         else:
             img = texgen.atlas_image(scheme, team, tile)
+            if damaged:
+                from . import damage
+                img = damage.damaged_atlas(img, 0.65)
             data = pngio.encode_png(img)
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "wb") as f:
@@ -93,7 +120,10 @@ def cmd_models(args):
     formats = _list(args.formats, ["glb", "obj"], "format")
     model_dir = os.path.join(args.out, "models")
     os.makedirs(model_dir, exist_ok=True)
+    from . import damage, lod
+
     poses = _list(args.poses, units.SOLDIER_POSES, "pose")
+    lods = [float(x) for x in args.lods.split(",") if x.strip()] if args.lods else []
     warned = False
     count = 0
     for kind, variant, seed in _jobs(args):
@@ -111,12 +141,21 @@ def cmd_models(args):
                     suffix = f"_{pose}" + (f"{i}" if pose == "walk" else "")
                     builds.append((units.soldier(variant, seed, pose, ph), suffix))
         else:
-            builds.append((units.build(kind, variant, seed), ""))
-        for model, suffix in builds:
+            builds.append((_build(kind, variant, seed), ""))
+        extra = []
+        for model, suffix in builds[:1]:
+            for i, ratio in enumerate(lods):
+                extra.append((lod.simplify(model, ratio), f"{suffix}_lod{i + 1}"))
+            if args.wrecks:
+                extra.append((damage.wreck(model, seed), f"{suffix}_wreck"))
+        for model, suffix in builds + extra:
             base = os.path.join(model_dir, f"{kind}_{variant}_{seed}{suffix}")
-            rel_atlas = os.path.relpath(atlas_path, model_dir).replace(os.sep, "/")
+            path_, png_ = (atlas_path, atlas_png)
+            if suffix.endswith("_wreck"):
+                path_, png_, _ = _atlas(scheme, args.team, args.tile, args.out, damaged=True)
+            rel_atlas = os.path.relpath(path_, model_dir).replace(os.sep, "/")
             if "glb" in formats:
-                mesh.export_glb(model, base + ".glb", texture_png=atlas_png, texture_uri=rel_atlas)
+                mesh.export_glb(model, base + ".glb", texture_png=png_, texture_uri=rel_atlas)
             if "obj" in formats:
                 mesh.export_obj(model, base + ".obj", texture=rel_atlas, scheme=scheme, team=args.team)
             mesh.export_meta(model, base + ".json")
@@ -138,8 +177,12 @@ def cmd_textures(args):
     for scheme in schemes:
         for team in teams:
             path = os.path.join(tex_dir, f"atlas_{scheme}_{team.lstrip('#')}.png")
-            pngio.write_png(path, texgen.atlas_image(scheme, team, args.tile, args.seed))
+            img = texgen.atlas_image(scheme, team, args.tile, args.seed)
+            pngio.write_png(path, img)
             print(f"  {os.path.relpath(path, args.out)}")
+            if args.damaged:
+                from . import damage
+                pngio.write_png(path[:-4] + "_damaged.png", damage.damaged_atlas(img, 0.65, args.seed))
     names = _list(args.world, list(texgen.WORLD_TEXTURES), "world texture") if args.world != "none" else []
     world_dir = os.path.join(tex_dir, "world")
     if names:
@@ -168,17 +211,37 @@ def cmd_sprites(args):
                      for i in range(args.walk_frames)]
             rows.append(("aim", units.soldier(variant, seed, "aim")))
         else:
-            rows = [("idle", units.build(kind, variant, seed))]
-        sheet = render.sprite_sheet([m for _, m in rows], img, args.directions, args.size, args.elevation,
-                                    outline=not args.no_outline)
+            rows = [("idle", _build(kind, variant, seed))]
+        shadow = args.shadow
+        if shadow == "auto":
+            shadow = "layer" if kind == "plane" else "under"
+        shadow = None if shadow == "none" else shadow
+        models = [m for _, m in rows]
         base = os.path.join(sprite_dir, f"{kind}_{variant}_{seed}")
+        if shadow == "layer":
+            pngio.write_png(base + "_shadow.png", render.sprite_sheet(models, img, args.directions, args.size,
+                                                                       args.elevation, shadow="layer"))
+            shadow = None
+        sheet = render.sprite_sheet(models, img, args.directions, args.size, args.elevation,
+                                    outline=not args.no_outline, shadow=shadow)
+        if args.wrecks:
+            from . import damage
+            _, _, dimg = _atlas(_scheme_for(kind, args), args.team, args.tile, args.out, damaged=True)
+            wreck_sheet = render.sprite_sheet([damage.wreck(models[0], seed)], dimg, args.directions, args.size,
+                                              args.elevation, outline=not args.no_outline, shadow=shadow)
+            pngio.write_png(base + "_wreck.png", wreck_sheet)
         pngio.write_png(base + ".png", sheet)
         with open(base + ".json", "w") as f:
             json.dump({"cell": [args.size, args.size], "directions": args.directions,
                        "direction_degrees": [d * 360.0 / args.directions for d in range(args.directions)],
                        "direction_note": "0 faces the viewer (down the screen), 90 faces screen-left, "
                                          "180 away, 270 screen-right",
-                       "rows": [name for name, _ in rows], "elevation": args.elevation}, f, indent=2)
+                       "rows": [name for name, _ in rows], "elevation": args.elevation,
+                       "shadow": args.shadow if args.shadow != "auto" else ("layer" if kind == "plane" else "under"),
+                       "files": {"shadow_layer": os.path.basename(base) + "_shadow.png" if kind == "plane" and
+                                 args.shadow == "auto" else None,
+                                 "wreck": os.path.basename(base) + "_wreck.png" if args.wrecks else None}},
+                      f, indent=2)
         print(f"  {os.path.relpath(base, args.out)}.png  ({len(rows)} rows x {args.directions} directions)")
     print(f"sprites -> {sprite_dir}")
 
@@ -190,11 +253,59 @@ def cmd_preview(args):
     images = []
     for kind, variant, seed in _jobs(args):
         _, _, img = _atlas(_scheme_for(kind, args), args.team, args.tile, args.out)
-        images.append(render.render(units.build(kind, variant, seed), img, args.size, args.azimuth, args.elevation))
+        images.append(render.render(_build(kind, variant, seed), img, args.size, args.azimuth, args.elevation))
     path = args.output or os.path.join(args.out, "preview.png")
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     pngio.write_png(path, render.contact_sheet(images, args.columns))
     print(f"{len(images)} units -> {path}")
+
+
+def cmd_names(args):
+    from .names import Names
+
+    gen = Names(args.seed, args.style)
+    data = {
+        "style": args.style, "seed": args.seed,
+        "factions": [gen.faction() for _ in range(args.count)],
+        "maps": [gen.map_name() for _ in range(args.count)],
+        "places": [gen.place() for _ in range(args.count)],
+        "operations": [gen.operation() for _ in range(args.count)],
+        "commanders": [gen.commander() for _ in range(args.count)],
+        "callsigns": [gen.callsign() for _ in range(args.count)],
+        "units": {kind: [gen.unit(kind) for _ in range(args.count)] for kind in
+                  ("tank", "plane", "boat", "soldier", "building")},
+        "briefings": [gen.briefing() for _ in range(max(1, args.count // 3))],
+    }
+    if args.json:
+        os.makedirs(os.path.dirname(os.path.abspath(args.json)), exist_ok=True)
+        with open(args.json, "w") as f:
+            json.dump(data, f, indent=2)
+        print(f"names -> {args.json}")
+        return
+    for key, value in data.items():
+        if isinstance(value, list):
+            print(f"{key}:")
+            for v in value:
+                print(f"  {v}")
+        elif isinstance(value, dict):
+            for k, v in value.items():
+                print(f"{k} names: {', '.join(v)}")
+
+
+def cmd_sfx(args):
+    _need_numpy("sfx")
+    from . import sfx, wavio
+
+    names = _list(args.sounds, list(sfx.SOUNDS), "sound")
+    sfx_dir = os.path.join(args.out, "sfx")
+    os.makedirs(sfx_dir, exist_ok=True)
+    for name in names:
+        for v in range(args.variants):
+            path = os.path.join(sfx_dir, f"{name}_{v}.wav" if args.variants > 1 else f"{name}.wav")
+            wavio.write_wav(path, sfx.make(name, args.seed + v, args.pitch), sfx.RATE)
+        loop = " (loops)" if name in sfx.LOOPING else ""
+        print(f"  sfx/{name}{'_*' if args.variants > 1 else ''}.wav{loop}")
+    print(f"{len(names) * args.variants} sounds -> {sfx_dir}")
 
 
 def main(argv=None):
@@ -204,11 +315,11 @@ def main(argv=None):
 
     def common(sp, out_default="assets"):
         sp.add_argument("--out", default=out_default, help="output folder (default: %(default)s)")
-        sp.add_argument("--tile", type=int, default=128, help="atlas tile size in pixels; atlas = 4x tile")
+        sp.add_argument("--tile", type=int, default=128, help="atlas tile size in pixels (>= 32); atlas = 8x tile")
 
     def unit_opts(sp):
-        sp.add_argument("--kinds", default="all", help=f"comma list of {','.join(units.UNITS)} (default all)")
-        sp.add_argument("--variants", default="all", help="comma list of variants, e.g. heavy,apc,fighter")
+        sp.add_argument("--kinds", default="all", help=f"comma list of {DEFAULT_KINDS} (default all)")
+        sp.add_argument("--variants", default="all", help="comma list of variants, e.g. heavy,apc,fighter,pine")
         sp.add_argument("--seeds", default="0", help="seeds: 0 | 0-4 | 1,5,9 (default %(default)s)")
         sp.add_argument("--scheme", default="woodland", choices=sorted(atlas.SCHEMES), help="camo scheme")
         sp.add_argument("--boat-scheme", default="navy", help="scheme for boats (default %(default)s; '' = --scheme)")
@@ -220,6 +331,8 @@ def main(argv=None):
     unit_opts(sp)
     sp.add_argument("--formats", default="glb,obj", help="glb, obj or both (default %(default)s)")
     sp.add_argument("--poses", default="idle", help="soldier poses to export: idle,walk,aim or all")
+    sp.add_argument("--lods", default="", help="extra simplified copies, e.g. 0.5,0.25 (written as _lod1, _lod2)")
+    sp.add_argument("--wrecks", action="store_true", help="also export a wreck of each model (_wreck)")
     sp.set_defaults(func=cmd_models)
 
     sp = sub.add_parser("textures", help="export atlases and world textures")
@@ -229,6 +342,7 @@ def main(argv=None):
     sp.add_argument("--world", default="all", help="world textures, 'all' or 'none'")
     sp.add_argument("--world-size", type=int, default=256)
     sp.add_argument("--normals", action="store_true", help="also write a normal map per world texture")
+    sp.add_argument("--damaged", action="store_true", help="also write battle-damaged atlases (_damaged)")
     sp.add_argument("--seed", type=int, default=0)
     sp.set_defaults(func=cmd_textures)
 
@@ -239,6 +353,9 @@ def main(argv=None):
     sp.add_argument("--size", type=int, default=96, help="cell size in pixels")
     sp.add_argument("--elevation", type=float, default=35.0, help="camera tilt in degrees (90 = top-down)")
     sp.add_argument("--no-outline", action="store_true")
+    sp.add_argument("--shadow", default="auto", choices=["auto", "under", "layer", "none"],
+                    help="auto = a separate _shadow sheet for planes, a drop shadow for everything else")
+    sp.add_argument("--wrecks", action="store_true", help="also render a _wreck sheet")
     sp.set_defaults(func=cmd_sprites)
 
     sp = sub.add_parser("preview", help="render every unit into one image")
@@ -251,7 +368,22 @@ def main(argv=None):
     sp.add_argument("--elevation", type=float, default=30.0)
     sp.set_defaults(func=cmd_preview)
 
-    sp = sub.add_parser("all", help="models + textures + sprites with default options")
+    sp = sub.add_parser("names", help="generate names and briefings")
+    sp.add_argument("--style", default="hard", help="hard, flowing, clipped, grand or frost")
+    sp.add_argument("--seed", type=int, default=0)
+    sp.add_argument("--count", type=int, default=6)
+    sp.add_argument("--json", help="write to this .json file instead of printing")
+    sp.set_defaults(func=cmd_names)
+
+    sp = sub.add_parser("sfx", help="synthesize sound effects")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--sounds", default="all", help="comma list of sounds (default all)")
+    sp.add_argument("--variants", type=int, default=1, help="variations of each sound")
+    sp.add_argument("--pitch", type=float, default=1.0, help="pitch multiplier (a faction's voice)")
+    sp.add_argument("--seed", type=int, default=0)
+    sp.set_defaults(func=cmd_sfx)
+
+    sp = sub.add_parser("all", help="everything with default options")
     common(sp)
     sp.set_defaults(func=None)
 
@@ -259,9 +391,11 @@ def main(argv=None):
     start = time.time()
     if args.func is None:  # all
         out, tile = args.out, args.tile
-        for c in (["textures"], ["models"], ["sprites"]):
+        steps = [["textures", "--tile", str(tile), "--damaged"], ["models", "--tile", str(tile)],
+                 ["sprites", "--tile", str(tile)], ["sfx"], ["names", "--json", os.path.join(out, "names.json")]]
+        for c in steps:
             print(f"== {c[0]}")
-            main(c + ["--out", out, "--tile", str(tile)])
+            main(c + (["--out", out] if c[0] != "names" else []))
         print(f"done in {time.time() - start:.1f}s")
         return
     args.func(args)

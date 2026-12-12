@@ -40,27 +40,88 @@ def bounding_sphere(positions):
     return centre, float(np.sqrt(((pts - centre) ** 2).sum(1)).max())
 
 
+def _tri_coverage(sx, sy, i, S):
+    """Pixels of triangle i: (x0, y0, x1, y1, w0, w1, w2, inside) or None."""
+    x0, x1 = int(max(math.floor(sx[i].min()), 0)), int(min(math.ceil(sx[i].max()), S - 1))
+    y0, y1 = int(max(math.floor(sy[i].min()), 0)), int(min(math.ceil(sy[i].max()), S - 1))
+    if x1 < x0 or y1 < y0:
+        return None
+    px, py = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+    ax, ay, bx, by, cx, cy = sx[i, 0], sy[i, 0], sx[i, 1], sy[i, 1], sx[i, 2], sy[i, 2]
+    area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+    if abs(area) < 1e-12:
+        return None
+    w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area
+    w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area
+    w2 = 1.0 - w0 - w1
+    inside = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+    if not inside.any():
+        return None
+    return x0, y0, x1, y1, w0, w1, w2, inside
+
+
+def _downsample(colour, alpha, size, k):
+    col = (colour * alpha[:, :, None]).reshape(size, k, size, k, 3).mean((1, 3))
+    a = alpha.reshape(size, k, size, k).mean((1, 3))
+    return col / np.maximum(a, 1e-6)[:, :, None], a
+
+
+SHADOW_LIGHT = (-0.6, 1.2, -0.5)  # view space: shadows fall down-right on screen
+
+
 def render(model, atlas_image, size=128, azimuth=45.0, elevation=35.0, supersample=3, outline=True,
-           centre=None, radius=None, light=(-0.45, 0.75, 0.5), ambient=0.48, background=None):
+           centre=None, radius=None, light=(-0.45, 0.75, 0.5), ambient=0.48, background=None,
+           shadow=None, shadow_alpha=0.45, ground_y=None, shadow_light=SHADOW_LIGHT):
     """Render a model to an RGBA uint8 array of size x size.
 
     `centre`/`radius` fix the framing (pass the same values for every frame of a
     sprite sheet so the unit does not jump); by default the model's bounding
     sphere fills the image. `background` (r, g, b) fills transparent pixels.
+
+    shadow: None, "under" (a soft drop shadow cast onto the ground plane
+    y=ground_y, drawn beneath the unit) or "layer" (return ONLY the shadow, as
+    black with alpha, for units such as planes whose shadow the game draws
+    separately on the ground). ground_y defaults to 0, or to the model's lowest
+    point for "layer".
     """
     pos, uv, glow = model_arrays(model) if not isinstance(model, tuple) else model
     if centre is None or radius is None:
         c, r = bounding_sphere(pos)
         centre = c if centre is None else np.asarray(centre)
-        radius = r if radius is None else radius
+        radius = (r * (1.2 if shadow else 1.0)) if radius is None else radius
     tex = np.asarray(atlas_image)[:, :, :3].astype(float)
     th, tw = tex.shape[:2]
 
     S = size * supersample
     scale = (S / 2 - 2 * supersample) / max(radius, 1e-6)
     view = _view_matrix(azimuth, elevation)
-    v = (pos.reshape(-1, 3) - centre) @ view.T
-    v = v.reshape(-1, 3, 3)
+    flat = pos.reshape(-1, 3)
+    v = ((flat - centre) @ view.T).reshape(-1, 3, 3)
+
+    shadow_mask = None
+    if shadow:
+        gy = (flat[:, 1].min() if shadow == "layer" else 0.0) if ground_y is None else ground_y
+        ng = view @ np.array([0.0, 1.0, 0.0])
+        p0 = view @ (np.array([0.0, gy, 0.0]) - centre)
+        Ls = np.asarray(shadow_light, dtype=float)
+        Ls /= np.linalg.norm(Ls)
+        vf = v.reshape(-1, 3)
+        t = ((vf - p0) @ ng) / (Ls @ ng)
+        vs = (vf - np.maximum(t, 0)[:, None] * Ls).reshape(-1, 3, 3)
+        ssx = S / 2 + vs[:, :, 0] * scale
+        ssy = S / 2 - vs[:, :, 1] * scale
+        shadow_mask = np.zeros((S, S), dtype=bool)
+        for i in range(len(vs)):
+            cov = _tri_coverage(ssx, ssy, i, S)
+            if cov is not None:
+                x0, y0, x1, y1, _, _, _, inside = cov
+                shadow_mask[y0:y1 + 1, x0:x1 + 1] |= inside
+        if shadow == "layer":
+            sa = shadow_mask.astype(float).reshape(size, supersample, size, supersample).mean((1, 3))
+            out = np.zeros((size, size, 4))
+            out[:, :, 3] = sa * shadow_alpha * 255
+            return out.astype(np.uint8)
+
     sx = S / 2 + v[:, :, 0] * scale
     sy = S / 2 - v[:, :, 1] * scale
     depth = v[:, :, 2]
@@ -80,21 +141,10 @@ def render(model, atlas_image, size=128, azimuth=45.0, elevation=35.0, supersamp
     alpha = np.zeros((S, S))
     zbuf = np.full((S, S), -np.inf)
     for i in np.nonzero(keep)[0]:
-        x0, x1 = int(max(math.floor(sx[i].min()), 0)), int(min(math.ceil(sx[i].max()), S - 1))
-        y0, y1 = int(max(math.floor(sy[i].min()), 0)), int(min(math.ceil(sy[i].max()), S - 1))
-        if x1 < x0 or y1 < y0:
+        cov = _tri_coverage(sx, sy, i, S)
+        if cov is None:
             continue
-        px, py = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
-        ax, ay, bx, by, cx, cy = sx[i, 0], sy[i, 0], sx[i, 1], sy[i, 1], sx[i, 2], sy[i, 2]
-        area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
-        if abs(area) < 1e-12:
-            continue
-        w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area
-        w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area
-        w2 = 1.0 - w0 - w1
-        inside = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
-        if not inside.any():
-            continue
+        x0, y0, x1, y1, w0, w1, w2, inside = cov
         z = w0 * depth[i, 0] + w1 * depth[i, 1] + w2 * depth[i, 2]
         zb = zbuf[y0:y1 + 1, x0:x1 + 1]
         draw = inside & (z > zb)
@@ -121,11 +171,12 @@ def render(model, atlas_image, size=128, azimuth=45.0, elevation=35.0, supersamp
         colour[ring] = (22, 22, 24)
         alpha[ring] = 1.0
 
-    # downsample (premultiplied) for antialiased edges
-    k = supersample
-    col = (colour * alpha[:, :, None]).reshape(size, k, size, k, 3).mean((1, 3))
-    a = alpha.reshape(size, k, size, k).mean((1, 3))
-    col = col / np.maximum(a, 1e-6)[:, :, None]
+    col, a = _downsample(colour, alpha, size, supersample)
+    if shadow_mask is not None:  # composite the unit over its shadow
+        sa = shadow_mask.astype(float).reshape(size, supersample, size, supersample).mean((1, 3)) * shadow_alpha
+        out_a = a + sa * (1 - a)
+        col = col * (a / np.maximum(out_a, 1e-6))[:, :, None]  # shadow colour is black
+        a = out_a
     if background is not None:
         bg = np.asarray(background, dtype=float).reshape(1, 1, 3)
         col = col * a[:, :, None] + bg * (1 - a[:, :, None])
@@ -135,21 +186,25 @@ def render(model, atlas_image, size=128, azimuth=45.0, elevation=35.0, supersamp
 
 
 def sprite_sheet(models, atlas_image, directions=8, size=96, elevation=35.0, outline=True, start_azimuth=0.0,
-                 margin=1.05):
+                 margin=1.05, shadow=None):
     """Rows = the given models (e.g. animation frames), columns = directions.
 
     Column d shows the unit turned `start_azimuth + d * 360 / directions`
     degrees: 0 faces the viewer (down the screen), 90 faces screen-left, 180
     faces away (up the screen) and 270 faces screen-right. Every cell shares
-    one framing, so frames line up when played back.
+    one framing, so frames line up when played back. shadow: see render().
     """
     arrays = [model_arrays(m) for m in models]
     allpos = np.concatenate([a[0] for a in arrays])
     centre, radius = bounding_sphere(allpos)
+    if shadow:
+        margin *= 1.2
     rows = []
     for arr in arrays:
+        gy = allpos[:, :, 1].min() if shadow == "layer" else None
         cells = [render(arr, atlas_image, size, start_azimuth + d * 360.0 / directions, elevation,
-                        outline=outline, centre=centre, radius=radius * margin) for d in range(directions)]
+                        outline=outline, centre=centre, radius=radius * margin, shadow=shadow, ground_y=gy)
+                 for d in range(directions)]
         rows.append(np.concatenate(cells, axis=1))
     return np.concatenate(rows, axis=0)
 

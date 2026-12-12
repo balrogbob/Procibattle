@@ -1,0 +1,127 @@
+"""Tests for names, props, LOD, damage, sound and the other generators.
+
+Run with: python -m unittest discover tests
+"""
+
+import unittest
+
+from procibattle import damage, lod, mesh, props, units
+from procibattle.names import STYLES, Names
+
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
+
+def signed_volume(m):
+    return sum(mesh.dot(a, mesh.cross(b, c)) for a, b, c, *_ in m.tris) / 6.0
+
+
+class NameTests(unittest.TestCase):
+    def test_deterministic_and_varied(self):
+        a, b = Names(3, "hard"), Names(3, "hard")
+        self.assertEqual([a.faction() for _ in range(5)], [b.faction() for _ in range(5)])
+        self.assertNotEqual(Names(1, "flowing").word(), Names(1, "hard").word())
+
+    def test_every_style_produces_sane_words(self):
+        for style in STYLES:
+            g = Names(0, style)
+            for _ in range(40):
+                w = g.word()
+                self.assertTrue(1 < len(w) <= 9 and w.isalpha(), (style, w))
+            self.assertIn("Operation", g.operation())
+            self.assertGreater(len(g.briefing()), 40)
+
+
+class PropTests(unittest.TestCase):
+    OPEN = {"oil_seep", "crater"}  # flat decals, not closed solids
+
+    def test_props_build(self):
+        for name in props.PROPS:
+            for seed in range(3):
+                m = props.build(name, seed)
+                self.assertGreater(m.triangle_count(), 5, name)
+                self.assertIn("footprint_radius", m.meta)
+                lo, _ = m.world_mesh().bounds()
+                self.assertGreater(lo[1], -0.6, name)
+                if name not in self.OPEN:
+                    self.assertGreater(signed_volume(m.parts["root"].mesh), 0, (name, seed))
+
+
+class LodTests(unittest.TestCase):
+    def test_simplify_reduces_and_keeps_parts(self):
+        tank = units.tank("heavy", 0)
+        far = lod.simplify(tank, 0.3)
+        self.assertLess(far.triangle_count(), tank.triangle_count() * 0.45)
+        self.assertEqual(list(far.parts), list(tank.parts))
+        self.assertGreater(len(far.parts["gun"].mesh), 0)  # the barrel is big enough to survive
+
+
+class DamageTests(unittest.TestCase):
+    def test_wrecks(self):
+        for kind, (fn, variants) in units.UNITS.items():
+            model = fn(variants[0], 0)
+            w = damage.wreck(model, 1)
+            self.assertEqual(list(w.parts), list(model.parts))
+            self.assertTrue(w.meta["wreck"])
+        burnt = damage.wreck(units.tank("medium", 0), 0, burn=1.0)
+        mats = {t[6] for p in burnt.parts.values() for t in p.mesh.tris}
+        self.assertIn("char", mats)
+        self.assertNotIn("paint", mats)
+
+    @unittest.skipIf(np is None, "numpy not installed")
+    def test_damaged_atlas(self):
+        from procibattle import texgen
+        img = texgen.atlas_image(tile=32)
+        d = damage.damaged_atlas(img, 0.8)
+        self.assertEqual(d.shape, img.shape)
+        self.assertLess(d.mean(), img.mean())
+
+
+@unittest.skipIf(np is None, "numpy not installed")
+class SoundTests(unittest.TestCase):
+    def test_every_sound(self):
+        from procibattle import sfx
+        for name in sfx.SOUNDS:
+            x = sfx.make(name, 0)
+            self.assertTrue(np.isfinite(x).all(), name)
+            self.assertLessEqual(np.abs(x).max(), 1.0, name)
+            self.assertGreater(np.abs(x).max(), 0.1, name)
+            self.assertGreater(len(x), sfx.RATE * 0.02, name)
+
+    def test_pitch_changes_sound(self):
+        from procibattle import sfx
+        a, b = sfx.make("ack_move", 0, 1.0), sfx.make("ack_move", 0, 1.5)
+        self.assertFalse(len(a) == len(b) and np.allclose(a, b))
+
+    def test_wav_roundtrip(self):
+        import os
+        import tempfile
+
+        from procibattle import sfx, wavio
+        x = sfx.make("ui_click", 0)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "c.wav")
+            wavio.write_wav(p, x, sfx.RATE)
+            y, rate = wavio.read_wav(p)
+        self.assertEqual(rate, sfx.RATE)
+        self.assertLess(np.abs(y - x).max(), 1e-3)
+
+
+@unittest.skipIf(np is None, "numpy not installed")
+class ShadowTests(unittest.TestCase):
+    def test_shadow_modes(self):
+        from procibattle import render, texgen
+        at = texgen.atlas_image(tile=32)
+        tank = units.tank("light", 0)
+        plain = render.render(tank, at, 48)
+        under = render.render(tank, at, 48, shadow="under")
+        layer = render.render(units.plane("fighter", 0), at, 48, shadow="layer")
+        self.assertGreater((under[:, :, 3] > 0).sum(), (plain[:, :, 3] > 0).sum() * 0.8)
+        self.assertEqual(int(layer[:, :, :3].max()), 0)
+        self.assertGreater((layer[:, :, 3] > 0).mean(), 0.02)
+
+
+if __name__ == "__main__":
+    unittest.main()

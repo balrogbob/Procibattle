@@ -275,6 +275,20 @@ def drum(n, rng):
     return out
 
 
+def rock(n, rng):
+    """Weathered stone: soft strata, mottling and a few sparse cracks."""
+    yy = np.mgrid[0:n, 0:n][0] / n
+    strata = value_noise_aniso(n, 6, 1, rng)
+    t = fbm(n, rng, 3, 6) * 0.7 + strata * 0.3
+    out = palette(t, [(0, (92, 88, 82)), (0.5, (128, 122, 114)), (1, (168, 162, 150))])
+    f1, f2, _ = worley(n, 4, rng)
+    crack = ((f2 - f1) < 0.025) & (fbm(n, rng, 2, 3) > 0.5)
+    out[crack] *= 0.55
+    lichen = fbm(n, rng, 6, 3) > 0.7
+    out[lichen] = out[lichen] * 0.6 + rgb((110, 120, 70))[0, 0] * 0.4
+    return out + speckle(n, rng, 10)[:, :, None]
+
+
 def _crystals(n, rng, colour, rock=(60, 56, 52)):
     f1, f2, cell = worley(n, 7, rng)
     is_crystal = (cell % 3) != 0
@@ -318,14 +332,14 @@ PAINTERS = {
     "plaster": plaster, "stone": stone, "planks": planks, "window": window, "door": door,
     "hazard": hazard, "sandbag": sandbag, "canvas": canvas, "pad": pad, "bark": bark,
     "leaves": leaves, "pine": pine, "palm": palm, "char": char, "rubble": rubble, "rust": rust,
-    "crate": crate, "drum": drum, "ore": ore, "crystal": crystal, "oil": oil, "solar": solar,
+    "crate": crate, "drum": drum, "rock": rock, "ore": ore, "crystal": crystal, "oil": oil, "solar": solar,
 }
 
 
 def structure_tiles(n, scheme, rng_for_name, world_texture):
-    """Paint every structure slot. `world_texture(name, n, rng)` supplies rock/dirt/grass."""
+    """Paint every structure slot. `world_texture(name, n, rng)` supplies dirt/grass."""
     tiles = {name: fn(n, rng_for_name(name)) for name, fn in PAINTERS.items()}
     tiles["camo_net"] = camo_net(n, rng_for_name("camo_net"), scheme)
-    for name in ("rock", "dirt", "grass"):
+    for name in ("dirt", "grass"):
         tiles[name] = world_texture(name, n, rng_for_name(name))
     return tiles
