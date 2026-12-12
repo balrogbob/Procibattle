@@ -1,42 +1,73 @@
-# Procibattle asset generator
+# Procibattle
 
-`assetgen` is a pair of procedural generators for a small Python RTS:
-
-- **Meshes:** low-poly tanks, planes, boats and foot soldiers, with variants and seeds.
-- **Textures:** a unit texture atlas for each camouflage scheme and team colour, plus seamless
-  world textures such as grass, rock and water.
-
-It also renders the models into **sprite sheets**, so a 2D game (pygame, arcade) can use them as
-well as a 3D one (ursina, panda3d, pyglet, moderngl, Godot, Blender).
+Procedural generators for a small Python RTS. One seed gives you units, buildings, scenery,
+textures, maps, effects, UI, sound effects, music, names and whole factions, all in one
+consistent style.
 
 ![every unit](docs/units.png)
 
-*(Each preview cell frames its unit to fill the cell, so the units are not to scale with each
-other. The models themselves are in metres.)*
+| Generator | Module | Makes | Needs |
+|---|---|---|---|
+| [Units](#units) | `units` | tanks, planes, boats, soldiers (with poses) | stdlib |
+| [Buildings](#buildings) | `buildings` | 17 structures with construction stages and ruins | stdlib |
+| [Props](#props-and-scenery) | `props` | trees, rocks, resource nodes, crates, walls, craters… | stdlib |
+| [Textures](#textures) | `texgen`, `structtex` | unit atlases per camo and team, seamless world textures | numpy |
+| [Sprites](#sprite-sheets) | `render` | sprite sheets in N directions, drop or separate shadows | numpy |
+| [LOD and wrecks](#lod-and-damage) | `lod`, `damage` | simplified meshes, wrecks, battle-damaged atlases | stdlib / numpy |
+| [Maps](#maps) | `terrain` | heightmaps, biomes, rivers, fair starts and resources | numpy |
+| [Effects](#effects) | `effects` | explosion, smoke, fire, muzzle flash… sprite sheets | numpy |
+| [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
+| [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
+| [Sound effects](#sound-effects) | `sfx` | 23 synthesized sounds (weapons, engines, UI, voices) | numpy |
+| [Music](#music) | `music` | adaptive calm/tension/battle loops, stingers, MIDI | numpy (MIDI: stdlib) |
+| [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
+| [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
 
-## Requirements
+Everything is deterministic: the same seed always gives the same result.
 
-- Python 3.8+.
-- Meshes, `units`, `mesh` and `atlas`: standard library only.
-- Textures, sprites and previews: `numpy`. Pillow is used if installed but is not required.
+## Requirements and quick start
+
+- Python 3.8 or later.
+- The geometry modules (`units`, `buildings`, `props`, `mesh`, `lod`, `names`, `atlas`) use the
+  standard library only. Everything that makes pixels or samples needs `numpy`. Pillow is used
+  if it is installed, but is not required.
 
 ```sh
 pip install numpy
-python -m procibattle all              # everything, with the default options, into ./assets
+python -m procibattle all --out assets     # everything with defaults: about a minute
 ```
 
-`all` writes:
+That writes:
 
 ```
 assets/
-  textures/atlas_<scheme>_<team>.png   unit atlases, 512x512
-  textures/world/*.png                 seamless world textures, 256x256
-  models/<kind>_<variant>_<seed>.glb   glTF binary, atlas embedded, one node per moving part
-  models/<kind>_<variant>_<seed>.obj   + .mtl (points at the atlas) + vertex colours
-  models/<kind>_<variant>_<seed>.json  parts, pivots, bounds and triangle counts
-  sprites/<kind>_<variant>_<seed>.png  sprite sheet (rows = frames, columns = directions)
-  sprites/<kind>_<variant>_<seed>.json sheet layout
+  textures/   unit atlases (scheme x team, plus _damaged) and world textures
+  models/     .glb (atlas embedded) + .obj/.mtl + .json (parts, pivots, bounds) per model
+  sprites/    sprite sheets + .json layout
+  sfx/        .wav sound effects
+  music/      theme_0_{calm,tension,battle,victory,defeat}.wav, .mid, .json
+  effects/    effect sprite sheets + effects.json (frame count, fps, blend mode)
+  emblems/    emblem_N.png, flag_N.png, emblems.json
+  ui/         HUD kit, cursors, icons, font, portraits, ui.json (9-slice borders, hotspots, glyphs)
+  maps/       two maps: heightmaps, colour map, minimap, grids, map.json, terrain.glb
+  factions/   two complete factions
+  names.json
 ```
+
+Run `python -m procibattle <command> -h` for the options of each command: `models`, `textures`,
+`sprites`, `preview`, `names`, `sfx`, `music`, `effects`, `emblems`, `ui`, `map`, `faction` and
+`all`.
+
+## Conventions
+
+- **Space:** 1 unit = 1 metre, +Y is up, models face **+Z**. Ground units stand on y = 0, boats
+  float with the waterline at y = 0, and planes are centred on the fuselage.
+- **Meshes:** low poly with flat shading. Each model is one mesh with one texture. Moving parts
+  (turrets, guns, propellers, limbs, radar dishes) are separate pivoted nodes in the GLB.
+- **Maps:** grids of 4 m cells, the same size as one building tile. Cell (x, y) has x east and
+  y south, from the top-left corner.
+- **Audio:** 22050 Hz, 16-bit WAV. Music is stereo and sound effects are mono.
+- **Images:** RGBA or RGB `uint8` numpy arrays, written as PNG by `pngio` (with no Pillow needed).
 
 ## Units
 
@@ -45,93 +76,236 @@ assets/
 | `tank` | `light` `medium` `heavy` `artillery` `apc` (wheeled) | `hull` > `turret` > `gun` |
 | `plane` | `fighter` `prop` `bomber` | `fuselage` > `prop` / `prop_0..3` |
 | `boat` | `patrol` `destroyer` `landing` `submarine` | `turret_N` > `gun_N`, `radar`, `ramp`, `prop` |
-| `soldier` | `rifle` `rocket` `mg` `sniper` `officer` | `pelvis` > `torso` > `head`, `arm_l/r` > `forearm_l/r`; `thigh_l/r` > `shin_l/r`; `weapon` |
+| `soldier` | `rifle` `rocket` `mg` `sniper` `officer` | `pelvis` > `torso` > `head`, arms, legs, `weapon` |
 
-Every model is between about 130 and 1,300 triangles. Each one is a single mesh that uses a single
-texture. Each seed changes the proportions and the optional details: skirts, stowage, missiles,
-twin tails, extra turrets and so on.
-
-Conventions: 1 unit = 1 metre, +Y is up, models face **+Z**, ground units stand on y = 0, boats
-float with the waterline at y = 0, and planes are centred on the fuselage. Shading is flat (one
-normal per triangle).
-
-Soldiers have three poses: `idle`, `walk` (with a `phase` from 0 to 1 for the step) and `aim`.
-Each limb is also a pivoted part, so you can animate them in your engine instead.
-
-## Command line
+Models have roughly 130 to 1,300 triangles. The seed changes proportions and optional details
+such as skirts, stowage, missiles, twin tails and extra turrets. Soldiers come in three poses:
+`idle`, `walk` (with a `phase` from 0 to 1) and `aim`.
 
 ```sh
-# models: pick kinds, variants, seeds, scheme and team
 python -m procibattle models --kinds tank,plane --variants heavy,fighter --seeds 0-4 --scheme desert --team red
-python -m procibattle models --kinds soldier --poses all --walk-frames 6     # one file per pose/frame
-python -m procibattle models --formats obj                                   # obj only
-
-# textures
-python -m procibattle textures --schemes woodland,desert --teams red,blue,"#ff66cc"
-python -m procibattle textures --world grass,sand,water --world-size 512 --normals
-
-# sprite sheets for a 2D game
-python -m procibattle sprites --kinds tank,soldier --directions 16 --size 128 --elevation 45
-
-# one image of every unit, to compare seeds or schemes
-python -m procibattle preview --seeds 3 --scheme arctic --team purple
+python -m procibattle models --kinds soldier --poses all --walk-frames 6
+python -m procibattle preview --seeds 3 --scheme arctic --team purple    # one image to compare
 ```
 
-Camouflage schemes: `woodland`, `desert`, `arctic`, `navy`, `urban`. Boats use `navy` unless you
-pass `--boat-scheme`. Teams: `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `cyan`, `white`,
-`black`, or any `#rrggbb`.
+## Buildings
 
-## The texture atlas: how the two generators fit together
+![buildings](docs/buildings.png)
 
-Every model uses one 4 x 4 atlas, and every triangle's UVs point at one tile of it:
+`hq`, `barracks`, `factory`, `airfield`, `shipyard`, `power_plant`, `refinery`, `radar`, `bunker`,
+`gun_turret`, `watchtower`, `wall`, `gate`, `depot`, `lab`, `house` and `apartment`. Each one fits a
+footprint of 4 m tiles, which is recorded in its `.json` along with its exit point and role.
+
+![construction stages and ruin](docs/building_stages.png)
+
+`buildings.build(name, seed, stage=0..1)` gives construction stages: a foundation, then walls rising
+inside scaffolding. `ruined=True` gives the destroyed version. `--stages` exports all of them.
+The gun turret and radar dish are pivoted parts, so they can turn.
+
+## Props and scenery
+
+![props](docs/props.png)
+
+There are 24 props: trees (`pine`, `oak`, `palm`, `dead_tree`), `bush`, `rock`, `boulders`,
+resource nodes (`ore_node`, `crystal_node`, `oil_seep`), `crate`, `crate_stack`, `barrels`,
+`sandbag_wall`, `fence`, `tank_trap`, `barrier`, `tent`, `fuel_tank`, `lamp_post`,
+`telephone_pole`, `ruin_wall`, `rubble_pile` and `crater`. The map generator scatters them for you.
+
+## Textures
 
 ![atlases](docs/atlases.png)
 
-| | | | |
-|---|---|---|---|
-| paint (camo) | panel | **team** | metal |
-| gunmetal | tread | rubber | glass |
-| deck | hull_low | skin | cloth |
-| leather | glow | **insignia** | grille |
+Every model uses one 8 × 8 atlas, and every triangle's UVs point at one of its tiles. Unit
+surfaces (camo paint, team colour, insignia, metal, treads, glass, skin, cloth…) and structure
+surfaces (concrete, brick, roof tiles, windows, hazard stripes, sandbags, bark, leaves, rock,
+ore, crystal…) share the same layout. So **any model works with any atlas**: to recolour a unit
+for another team or camouflage, keep the mesh and bind a different atlas.
 
-All atlases share this layout, so **any model works with any atlas**. To give a unit another
-team colour or camouflage, keep the mesh and switch the texture: generate
-`atlas_desert_red.png` and `atlas_desert_blue.png`, then bind whichever one the unit's owner
-uses. The team colour appears on turret bands, wingtips, propeller tips, helmets, arm bands and
-funnel stripes. The insignia roundel goes on turret roofs, wings and bridges, which are the
-surfaces you see from an RTS camera.
-
-The `glow` tile marks headlights and engine exhausts. Draw it unlit, or add it as emissive, if
-your engine can.
-
-## World textures
+Schemes are `woodland`, `desert`, `arctic`, `navy` and `urban`. Teams are `red`, `blue`,
+`green`, `yellow`, `purple`, `orange`, `cyan`, `white`, `black`, or any `#rrggbb`. The `glow`
+tile marks lights and exhausts; draw it unlit or as emissive.
 
 ![world textures](docs/world.png)
 
-`grass`, `dirt`, `sand`, `rock`, `snow`, `water`, `mud`, `asphalt`, `cobble`, `concrete`,
-`forest`, `gravel`, `lava` and `ice`. All of them tile seamlessly, `--normals` adds a normal map
-for each, and they come out the same every time for a given seed. `texgen.terrain_blend()`
-paints a heightmap with water, sand, grass, rock and snow by height.
+The 14 seamless world textures are `grass`, `dirt`, `sand`, `rock`, `snow`, `water`, `mud`,
+`asphalt`, `cobble`, `concrete`, `forest`, `gravel`, `lava` and `ice`. `--normals` adds a normal
+map for each.
+
+```sh
+python -m procibattle textures --schemes woodland,desert --teams red,blue,"#ff66cc" --damaged
+python -m procibattle textures --world grass,sand,water --world-size 512 --normals
+```
 
 ## Sprite sheets
 
 ![tank](docs/tank_sheet.png)
 ![soldier](docs/soldier_sheet.png)
 
-Each column is a direction. Column 0 faces the viewer (down the screen) and the turn goes
-counter-clockwise on screen: 90° faces left, 180° faces away and 270° faces right. Each row is a
-frame. Soldiers have the rows `idle`, `walk_0`..`walk_3` and `aim`; the other units have just
-`idle`. The `.json` next to each sheet lists the rows and the cell size, and every cell uses
-the same framing, so frames line up when played back.
+Columns are directions: column 0 faces the viewer, then the turn goes counter-clockwise on screen
+(90° faces left, 180° away, 270° right). Rows are frames, and every cell uses the same framing.
 
-[`examples/pygame_sprites.py`](examples/pygame_sprites.py) is a small demo where you click to
-move a tank and a squad. It picks the cell for each unit's heading:
+- `--shadow auto` gives ground units a drop shadow and gives planes a separate `_shadow` sheet,
+  so you can draw the shadow on the ground under a flying plane.
+- `--wrecks` adds a wreck sheet, and `--stages` adds construction rows for buildings.
+
+[`examples/pygame_sprites.py`](examples/pygame_sprites.py) is a small click-to-move demo.
 
 ```sh
-pip install pygame
-python -m procibattle all
-python examples/pygame_sprites.py
+python -m procibattle sprites --kinds tank,soldier --directions 16 --size 128 --elevation 45
+pip install pygame && python examples/pygame_sprites.py
 ```
+
+## LOD and damage
+
+![lod chain and wreck](docs/lod_wreck.png)
+
+- `lod.lod_chain(model, (1, 0.5, 0.25))` simplifies each part separately, so small parts survive
+  until they are too small to see. `models --lods 0.5,0.25` exports them.
+- `damage.wreck(model, seed)` makes a wreck: tank turrets knocked askew, planes crashed, boats
+  listing and sunk, soldiers fallen. `damage.damaged_atlas()` adds soot, scorch marks, rust and
+  bullet holes to any atlas.
+
+## Maps
+
+![six map styles](docs/maps.png)
+
+The six styles are `temperate`, `islands`, `desert`, `arctic`, `highlands` and `river`. Each map
+gets erosion, rivers and biomes from height, slope and moisture. Start positions are spread
+apart and flattened for a base. **Resources are fair:** every player gets the same fields at the
+same distances, and contested fields sit between the players. The generator guarantees a land
+route between every pair of starts, carving fords or cuttings where needed. Trees, rocks and
+ruins are scattered by biome, and kept clear of bases and resources.
+
+![colour map](docs/map_colour.png)
+
+```sh
+python -m procibattle map --style islands --players 4 --size 128 --seeds 0-2 --glb
+```
+
+Each map folder holds:
+
+- `heightmap16.png` (16-bit) and `heightmap.png`
+- `colour.png`, the terrain texture
+- `minimap.png`, with start and resource markers
+- `walkable.png` and `buildable.png` grids
+- `tiles.txt`, one character per cell
+- `map.json`, with starts, resources (with owners), props (with rotation and seed), the water level
+  and the height scale
+- `terrain.glb`, a textured mesh (with `--glb`)
+
+```python
+from procibattle import terrain
+m = terrain.generate(size=128, players=4, style="highlands", seed=7)
+m.walkable[y, x], m.starts, m.resources, m.props       # numpy grids and plain lists
+```
+
+## Effects
+
+![effects](docs/effects.png)
+
+The effects are `explosion`, `smoke`, `dust`, `fire` (loops), `muzzle_flash`, `splash`,
+`sparks`, `debris`, `impact`, `scorch` (a ground decal) and `tracer`. Each one comes as a
+transparent sheet of frames, and `effects.json` gives its frame count, fps, looping and blend
+mode (alpha or additive).
+
+## Emblems and flags
+
+![emblems and flags](docs/emblems.png)
+
+Each emblem is a shape (shield, roundel, hexagon, diamond, square or banner) with a field
+division (pale, fess, quarterly, bend, chevron, cross, saltire, stripes, bordure), a charge
+(star, sun, crescent, bolt, arrow, gear, crown, diamond, cross, ring or tower) and a colour set.
+The charge colour is picked so that it stands out from the field. Flags reuse the emblem's design.
+
+## UI and HUD
+
+![ui kit](docs/ui.png)
+
+Everything is themed from one colour (`ui.theme("red", style="steel"|"brass"|"light")`):
+
+- Panels and button states, with 9-slice borders. `ui.nine_slice()` stretches them.
+- Health, shield, progress, ammo and power bars, whole or as an empty frame plus a fill.
+- Selection rings: ring, brackets, dashed and target, plus flattened versions for angled cameras.
+- Minimap markers and a ping animation.
+- 18 cursors, with hotspots.
+- Resource and command icons, rank badges, and a 5 × 7 pixel font with a glyph sheet.
+
+![portraits and build icons](docs/portraits.png)
+
+`ui.portrait(model, atlas)` frames a soldier's head and chest, or a whole vehicle.
+`ui.build_icon()` makes a build-menu button with a hotkey letter and an optional emblem.
+
+```sh
+python -m procibattle ui --team red --style brass --portraits all
+```
+
+## Sound effects
+
+The 23 sounds are `gunshot`, `mg_burst`, `cannon`, `explosion`, `small_explosion`,
+`missile_launch`, `ricochet` and `splash`; looping `engine_tank`, `engine_truck`, `engine_prop`,
+`engine_jet` and `engine_boat`; UI sounds `ui_click`, `ui_hover`, `ui_confirm` and `ui_error`;
+`build_complete` and `alarm`; and unit voice blips `ack_select`, `ack_move`, `ack_attack` and
+`unit_lost`. Each seed gives a variation, and `--pitch` sets a faction's voice.
+
+```sh
+python -m procibattle sfx --variants 3 --pitch 0.9
+```
+
+## Music
+
+`music.compose(seed)` writes one score in one key and tempo, with a chord progression and an
+A A′ B A melody. Its tracks are grouped into three intensity layers:
+
+| layer | tracks |
+|---|---|
+| calm | pad, plucked arpeggio, soft bass |
+| tension | + pulsing bass, strings, hi-hats and toms |
+| battle | + brass lead, brass stabs, driving bass, full drums |
+
+The three layers render to **stereo loops of identical length that loop seamlessly**, so a game
+can crossfade between them as the fighting heats up. Victory and defeat stingers are in the same
+key. The score is also written as a General MIDI file, if you would rather use your own
+instruments.
+
+```sh
+python -m procibattle music --seeds 0-2 --scale phrygian --key E --tempo 120
+```
+
+## Names
+
+`names.Names(seed, style)` makes invented, pronounceable words in five styles: `hard`, `flowing`,
+`clipped`, `grand` and `frost`. From them it builds faction names, map names (matched to the
+terrain), places, operations, commanders, callsigns, unit names like "KT-7 Bulwark" and short
+mission briefings.
+
+## Factions
+
+![faction cards](docs/factions.png)
+
+`faction.generate(seed)` builds a whole side and needs nothing but the standard library. It picks:
+
+- a name, motto, commanders, homeland and capital
+- a team colour and camouflage scheme
+- an emblem and flag
+- a **doctrine** such as Iron Wall, Lightning War, Precision Fire, Human Wave, Combined Arms or
+  Shock Assault. Each doctrine's stat multipliers trade a strength for a weakness.
+- favoured and neglected branches, which decide how much of each branch's roster it keeps and what
+  those units cost
+- named units with stats (hp, armour, speed, damage, reload, range, cost, build time, dps),
+  hotkeys and model seeds, plus named buildings
+- a UI style, a voice pitch, and a music key, scale and tempo
+
+`faction.export(f, folder)` (numpy) writes all of the faction's assets into one folder:
+`faction.json`, the emblem and flag, atlases, a UI kit, a GLB for every unit and building,
+portraits, build icons, voice lines, and the music layers and stingers. `faction.card(f)` draws a
+summary.
+
+```sh
+python -m procibattle faction --seeds 0-3
+python -m procibattle faction --seeds 5 --json-only      # just the data, no numpy needed
+```
+
+The stats are a balanced starting point to tune in your game, not a finished balance.
 
 ## Using it from Python
 
@@ -143,33 +317,29 @@ tank.parts["turret"].rot = (0.0, 0.6, 0.0)          # traverse the turret (radia
 atlas_png = pngio.encode_png(texgen.atlas_image("desert", "red"))
 mesh.export_glb(tank, "tank.glb", texture_png=atlas_png)
 
-# raw buffers for engines that take them (3 vertices per triangle, world space)
-arrays = tank.to_arrays()       # positions, normals, uvs (atlas space, v down), colors
-
-# ursina example
-from ursina import Entity, Mesh
-Entity(model=Mesh(vertices=arrays["positions"], uvs=[(u, 1 - v) for u, v in arrays["uvs"]],
-                  normals=arrays["normals"]), texture="assets/textures/atlas_desert_red.png")
-
-# a sprite, as an RGBA numpy array
+arrays = tank.to_arrays()       # raw buffers: positions, normals, uvs (atlas space, v down), colors
 img = render.render(units.soldier("rocket", 2, "aim"), texgen.atlas_image(), size=128, azimuth=45)
 ```
 
-### Building your own units
+`mesh.py` has the building blocks the generators use: `box`, `hexa`, `extrude`, `loft`,
+`cylinder`, `sphere`, `wing` and `panel`, along with transforms and the `Model` hierarchy with
+its exporters. Materials are the atlas slot names, and UVs are set for every face automatically,
+so a new part is textured as soon as you build it.
 
-`mesh.py` has the building blocks the generators use: `box` (tapered and sloped), `extrude` (a
-side profile turned into a prism), `loft` (skins a series of cross-sections, used for fuselages
-and hulls), `cylinder`, `sphere`, `wing` (swept and tapered, with an optional decal) and `panel`
-(decals). It also has the transforms (`translate`, `rot_x/y/z`, `scale`, `compose`) and the
-`Model` hierarchy with its exporters. Materials are the slot names above. UVs are set
-automatically for each face, so new parts are textured from the atlas without any extra work.
-
-## Tests
+## Development
 
 ```sh
-python -m unittest discover tests
+python -m unittest discover tests     # or: python -m pytest tests
+python tools/make_docs.py             # regenerate the images in docs/
 ```
 
-The tests check that every unit builds with outward-facing triangles (positive volume per
-part), that the same seed gives the same model, that the GLB and OBJ exporters write valid
-output, and that the world textures tile seamlessly.
+The tests check that:
+
+- every model builds with outward-facing triangles, and the same seed gives the same model
+- the GLB and OBJ exporters write valid files, and textures tile seamlessly
+- buildings fit their footprints, and LODs keep their parts
+- every sound and effect renders
+- maps are fair and connected, and the music layers have identical lengths
+- every faction's roster builds, and every doctrine trades a strength for a weakness
+
+The GLB files pass the Khronos glTF validator with no errors or warnings.
