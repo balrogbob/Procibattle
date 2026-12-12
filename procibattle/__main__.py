@@ -140,13 +140,17 @@ def cmd_models(args):
                 for i, ph in enumerate(phases):
                     suffix = f"_{pose}" + (f"{i}" if pose == "walk" else "")
                     builds.append((units.soldier(variant, seed, pose, ph), suffix))
+        elif kind == "building" and args.stages:
+            from . import buildings
+            builds += [(m, "" if label == "complete" else f"_{label}") for label, m in buildings.stages(variant, seed)]
+            builds.insert(0, builds.pop(len(builds) - 2))  # the finished building first (for LODs/wrecks)
         else:
             builds.append((_build(kind, variant, seed), ""))
         extra = []
         for model, suffix in builds[:1]:
             for i, ratio in enumerate(lods):
                 extra.append((lod.simplify(model, ratio), f"{suffix}_lod{i + 1}"))
-            if args.wrecks:
+            if args.wrecks and kind != "building":  # buildings have ruins instead (--stages)
                 extra.append((damage.wreck(model, seed), f"{suffix}_wreck"))
         for model, suffix in builds + extra:
             base = os.path.join(model_dir, f"{kind}_{variant}_{seed}{suffix}")
@@ -210,6 +214,9 @@ def cmd_sprites(args):
             rows += [(f"walk_{i}", units.soldier(variant, seed, "walk", i / args.walk_frames))
                      for i in range(args.walk_frames)]
             rows.append(("aim", units.soldier(variant, seed, "aim")))
+        elif kind == "building" and args.stages:
+            from . import buildings
+            rows = [(label, m) for label, m in buildings.stages(variant, seed)]
         else:
             rows = [("idle", _build(kind, variant, seed))]
         shadow = args.shadow
@@ -333,6 +340,7 @@ def main(argv=None):
     sp.add_argument("--poses", default="idle", help="soldier poses to export: idle,walk,aim or all")
     sp.add_argument("--lods", default="", help="extra simplified copies, e.g. 0.5,0.25 (written as _lod1, _lod2)")
     sp.add_argument("--wrecks", action="store_true", help="also export a wreck of each model (_wreck)")
+    sp.add_argument("--stages", action="store_true", help="buildings: also export construction stages and the ruin")
     sp.set_defaults(func=cmd_models)
 
     sp = sub.add_parser("textures", help="export atlases and world textures")
@@ -356,6 +364,7 @@ def main(argv=None):
     sp.add_argument("--shadow", default="auto", choices=["auto", "under", "layer", "none"],
                     help="auto = a separate _shadow sheet for planes, a drop shadow for everything else")
     sp.add_argument("--wrecks", action="store_true", help="also render a _wreck sheet")
+    sp.add_argument("--stages", action="store_true", help="buildings: one row per construction stage, then the ruin")
     sp.set_defaults(func=cmd_sprites)
 
     sp = sub.add_parser("preview", help="render every unit into one image")

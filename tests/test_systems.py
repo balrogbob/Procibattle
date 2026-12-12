@@ -125,3 +125,28 @@ class ShadowTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BuildingTests(unittest.TestCase):
+    def test_every_building_and_stage(self):
+        from procibattle import buildings
+        for name, (_, footprint) in buildings.BUILDINGS.items():
+            w, d = footprint[0] * buildings.TILE, footprint[1] * buildings.TILE
+            complete = buildings.build(name, 0)
+            self.assertEqual(complete.meta["footprint_tiles"], list(footprint))
+            lo, hi = complete.parts["root"].mesh.bounds()
+            self.assertLess(max(abs(lo[0]), abs(hi[0])), w / 2 + 2.0, name)
+            self.assertLess(max(abs(lo[2]), abs(hi[2])), d / 2 + 2.0, name)
+            counts = []
+            for label, model in buildings.stages(name, 1):
+                self.assertGreater(model.triangle_count(), 0, (name, label))
+                counts.append(model.triangle_count())
+            ruin = buildings.build(name, 1, ruined=True)
+            self.assertEqual(ruin.meta["state"], "ruined")
+            self.assertEqual(list(ruin.parts), ["root"])  # moving parts are gone
+
+    def test_stages_rise(self):
+        from procibattle import buildings
+        heights = [buildings.build("hq", 0, s).parts["root"].mesh.bounds()[1][1] for s in (0.0, 0.5, 1.0)]
+        self.assertLess(heights[0], heights[2])
+        self.assertTrue(buildings.build("radar", 0).parts.get("dish"))
