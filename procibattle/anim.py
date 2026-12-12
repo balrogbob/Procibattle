@@ -77,7 +77,7 @@ def tank_clips(variant, seed=0):
     return {
         "idle": _clip([base], 1, True),
         "fire": _clip(_tweak(build, 4, recoil), 12, False),
-        "elevate": _clip(_tweak(build, 5, lambda m, t: elevate(m, t * 5 / 4)), 0, False),
+        "elevate": _clip(_tweak(build, 5, lambda m, t: elevate(m, t * 5 / 4)), 4, False),
     }
 
 

@@ -22,6 +22,7 @@ consistent style.
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, stingers, MIDI | numpy (MIDI: stdlib) |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
+| [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
 
 Everything is deterministic: the same seed always gives the same result.
 
@@ -55,8 +56,14 @@ assets/
 ```
 
 Run `python -m procibattle <command> -h` for the options of each command: `models`, `textures`,
-`sprites`, `preview`, `names`, `sfx`, `music`, `effects`, `emblems`, `ui`, `map`, `faction` and
-`all`.
+`sprites`, `preview`, `names`, `sfx`, `music`, `effects`, `emblems`, `ui`, `map`, `faction`,
+`export` and `all`.
+
+For a ready-to-use bundle for one engine, see [Engine exports](#engine-exports):
+
+```sh
+python -m procibattle export --target godot      # or raylib, pygame, gltf, tiled, phaser, libgdx, sheets
+```
 
 ## Conventions
 
@@ -153,6 +160,112 @@ Columns are directions: column 0 faces the viewer, then the turn goes counter-cl
 ```sh
 python -m procibattle sprites --kinds tank,soldier --directions 16 --size 128 --elevation 45
 pip install pygame && python examples/pygame_sprites.py
+```
+
+## Engine exports
+
+![iso map](docs/iso_map.png)
+
+`export` writes everything one engine needs into `<out>/<target>/`, matched in scale so units,
+buildings and tiles line up:
+
+| Target | 3D | 2D sprites | Tiles and maps | Extras |
+|---|---|---|---|---|
+| `gltf` | `.gltf` (node animation) and `skinned/*.glb` | – | – | for any glTF engine, including your own |
+| `godot` | `.glb` (clips land in an AnimationPlayer) | `SpriteFrames` `.tres` | `TileSet` `.tres`, map `.json` + `.tmx` | `procibattle_map.gd`, sfx |
+| `raylib` | skinned `.glb` (raylib plays skeletal clips) | C headers with frame rectangles | C headers with tile arrays | `raylib_demo.py` (pyray), sfx |
+| `pygame` | – | `.json` per sheet | `.json` + `.tmx`/`.tsx` (pytmx) | `procibattle_pygame.py` loader, `pygame_demo.py`, sfx |
+| `tiled` | – | – | `.tsx` with Wang autotile sets, `.tmx` | |
+| `phaser` | – | TexturePacker JSON (with animations) | Tiled JSON `.tmj` | |
+| `libgdx` | – | `.atlas` | `.tmx` / `.tsx` | |
+| `sheets` | – | every sheet format | every tileset and map format | |
+
+```sh
+python -m procibattle export --target godot,pygame --views side,iso --kinds soldier,tank,building \
+    --iso-tile 96 --topdown-tile 64 --side-ppm 32 --map-size 64 --map-style islands
+```
+
+Rendering the sheets is the slow part (about a minute per few units with every view). When you
+export several targets in one command, each sheet is rendered once and copied into the others.
+
+### Animation clips
+
+`anim.clips(kind, variant)` gives the clips that every exporter shares:
+
+| Kind | Clips |
+|---|---|
+| soldier | `idle`, `walk`, `run`, `aim`, `crouch` (kneeling aim), `jump`, `die` (falls backwards) |
+| tank | `idle`, `fire` (gun recoil), `elevate` |
+| plane | `idle`, `fly` (spinning propellers, on prop planes) |
+| boat | `idle`, `radar`, `ramp` |
+| building | `idle`, plus `build` (construction stages) and `ruin`, which change the mesh |
+
+Clips that only move parts become glTF animations with `extras: {fps, loop}`. The node layout
+keeps the part hierarchy (turret → gun) for engines that animate nodes. The skinned layout is one
+mesh with a rigid joint per part, which is what raylib needs. Construction stages and ruins
+are written as extra models (`building_factory_build0.glb`… and `_ruin.glb`).
+
+### Side view (platformers and side-scrollers)
+
+![side poses](docs/side_poses.png)
+![side vehicles](docs/side_vehicles.png)
+
+Side sheets have two columns, `e` (facing right) and `w` (facing left), and one row per frame of
+each clip. The `.json` lists each clip's first row, frame count, fps and whether it loops. The
+`anchor` is the pixel between the feet: put it on the ground line.
+
+### Isometric and top-down
+
+![tileset](docs/tileset.png)
+
+- **Scale:** one map cell is 4 m. Top-down tiles of T px use T/4 px per metre. Iso tiles are
+  T × T/2 diamonds (a 30° camera), and the sprites use T/(4√2) px per metre.
+- **Iso layout:** map x runs down-right and y runs down-left from the top corner, the same as
+  Tiled's isometric maps and Godot's `TILE_SHAPE_ISOMETRIC` with `TILE_LAYOUT_DIAMOND_DOWN`.
+  Sprite column 0 faces the viewer; then the directions turn counter-clockwise on screen.
+- **Tilesets** are corner-based Wang autotiles: one row per terrain (water, shallows, sand, mud,
+  dirt, grass, forest, rock, snow), 18 columns. Tile id = `row * 18 + mask`, with mask bits
+  NW = 1, NE = 2, SE = 4, SW = 8 telling which corners are that terrain. Columns 16 and 17 are full
+  variants with details, and column 0 is empty. Edges match across tiles, and the `.tsx` carries
+  the Wang sets, so Tiled's terrain brush works on them.
+- **Maps** are drawn as stacked layers, lowest terrain first; `-1` means no tile. They come with
+  the start positions, resources and props as objects (cell coordinates in `.json`, pixels in
+  `.tmx`), plus `walkable` and `buildable` grids in the `.json`.
+- Tank sheets also come split into `_hull` and `_turret` (16 directions) in the same frame, so
+  the turret can aim on its own.
+
+### Engine notes
+
+- **Godot 4:** copy the target folder into the project root under its own name (`res://godot/…`),
+  since the `.tres` files use those paths. For an `AnimatedSprite2D`, set
+  `offset = cell / 2 - anchor` (both in the sheet's metadata). Animations are named
+  `<clip>_<direction>`, e.g. `walk_e`. Load maps with
+  `ProcibattleMap.build(self, "res://godot/maps/temperate_iso.json", load("res://godot/tiles/terrain_iso.tres"))`.
+- **raylib:** load the skinned `.glb` with `LoadModel` and `LoadModelAnimations`, then call
+  `UpdateModelAnimation` for each frame. From C, include the generated headers for the sheet
+  rectangles and tile arrays. Run `python raylib_demo.py` (3D) or `--2d` from the bundle folder.
+- **pygame:** `procibattle_pygame.Sheet` and `TileMap` load the `.json` files. They handle the
+  anchors, frame timing, choosing a direction from a movement vector, and iso and orthogonal
+  coordinates. Or load the `.tmx` with pytmx. Try it with
+  `python pygame_demo.py --view iso|topdown|side`.
+- **Your own engine:** the `gltf` target follows plain glTF 2.0 (validated with the Khronos
+  validator), and the `sheets` target has every 2D format in one place.
+
+From Python:
+
+```python
+from procibattle import anim, gltf, views, tiles, export, terrain, texgen
+
+clips = anim.clips("soldier", "rocket", seed=4)
+gltf.export(clips["idle"]["models"][0], "rocket.glb", clips=clips, skinned=True)
+
+img, info = views.sheet(clips, texgen.atlas_image(), "side", ppm=32)
+export.write_sheet("out", "rocket", img, info, ["json", "godot", "texturepacker"])
+
+ts = tiles.tileset(96, "iso")
+m = terrain.generate(64, 2, "river", seed=1)
+export.write_tileset("out/tiles", "terrain", ts, ["tiled", "json"])
+export.write_tilemap("out/maps", "river", m, ts, "../tiles/terrain.tsx", formats=["tiled", "json"])
 ```
 
 ## LOD and damage
@@ -341,5 +454,10 @@ The tests check that:
 - every sound and effect renders
 - maps are fair and connected, and the music layers have identical lengths
 - every faction's roster builds, and every doctrine trades a strength for a weakness
+- glTF keyframes rebuild every clip frame exactly, in both the node and skinned layouts
+- sheet anchors sit on the feet, tile edges match, and map layers cover every cell
+- every engine format parses, and small bundles contain what each engine needs
 
-The GLB files pass the Khronos glTF validator with no errors or warnings.
+The GLB and glTF files pass the Khronos glTF validator with no errors or warnings. The bundles
+were also loaded in Godot 4.3 (sprite frames, tile sets, maps, GLB animations), in raylib 6.2
+(skinned animation), in pygame with pytmx, and the C headers compile with `gcc -Wall -Wextra`.

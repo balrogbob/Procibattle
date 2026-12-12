@@ -127,6 +127,88 @@ def main():
     # factions
     save("factions.png", grid([faction.card(faction.generate(s))[:, :, :3] for s in (0, 1)], 1, 0))
 
+    engine_docs(land)
+
+
+def frame(img, info, clip, column=0, index=0):
+    cw, ch = info["cell"]
+    r = info["animations"][clip]["row"] + index
+    return img[r * ch:(r + 1) * ch, column * cw:(column + 1) * cw]
+
+
+def paste(dst, src, x, y):
+    """Alpha-blend RGBA `src` onto RGB(A) `dst` with its top-left at (x, y), clipped."""
+    h, w = src.shape[:2]
+    x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, dst.shape[1]), min(y + h, dst.shape[0])
+    if x0 >= x1 or y0 >= y1:
+        return
+    s = src[y0 - y:y1 - y, x0 - x:x1 - x].astype(float)
+    a = s[..., 3:4] / 255
+    d = dst[y0:y1, x0:x1, :3].astype(float)
+    dst[y0:y1, x0:x1, :3] = (d * (1 - a) + s[..., :3] * a).astype(np.uint8)
+
+
+def engine_docs(land):
+    from procibattle import anim, tiles, views
+
+    # side-view poses: one frame of every soldier clip, facing right, and two vehicles
+    clips = anim.clips("soldier", "rifle")
+    img, info = views.sheet(clips, land, "side", 40.0)
+    picks = [("idle", 0), ("walk", 2), ("run", 3), ("aim", 0), ("crouch", 0), ("jump", 2), ("die", 5)]
+    save("side_poses.png", grid([on_bg(frame(img, info, c, 0, i)) for c, i in picks], 7, 4))
+    row = []
+    for kind, v in (("tank", "medium"), ("plane", "fighter"), ("tank", "artillery")):
+        img, info = views.sheet({"idle": anim.clips(kind, v)["idle"]}, land, "side", 18.0)
+        row.append(frame(img, info, "idle"))
+    h = max(r.shape[0] for r in row)
+    strip = np.zeros((h + 8, sum(r.shape[1] + 8 for r in row) + 8, 3), np.uint8)
+    strip[:] = BG
+    x = 8
+    for r in row:  # bottom-aligned, standing on one ground line
+        paste(strip, r, x, h + 4 - r.shape[0])
+        x += r.shape[1] + 8
+    save("side_vehicles.png", strip)
+
+    # tilesets: the first rows of the top-down and iso autotile sets
+    td = tiles.tileset(32, "topdown")
+    iso = tiles.tileset(64, "iso")
+    save("tileset.png", on_bg(td["image"][:32 * 6]))
+
+    # an iso map with units drawn on it, the way a game would
+    m = terrain.generate(32, 2, "temperate", 3)
+    base = tiles.render_layers(tiles.map_layers(m, iso), iso)
+    canvas = on_bg(base)
+    ppm = views.iso_ppm(64)
+    sx, sy = m.starts[0]
+    sheets = {}
+
+    def put(kind, v, clip, column, index, cx, cy):
+        if (kind, v) not in sheets:
+            c = anim.clips(kind, v)
+            sheets[kind, v] = views.sheet({clip: c[clip]}, land, "iso", ppm, shadow="under")
+        img_, info_ = sheets[kind, v]
+        px, py = tiles.iso_screen(cx, cy, 64, 32)
+        px += m.size * 32
+        ax, ay = info_["anchor"]
+        paste(canvas, frame(img_, info_, clip, column, index), int(px - ax), int(py - ay))
+
+    things = [("building", "hq", sx - 1, sy - 1), ("building", "barracks", sx + 5, sy - 3),
+              ("building", "factory", sx - 5, sy + 4)]
+    for p in m.props:
+        if p["prop"] in ("pine", "oak", "bush", "rock") and abs(p["x"] - sx) < 12 and abs(p["y"] - sy) < 9:
+            things.append(("prop", p["prop"], p["x"], p["y"]))
+    things.sort(key=lambda t: t[2] + t[3])
+    for kind, v, x, y in things:
+        put(kind, v, "idle", 0, 0, x, y)
+    for i, (kind, v, col) in enumerate([("tank", "medium", 1), ("tank", "medium", 1), ("tank", "artillery", 7)]):
+        put(kind, v, "idle", col, 0, sx + 4 + i * 1.5, sy + 3 + i * 0.7)
+    for i in range(5):
+        put("soldier", "rifle", "walk", 7, i, sx + 2 + 0.5 * i, sy + 5.5)
+    cx, cy = tiles.iso_screen(sx + 2, sy + 2, 64, 32)
+    cx = int(cx + m.size * 32)
+    x0, y0 = max(0, cx - 480), max(0, int(cy) - 270)
+    save("iso_map.png", canvas[y0:y0 + 540, x0:x0 + 960])
+
 
 if __name__ == "__main__":
     main()

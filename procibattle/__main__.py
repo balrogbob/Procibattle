@@ -18,6 +18,10 @@
             starts, resources and scenery (.json), optional terrain .glb
   faction   complete factions: name, colours, emblem, doctrine, named roster
             with stats, models, portraits, icons, UI kit, voice and music
+  export    engine-ready bundles: --target gltf | godot | raylib | pygame |
+            tiled | phaser | libgdx | sheets (comma list or all): animated
+            glTF/GLB, side / iso / top-down sprite sheets in each engine's
+            format, autotile tilesets, tilemaps, loaders and demos
   all       everything, with the defaults
 
 Run `python -m procibattle <command> -h` for the options of each.
@@ -445,6 +449,24 @@ def cmd_map(args):
               f"fields, {len(m.props)} props -> {folder}")
 
 
+def cmd_export(args):
+    _need_numpy("export")
+    from . import bundle
+
+    targets = _list(args.target, list(bundle.TARGETS), "target")
+    kinds = None if args.kinds == "all" else _list(args.kinds, bundle.UNIT_KINDS + ["building", "prop"], "kind")
+    variants = None if args.variants == "all" else [v.strip() for v in args.variants.split(",") if v.strip()]
+    vlist = _list(args.views, ["side", "iso", "topdown"], "view")
+    cache = {}  # sheets rendered for one target are copied into the next
+    for t in targets:
+        t0 = time.time()
+        print(f"== {t}")
+        root = bundle.build(t, args.out, vlist, kinds, args.seed, args.scheme, args.team, args.topdown_tile,
+                            args.iso_tile, args.side_ppm, args.map_size, args.map_style, args.players, args.tile,
+                            False if args.no_audio else None, variants, not args.no_turrets, cache)
+        print(f"{t} -> {root} ({time.time() - t0:.1f}s)")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m procibattle", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -582,6 +604,27 @@ def main(argv=None):
     sp.add_argument("--no-audio", action="store_true", help="skip voice lines and music")
     sp.add_argument("--json-only", action="store_true", help="only faction.json (no numpy needed)")
     sp.set_defaults(func=cmd_faction)
+
+    sp = sub.add_parser("export", help="engine-ready bundles (glTF, Godot, raylib, pygame, Tiled, Phaser, libGDX)")
+    sp.add_argument("--target", default="all", help="gltf, godot, raylib, pygame, tiled, phaser, libgdx, sheets "
+                                                     "(comma list or all)")
+    sp.add_argument("--out", default="export", help="output folder; each target gets a sub-folder (default %(default)s)")
+    sp.add_argument("--views", default="all", help="2D views: side, iso, topdown (default all)")
+    sp.add_argument("--kinds", default="all", help="soldier, tank, plane, boat, building, prop (default all)")
+    sp.add_argument("--variants", default="all", help="only these variants, e.g. rifle,medium,factory,pine")
+    sp.add_argument("--seed", type=int, default=0)
+    sp.add_argument("--scheme", default="woodland", choices=sorted(atlas.SCHEMES))
+    sp.add_argument("--team", default="blue")
+    sp.add_argument("--tile", type=int, default=64, help="model atlas tile size (default %(default)s)")
+    sp.add_argument("--topdown-tile", type=int, default=64, help="top-down tile size in px; sprites use tile/4 px per m")
+    sp.add_argument("--iso-tile", type=int, default=96, help="iso tile width in px (height is half)")
+    sp.add_argument("--side-ppm", type=float, default=32.0, help="side-view pixels per metre (default %(default)s)")
+    sp.add_argument("--map-size", type=int, default=64, help="tilemap cells across (default %(default)s)")
+    sp.add_argument("--map-style", default="temperate")
+    sp.add_argument("--players", type=int, default=2)
+    sp.add_argument("--no-audio", action="store_true", help="skip the sound effects")
+    sp.add_argument("--no-turrets", action="store_true", help="skip separate tank hull / turret sheets")
+    sp.set_defaults(func=cmd_export)
 
     sp = sub.add_parser("all", help="everything with default options")
     common(sp)
