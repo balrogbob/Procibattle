@@ -3,6 +3,7 @@
 Run with: python -m unittest discover tests
 """
 
+import math
 import unittest
 
 from procibattle import damage, lod, mesh, props, units
@@ -150,3 +151,68 @@ class BuildingTests(unittest.TestCase):
         heights = [buildings.build("hq", 0, s).parts["root"].mesh.bounds()[1][1] for s in (0.0, 0.5, 1.0)]
         self.assertLess(heights[0], heights[2])
         self.assertTrue(buildings.build("radar", 0).parts.get("dish"))
+
+
+@unittest.skipIf(np is None, "numpy not installed")
+class EffectEmblemTests(unittest.TestCase):
+    def test_effects(self):
+        from procibattle import effects
+        for name in effects.EFFECTS:
+            frames, info = effects.make(name, 48, seed=1)
+            self.assertEqual(info["frames"], len(frames), name)
+            self.assertEqual(frames[0].shape, (48, 48, 4), name)
+            self.assertGreater(max(int(f[:, :, 3].max()) for f in frames), 0, name)  # something visible
+        frames, _ = effects.make("smoke", 32, frames=5)
+        self.assertEqual(effects.sheet(frames, 3).shape, (64, 96, 4))
+
+    def test_emblems_deterministic(self):
+        from procibattle import emblems
+        a, spec = emblems.emblem(4, size=64)
+        b, _ = emblems.emblem(4, size=64)
+        self.assertTrue((a == b).all())
+        self.assertEqual(a.shape, (64, 64, 4))
+        self.assertEqual(a[0, 0, 3], 0)  # transparent corner
+        f, _ = emblems.flag(4, width=90, spec=spec)
+        self.assertEqual(f.shape[:2], (60, 90))
+
+
+@unittest.skipIf(np is None, "numpy not installed")
+class MapTests(unittest.TestCase):
+    def test_styles_fair_and_connected(self):
+        from procibattle import terrain
+        for i, style in enumerate(terrain.STYLES):
+            players = 2 + i % 3
+            m = terrain.generate(64, players, style, seed=i)
+            self.assertEqual(len(m.starts), players, style)
+            self.assertEqual(m.height.shape, (64, 64))
+            self.assertTrue(0 <= m.height.min() and m.height.max() <= 1, style)
+            for x, y in m.starts:
+                self.assertTrue(m.walkable[y, x], style)
+            for s in m.starts[1:]:
+                self.assertTrue(terrain._connected(m.walkable, m.starts[0], s), style)
+            # every player owns the same resource fields at the same distance
+            owned = [sorted((r["type"], round(math.hypot(r["x"] - m.starts[p][0], r["y"] - m.starts[p][1])))
+                            for r in m.resources if r["owner"] == p) for p in range(players)]
+            for o in owned[1:]:
+                self.assertEqual([t for t, _ in o], [t for t, _ in owned[0]], style)
+                for (_, d0), (_, d1) in zip(owned[0], o):
+                    self.assertLessEqual(abs(d0 - d1), 2, style)
+
+    def test_deterministic_and_outputs(self):
+        import json
+        import os
+        import tempfile
+        from procibattle import pngio, terrain
+        a = terrain.generate(48, 2, "islands", seed=5)
+        b = terrain.generate(48, 2, "islands", seed=5)
+        self.assertTrue((a.height == b.height).all())
+        self.assertEqual(a.props, b.props)
+        self.assertEqual(len(a.tile_grid()), 48)
+        with tempfile.TemporaryDirectory() as d:
+            a.save(d, px_per_cell=2)
+            a.export_glb(os.path.join(d, "t.glb"), step=2)
+            data = json.load(open(os.path.join(d, "map.json")))
+            self.assertEqual(len(data["starts"]), 2)
+            self.assertEqual(pngio.read_png(os.path.join(d, "colour.png")).shape[:2], (96, 96))
+            with open(os.path.join(d, "t.glb"), "rb") as f:
+                self.assertEqual(f.read(4), b"glTF")

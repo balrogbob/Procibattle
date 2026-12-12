@@ -8,6 +8,10 @@
   preview   one image showing many models, to eyeball a seed or scheme
   names     faction, map, unit, commander and operation names, and briefings
   sfx       synthesized sound effects (.wav)
+  effects   animated effect sprite sheets (explosions, smoke, fire...) + .json
+  emblems   faction emblems and flags (.png) + their design specs (.json)
+  map       RTS maps: heightmap, colour map, minimap, walk/build grids,
+            starts, resources and scenery (.json), optional terrain .glb
   all       everything, with the defaults
 
 Run `python -m procibattle <command> -h` for the options of each.
@@ -315,6 +319,57 @@ def cmd_sfx(args):
     print(f"{len(names) * args.variants} sounds -> {sfx_dir}")
 
 
+def cmd_effects(args):
+    _need_numpy("effects")
+    from . import effects, pngio
+
+    names = _list(args.effects, list(effects.EFFECTS), "effect")
+    out = os.path.join(args.out, "effects")
+    os.makedirs(out, exist_ok=True)
+    index = {}
+    for name in names:
+        frames, info = effects.make(name, args.size or None, args.seed, args.frames or None)
+        pngio.write_png(os.path.join(out, f"{name}.png"), effects.sheet(frames, args.columns or None))
+        index[name] = info
+        print(f"  effects/{name}.png  {info['frames']} frames of {info['size']}px, {info['blend']} blend")
+    with open(os.path.join(out, "effects.json"), "w") as f:
+        json.dump(index, f, indent=1)
+    print(f"{len(names)} effects -> {out}")
+
+
+def cmd_emblems(args):
+    _need_numpy("emblems")
+    from . import emblems, pngio
+
+    out = os.path.join(args.out, "emblems")
+    os.makedirs(out, exist_ok=True)
+    specs = {}
+    for seed in _seeds(args.seeds):
+        primary = atlas.parse_colour(args.colour) if args.colour else None
+        img, spec = emblems.emblem(seed, primary, args.size)
+        pngio.write_png(os.path.join(out, f"emblem_{seed}.png"), img)
+        flag_img, _ = emblems.flag(seed, primary, args.size, spec=spec)
+        pngio.write_png(os.path.join(out, f"flag_{seed}.png"), flag_img)
+        specs[seed] = spec
+    with open(os.path.join(out, "emblems.json"), "w") as f:
+        json.dump(specs, f, indent=1, default=list)
+    print(f"{len(specs)} emblems and flags -> {out}")
+
+
+def cmd_map(args):
+    _need_numpy("map")
+    from . import terrain
+
+    for seed in _seeds(args.seeds):
+        m = terrain.generate(args.size, args.players, args.style, seed, prop_density=args.props)
+        folder = os.path.join(args.out, "maps", f"{args.style}_{args.players}p_{seed}")
+        m.save(folder, args.px_per_cell)
+        if args.glb:
+            m.export_glb(os.path.join(folder, "terrain.glb"), step=args.glb_step, px_per_cell=args.px_per_cell)
+        print(f"  {m.name}: {args.size}x{args.size} cells, {len(m.starts)} starts, {len(m.resources)} resource "
+              f"fields, {len(m.props)} props -> {folder}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m procibattle", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -392,6 +447,34 @@ def main(argv=None):
     sp.add_argument("--seed", type=int, default=0)
     sp.set_defaults(func=cmd_sfx)
 
+    sp = sub.add_parser("effects", help="animated effect sprite sheets")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--effects", default="all", help="comma list of effects (default all)")
+    sp.add_argument("--size", type=int, default=0, help="frame size in pixels (default per effect)")
+    sp.add_argument("--frames", type=int, default=0, help="frame count (default per effect)")
+    sp.add_argument("--columns", type=int, default=0, help="frames per sheet row (default all in one row)")
+    sp.add_argument("--seed", type=int, default=0)
+    sp.set_defaults(func=cmd_effects)
+
+    sp = sub.add_parser("emblems", help="faction emblems and flags")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0-7")
+    sp.add_argument("--size", type=int, default=256)
+    sp.add_argument("--colour", default="", help="main colour (team name or #rrggbb; default picked per seed)")
+    sp.set_defaults(func=cmd_emblems)
+
+    sp = sub.add_parser("map", help="generate RTS maps")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--style", default="temperate", help="temperate, islands, desert, arctic, highlands or river")
+    sp.add_argument("--players", type=int, default=2)
+    sp.add_argument("--size", type=int, default=128, help="cells across (each 4 m)")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--props", type=float, default=1.0, help="scenery density multiplier")
+    sp.add_argument("--px-per-cell", type=int, default=4, help="colour map resolution")
+    sp.add_argument("--glb", action="store_true", help="also export the terrain as a textured mesh")
+    sp.add_argument("--glb-step", type=int, default=1, help="cells per terrain mesh vertex")
+    sp.set_defaults(func=cmd_map)
+
     sp = sub.add_parser("all", help="everything with default options")
     common(sp)
     sp.set_defaults(func=None)
@@ -401,7 +484,8 @@ def main(argv=None):
     if args.func is None:  # all
         out, tile = args.out, args.tile
         steps = [["textures", "--tile", str(tile), "--damaged"], ["models", "--tile", str(tile)],
-                 ["sprites", "--tile", str(tile)], ["sfx"], ["names", "--json", os.path.join(out, "names.json")]]
+                 ["sprites", "--tile", str(tile)], ["sfx"], ["effects"], ["emblems"],
+                 ["map", "--glb"], ["map", "--style", "islands", "--players", "4"], ["names", "--json", os.path.join(out, "names.json")]]
         for c in steps:
             print(f"== {c[0]}")
             main(c + (["--out", out] if c[0] != "names" else []))

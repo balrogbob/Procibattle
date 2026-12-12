@@ -87,6 +87,16 @@ CLOSERS = [
 ]
 
 
+MAP_LANDFORMS = {  # landform words that suit each terrain style
+    "temperate": ["Valley", "Fields", "Ridge", "Hills", "Woods", "Vale", "Crossing", "Heights"],
+    "islands": ["Islands", "Atoll", "Archipelago", "Isles", "Straits", "Reefs", "Shoals", "Bay"],
+    "desert": ["Dunes", "Wastes", "Flats", "Mesa", "Badlands", "Sands", "Oasis", "Expanse"],
+    "arctic": ["Tundra", "Glacier", "Icefield", "Fjord", "Wastes", "Floes", "Peaks", "Frontier"],
+    "highlands": ["Highlands", "Peaks", "Pass", "Canyon", "Plateau", "Crags", "Ridge", "Summit"],
+    "river": ["Delta", "Basin", "Fork", "Crossing", "Marsh", "Ford", "Bend", "Rapids"],
+}
+
+
 class Names:
     def __init__(self, seed=0, style="hard"):
         if style not in STYLES:
@@ -130,13 +140,15 @@ class Names:
             return f"The {self.r.choice(ADJECTIVES)} {self.r.choice(ORDERS)}"
         return f"{self.r.choice(POLITIES)} of {self.word()}"
 
-    def map_name(self):
+    def map_name(self, landforms=None):
+        """A map name; pass landforms (e.g. MAP_LANDFORMS["islands"]) to fit the terrain."""
+        forms = landforms or LANDFORMS
         r = self.r.random()
         if r < 0.5:
-            return f"{self.r.choice(MAP_ADJ)} {self.r.choice(LANDFORMS)}"
+            return f"{self.r.choice(MAP_ADJ)} {self.r.choice(forms)}"
         if r < 0.85:
-            return f"{self.word()} {self.r.choice(LANDFORMS)}"
-        return f"The {self.r.choice(LANDFORMS)} of {self.word()}"
+            return f"{self.word()} {self.r.choice(forms)}"
+        return f"The {self.r.choice(forms)} of {self.word()}"
 
     def place(self):
         """A town or region name."""

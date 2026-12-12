@@ -29,6 +29,24 @@ def encode_png(image):
             + _chunk(b"IDAT", zlib.compress(rows.tobytes(), 9)) + _chunk(b"IEND", b""))
 
 
+def encode_png16(gray):
+    """Encode a 2-D array of 0..65535 values as a 16-bit greyscale PNG (heightmaps)."""
+    import numpy as np
+
+    arr = np.clip(np.asarray(gray), 0, 65535).astype(">u2")
+    h, w = arr.shape
+    rows = np.zeros((h, 1 + w * 2), dtype=np.uint8)
+    rows[:, 1:] = arr.view(np.uint8).reshape(h, w * 2)
+    header = struct.pack(">IIBBBBB", w, h, 16, 0, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", header)
+            + _chunk(b"IDAT", zlib.compress(rows.tobytes(), 9)) + _chunk(b"IEND", b""))
+
+
+def write_png16(path, gray):
+    with open(path, "wb") as f:
+        f.write(encode_png16(gray))
+
+
 def write_png(path, image):
     with open(path, "wb") as f:
         f.write(encode_png(image))
