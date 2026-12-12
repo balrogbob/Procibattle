@@ -10,6 +10,8 @@
   sfx       synthesized sound effects (.wav)
   effects   animated effect sprite sheets (explosions, smoke, fire...) + .json
   emblems   faction emblems and flags (.png) + their design specs (.json)
+  ui        HUD kit (panels, buttons, bars, selection rings, markers, cursors,
+            icons, rank badges, pixel font) and unit portraits / build icons
   map       RTS maps: heightmap, colour map, minimap, walk/build grids,
             starts, resources and scenery (.json), optional terrain .glb
   all       everything, with the defaults
@@ -356,6 +358,50 @@ def cmd_emblems(args):
     print(f"{len(specs)} emblems and flags -> {out}")
 
 
+def cmd_ui(args):
+    _need_numpy("ui")
+    from . import pngio, ui
+
+    th = ui.theme(args.team, args.style)
+    out = os.path.join(args.out, "ui", f"{args.team.lstrip('#')}_{args.style}")
+    os.makedirs(out, exist_ok=True)
+    meta = {"theme": th, "nine_slice": {}, "cursors": {}, "font": {}}
+    kit = ui.hud_kit(th, args.seed)
+    for name, img in kit.items():
+        pngio.write_png(os.path.join(out, f"{name}.png"), img)
+    for kind in ui.PANEL_KINDS:  # record 9-slice borders
+        _, border = ui.panel(96, 48 if kind.startswith("button") else 96, th, kind, seed=args.seed)
+        meta["nine_slice"][f"panel_{kind}"] = border
+    for c in ui.CURSORS:
+        meta["cursors"][f"cursor_{c}"] = ui.cursor(c)[1]
+    for i, f in enumerate(ui.ping()):
+        pngio.write_png(os.path.join(out, f"ping_{i}.png"), f)
+    sheet, index = ui.font_sheet(args.font_scale)
+    pngio.write_png(os.path.join(out, "font.png"), sheet)
+    meta["font"] = {"glyphs": index, "advance": (ui.FONT_W + 1) * args.font_scale,
+                    "line_height": (ui.FONT_H + 1) * args.font_scale}
+    pngio.write_png(os.path.join(out, "preview.png"), ui.kit_preview(kit, columns=12))
+    count = len(kit)
+    if args.portraits:
+        kinds = _list(args.portraits, ["tank", "plane", "boat", "soldier", "building"], "kind")
+        cat = catalog()
+        _, _, at = _atlas(args.scheme, args.team, 64, args.out)
+        for kind in kinds:
+            build, variants = cat[kind]
+            for v in variants:
+                model = build(v, args.seed)
+                if kind != "building":
+                    pngio.write_png(os.path.join(out, f"portrait_{kind}_{v}.png"), ui.portrait(model, at, 96, th))
+                for state in ("normal", "hover", "disabled"):
+                    suffix = "" if state == "normal" else f"_{state}"
+                    pngio.write_png(os.path.join(out, f"icon_{kind}_{v}{suffix}.png"),
+                                    ui.build_icon(model, at, 64, th, hotkey=v[0], state=state))
+                count += 1
+    with open(os.path.join(out, "ui.json"), "w") as f:
+        json.dump(meta, f, indent=1)
+    print(f"{count} ui pieces -> {out}")
+
+
 def cmd_map(args):
     _need_numpy("map")
     from . import terrain
@@ -463,6 +509,17 @@ def main(argv=None):
     sp.add_argument("--colour", default="", help="main colour (team name or #rrggbb; default picked per seed)")
     sp.set_defaults(func=cmd_emblems)
 
+    sp = sub.add_parser("ui", help="HUD kit, cursors, icons, font, portraits")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--team", default="blue", help="theme colour: team name or #rrggbb")
+    sp.add_argument("--style", default="steel", choices=["steel", "brass", "light"])
+    sp.add_argument("--portraits", default="", help="also portraits and build icons for these kinds "
+                                                    "(e.g. tank,soldier,building or all)")
+    sp.add_argument("--scheme", default="woodland", choices=sorted(atlas.SCHEMES), help="camo for portraits")
+    sp.add_argument("--font-scale", type=int, default=2)
+    sp.add_argument("--seed", type=int, default=0)
+    sp.set_defaults(func=cmd_ui)
+
     sp = sub.add_parser("map", help="generate RTS maps")
     sp.add_argument("--out", default="assets")
     sp.add_argument("--style", default="temperate", help="temperate, islands, desert, arctic, highlands or river")
@@ -484,7 +541,7 @@ def main(argv=None):
     if args.func is None:  # all
         out, tile = args.out, args.tile
         steps = [["textures", "--tile", str(tile), "--damaged"], ["models", "--tile", str(tile)],
-                 ["sprites", "--tile", str(tile)], ["sfx"], ["effects"], ["emblems"],
+                 ["sprites", "--tile", str(tile)], ["sfx"], ["effects"], ["emblems"], ["ui", "--portraits", "all"],
                  ["map", "--glb"], ["map", "--style", "islands", "--players", "4"], ["names", "--json", os.path.join(out, "names.json")]]
         for c in steps:
             print(f"== {c[0]}")

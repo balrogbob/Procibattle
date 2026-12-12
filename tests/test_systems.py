@@ -216,3 +216,40 @@ class MapTests(unittest.TestCase):
             self.assertEqual(pngio.read_png(os.path.join(d, "colour.png")).shape[:2], (96, 96))
             with open(os.path.join(d, "t.glb"), "rb") as f:
                 self.assertEqual(f.read(4), b"glTF")
+
+
+@unittest.skipIf(np is None, "numpy not installed")
+class UITests(unittest.TestCase):
+    def test_kit(self):
+        from procibattle import ui
+        kit = ui.hud_kit(ui.theme("red", "brass"))
+        for name, img in kit.items():
+            self.assertEqual(img.dtype, np.uint8, name)
+            self.assertEqual(img.shape[2], 4, name)
+            self.assertGreater(int(img[:, :, 3].max()), 150, name)  # something solid is drawn
+
+    def test_nine_slice_keeps_corners(self):
+        from procibattle import ui
+        img, border = ui.panel(64, 48, ui.theme())
+        big = ui.nine_slice(img, border, 200, 90)
+        self.assertEqual(big.shape, (90, 200, 4))
+        self.assertTrue((big[:border, :border] == img[:border, :border]).all())
+        self.assertTrue((big[-border:, -border:] == img[-border:, -border:]).all())
+
+    def test_bars_and_text(self):
+        from procibattle import ui
+        lo, hi = ui.health_bar(60, 8, 0.1), ui.health_bar(60, 8, 0.9)
+        self.assertGreater(int(hi[4, 40, 1]), int(lo[4, 40, 1]))  # fill reaches further when fuller
+        t = ui.text("HP 99", 2)
+        self.assertEqual(t.shape, ((ui.FONT_H + 2) * 2, (5 * (ui.FONT_W + 1) - 1 + 2) * 2, 4))
+        for c in ui.CURSORS:
+            img, (hx, hy) = ui.cursor(c)
+            self.assertTrue(0 <= hx < img.shape[1] and 0 <= hy < img.shape[0], c)
+
+    def test_portrait_and_icon(self):
+        from procibattle import texgen, ui
+        at = texgen.atlas_image(tile=32)
+        p = ui.portrait(units.build("soldier", "rifle", 0), at, 48)
+        i = ui.build_icon(units.build("tank", "light", 0), at, 48, hotkey="T")
+        self.assertEqual(p.shape, (48, 48, 4))
+        self.assertEqual(i.shape, (48, 48, 4))
