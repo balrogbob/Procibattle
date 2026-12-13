@@ -320,6 +320,136 @@ def construction_docs():
     save("construction_site.png", grid([render.render(site, a, 720, 30, 38) for a in (urban, flat)], 2, 0))
 
 
+def _scene(name, layout, items):
+    """A scene from (name, asset, variant, x, z, turn, seed, params) rows."""
+    from procibattle import assembly as asm
+
+    sc = asm.scene(name, layout)
+    for row in items:
+        nm, asset, variant, x, z, turn, seed = row[:7]
+        params = row[7] if len(row) > 7 else {}
+        y = params.pop("y", 0.0)
+        asm.place(sc, registry.build(asset, variant, seed, **params), (x, y, z), turn, name=nm)
+    return sc
+
+
+def suburb_scene():
+    """A suburban street: houses on lots either side of a road, cars and yard props."""
+    pi = math.pi
+    rows = [(f"road{i}", "roads/road", "straight", x, 0.0, pi / 2, 0) for i, x in enumerate(range(-16, 17, 8))]
+    lots = {(-8, -8): "driveway", (0, -8): "front_walk", (16, -8): "front_walk", (-16, -16): "patio",
+            (8, -16): "garden", (-16, 8): "front_walk", (8, 16): "garden"}
+    for x in range(-16, 17, 8):
+        for z in (-16, -8, 8, 16):
+            v = lots.get((x, z), "lawn")
+            rows.append((f"lot{x}_{z}", "suburbs/lot", v, float(x), float(z), 0.0 if z < 0 else pi, x + z))
+    rows += [("ranch", "suburbs/house", "ranch", -12.0, -13.0, 0.0, 1),
+             ("cape", "suburbs/house", "cape", 0.0, -13.0, 0.0, 2),
+             ("two_storey", "suburbs/house", "two_storey", 16.0, -13.5, 0.0, 3),
+             ("bungalow", "suburbs/house", "bungalow", -16.0, 13.0, pi, 4),
+             ("town_a", "suburbs/house", "townhouse", 6.0, 12.0, pi, 5),
+             ("town_b", "suburbs/house", "townhouse", 12.0, 12.0, pi, 6),
+             ("car", "city/car", "sedan", -8.0, -6.0, 0.0, 2), ("car2", "city/car", "hatchback", 1.6, 1.6, pi / 2, 1),
+             ("mail0", "suburbs/yard_prop", "mailbox", 1.2, -4.4, 0.0, 0),
+             ("mail1", "suburbs/yard_prop", "mailbox", 17.2, -4.4, 0.0, 1),
+             ("hoop", "suburbs/yard_prop", "basketball_hoop", -9.8, -4.8, pi, 0),
+             ("play", "suburbs/yard_prop", "playset", 8.0, -18.0, 0.0, 0),
+             ("bbq", "suburbs/yard_prop", "bbq", -15.0, -17.5, 0.0, 0),
+             ("patio", "suburbs/yard_prop", "patio_set", -17.0, -16.5, 0.0, 0),
+             ("tramp", "suburbs/yard_prop", "trampoline", -16.0, 19.0, 0.0, 0)]
+    # the cape's front fence: a run either side of a gate across its path
+    rows += [("picket0", "suburbs/fence", "picket", -4.0, -4.3, 0.0, 0, {"length": 3.3}),
+             ("gate", "suburbs/fence", "picket_gate", -0.7, -4.3, 0.0, 0),
+             ("picket1", "suburbs/fence", "picket", 0.7, -4.3, 0.0, 1, {"length": 3.3})]
+    rows.append(("hedge", "suburbs/fence", "hedge", 9.0, -4.6, 0.0, 0, {"length": 6.0}))
+    return _scene("suburb", "urban", rows)
+
+
+def western_scene():
+    """A frontier main street: false fronts on boardwalks either side, wagons in the dust."""
+    pi = math.pi
+    rows = [(f"street{i}", "western/street", "ruts" if i != 2 else "crossing", float(x), 0.0, pi / 2, i)
+            for i, x in enumerate(range(-16, 17, 8))]
+    for i, x in enumerate(range(-16, 17, 8)):
+        for z in (-8.0, 8.0):
+            rows.append((f"dirt{i}{z}", "western/street", "dirt", float(x), z, 0.0, i + 7))
+    # the tall buildings across the street, the low stores on the near side
+    rows += [("saloon", "western/building", "saloon", -15.0, -13.4, 0.0, 0),
+             ("hotel", "western/building", "hotel", -3.5, -13.4, 0.0, 1),
+             ("bank", "western/building", "bank", 8.0, -10.5, 0.0, 0),
+             ("barber", "western/building", "barber", 16.5, -11.4, 0.0, 2),
+             ("sheriff", "western/building", "sheriff", -14.0, 11.0, pi, 0),
+             ("store", "western/building", "general_store", -3.0, 11.4, pi, 1),
+             ("assayer", "western/building", "assayer", 6.5, 11.4, pi, 0),
+             ("wagon", "western/wagon", "covered_wagon", -4.0, 1.2, pi / 2, 0),
+             ("buckboard", "western/wagon", "buckboard", 9.0, -1.6, -pi / 2, 1),
+             ("hitch", "western/prop", "hitching_post", -12.0, -3.4, 0.0, 0),
+             ("trough", "western/prop", "trough", -7.0, -3.4, 0.0, 0),
+             ("barrels", "western/prop", "barrel", 2.6, -5.2, 0.0, 2, {"y": 0.5}),
+             ("wanted", "western/prop", "wanted_board", 12.0, 4.6, pi, 0),
+             ("lamp0", "western/prop", "street_lamp", -18.0, -3.6, 0.0, 0),
+             ("lamp1", "western/prop", "street_lamp", 6.0, 3.6, pi, 0),
+             ("tower", "western/prop", "water_tower", 16.0, 11.0, 0.3, 0)]
+    return _scene("western", "rustic", rows)
+
+
+def medieval_scene():
+    """A village square inside the town wall: tavern, cottage, smithy, chapel, a well and stalls."""
+    pi = math.pi
+    rows = []
+    for i, x in enumerate(range(-16, 17, 8)):
+        for j, z in enumerate(range(-16, 17, 8)):
+            if (x, z) == (0, 0):
+                v = "square"
+            elif abs(x) <= 8 and abs(z) <= 8:
+                v = "cobble"
+            elif x == 0:
+                v = "path"
+            else:
+                v = "grass"
+            rows.append((f"g{i}{j}", "medieval/ground", v, float(x), float(z), 0.0, i * 5 + j))
+    rows += [("tavern", "medieval/building", "tavern", 0.0, -9.0, 0.0, 0),
+             ("townhouse", "medieval/building", "townhouse", -11.0, -9.5, 0.0, 1),
+             ("cottage", "medieval/building", "cottage", -11.0, 2.0, pi / 2, 2),
+             ("smithy", "medieval/building", "smithy", 10.5, 0.0, -pi / 2, 0),
+             ("chapel", "medieval/building", "chapel", 0.0, 12.0, pi, 0),
+             ("tower", "medieval/building", "watch_tower", 15.0, -11.0, 0.0, 0),
+             ("well", "medieval/prop", "well", 0.0, 0.0, 0.3, 0, {"y": 0.25}),
+             ("stall0", "medieval/prop", "market_stall", -4.0, 3.5, pi, 0),
+             ("stall1", "medieval/prop", "market_stall", 4.0, 3.5, pi, 1),
+             ("cart", "medieval/cart", "hay_cart", -5.0, -2.5, 1.2, 0),
+             ("barrels", "medieval/prop", "barrel", 5.0, -3.0, 0.0, 2),
+             ("hay", "medieval/prop", "haystack", 16.0, 8.0, 0.0, 0),
+             ("sign", "medieval/prop", "hanging_sign", -6.5, 8.0, 0.0, 3),
+             ("banner", "medieval/prop", "banner", 6.5, -3.5, 0.0, 0)]
+    for k, x in enumerate((-4.5, -12.5)):
+        rows.append((f"wall_w{k}", "medieval/town_wall", "straight", x, -18.0, pi, k))
+    for k, x in enumerate((12.5, 20.5)):
+        rows.append((f"wall_e{k}", "medieval/town_wall", "straight", x, -18.0, pi, k))
+    rows.append(("gate", "medieval/town_wall", "gate", 4.5, -18.0, pi, 0))
+    return _scene("village", "rustic", rows)
+
+
+def towns_docs():
+    urban = texgen.atlas_image("urban", "blue", 64, layout="urban")
+    urban_flat = texgen.atlas_image("urban", "blue", 64, layout="urban", style="flat")
+    rustic = texgen.atlas_image(layout="rustic", tile=64)
+    rustic_flat = texgen.atlas_image(layout="rustic", tile=64, style="flat")
+    save("rustic_atlas.png", grid([texgen.atlas_image(layout="rustic", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+    for kit, atl, cols in (("suburbs", urban, 9), ("town", urban, 9), ("western", rustic, 9),
+                           ("medieval", rustic, 9)):
+        shots = [render.render(a.build(v, 0), atl, 160, 35, 30, shadow="under")
+                 for a in registry.assets(kit) for v in a.variants]
+        save(f"{kit}.png", render.contact_sheet(shots, cols))
+    for name, build, atlases in (("suburb_street", suburb_scene, (urban, urban_flat)),
+                                 ("western_street", western_scene, (rustic, rustic_flat)),
+                                 ("medieval_village", medieval_scene, (rustic, rustic_flat))):
+        scene = build()
+        elevation = 48 if name == "western_street" else 38      # look down into the street
+        save(f"{name}.png", grid([render.render(scene, a, 720, 35, elevation) for a in atlases], 2, 0))
+
+
 def kitbash_yard():
     """A prefab built from kitbash parts: a shrine courtyard beside a workshop."""
     from procibattle import assembly as asm
@@ -396,6 +526,9 @@ if __name__ == "__main__":
         kit_docs()
         kitbash_docs()
         construction_docs()
+        towns_docs()
         voxel_docs()
+    elif sys.argv[1:] == ["towns"]:
+        towns_docs()
     else:
         main()

@@ -23,10 +23,11 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, stingers, MIDI | numpy (MIDI: stdlib) |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
-| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash` | stdlib |
+| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval` | stdlib |
 | [Roads](#roads) | `kits.roads`, `signs` | modular 8 m road tiles, signs, traffic lights, street lights, barriers | stdlib |
 | [City](#city) | `kits.city` | shops, apartments, offices, towers, cars, buses, street furniture | stdlib |
 | [Construction](#construction) | `kits.construction`, `sitetex` | site machines with working arms, tower cranes, scaffolding, buildings going up, cabins, fences, stacks, piles, site ground tiles | stdlib |
+| [Suburbs and small towns](#suburbs-and-small-towns) | `kits.suburbs`, `kits.town`, `kits.western`, `kits.medieval`, `kits.houses`, `towntex` | houses, yards and lots; a modern rural town with farms; an old west main street; a walled medieval village; in three eras | stdlib |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
 | [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
@@ -110,6 +111,10 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `city` | `urban` (8x16) | building, car, bench, bin, hydrant, bus_stop, kiosk, planter, billboard, street_box, rooftop, fountain |
 | `construction` | `urban` (8x16) | machine, tower_crane, scaffold, frame, cabin, fence, barrier, stack, pile, ground, site_prop |
 | `kitbash` | `kitbash` (8x16) | 29 part families, about 160 variants: see [Kitbash](#kitbash) |
+| `suburbs` | `urban` (8x16) | house, garage, shed, fence, yard_prop, lot |
+| `town` | `urban` (8x16) | building, farm, vehicle, farm_prop, farm_fence, field |
+| `western` | `rustic` (8x16) | building, wagon, prop, fence, boardwalk, street |
+| `medieval` | `rustic` (8x16) | building, town_wall, cart, prop, fence, ground |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -130,11 +135,23 @@ materials (metal, glass, concrete, brick, windows, doors, foliage…) and adds a
 kerbs, road paint, sign faces, traffic-light lamps, shopfronts, awnings, billboards, neon, office
 glass, siding, shingles, seven car paints and the building-site materials (machine paint,
 tracks, tyres, primer, rebar, plywood, OSB, chain-link, weld mesh, netting, tarps, sand, mud,
-containers, cast concrete, blocks, bags, timber ends, hoardings and safety signs). A model names its layout in `model.meta["atlas"]`,
+containers, cast concrete, blocks, bags, timber ends, hoardings and safety signs), and the
+suburb and small-town materials (four sidings, barn red, dark shingles, buff brick, garage and
+front doors, house windows, shutters, lawn, mulch, flowers, hedge, pool tile, hay, town name
+boards, a clock face, a church window and a fuel pump). A model names its layout in `model.meta["atlas"]`,
 and every exporter and the renderer look it up there. Lamps and neon are drawn unlit (full
 brightness) in rendered sprites, and exported as emissive (see [Conventions](#conventions)).
 
 ![the urban atlas, textured and flat](docs/urban_atlas.png)
+
+The `rustic` layout (8x16) is for the old west and medieval kits. Next to the shared materials
+(stone, planks, glass, foliage, cobbles, roof tiles, iron, brass, slate, ashlar, oak, leather,
+cloth, stained glass, hay…) it has weathered and painted boards, adobe, wattle and daub, thatch,
+wood shingles, fieldstone, logs and log ends, old and leaded windows, plank doors, barrels,
+sacks, rope, painted name boards, hanging trade signs, a wanted poster and striped awnings.
+Lamps and fire are unlit.
+
+![the rustic atlas, textured and flat](docs/rustic_atlas.png)
 
 **Flat style.** `--style flat` (or `texgen.atlas_image(..., style="flat")`) gives the same atlas
 with plain colours: one colour per material tile, and two to four colours for the tiles that
@@ -238,6 +255,79 @@ asm.place(site, registry.build("construction/ground", "excavation"), (0, 0, 0), 
 asm.place(site, registry.build("construction/machine", "excavator"), (0, 0, 5), turn=3.4, name="digger")
 asm.place(site, registry.build("construction/tower_crane", "hammerhead", height=22, jib=22), (5, 0, -9),
           name="crane")
+```
+
+### Suburbs and small towns
+
+![a suburban street, textured and flat](docs/suburb_street.png)
+
+Four kits, three eras. Buildings stand on y = 0 centred on x with their front door facing +z,
+on the 2 m grid. Their `meta` has `footprint` [w, d], `height` and `entrance` (the foot of the
+front door). The seed picks wall and roof materials, shutters, porches, chimneys and awnings.
+Fences, walls and boardwalks run along +x from x = 0 with `end_a` and `end_b` sockets and a
+`length` parameter, so runs chain together. Ground tiles are 8 x 8 m like the road tiles, with
+their top surface at y = 0.05. The pieces they share (tiled walls; gable, hip, gambrel, shed
+and flat roofs; windows, doors, porches, false fronts, timber framing, spoked wheels) are in
+`kits.houses`, ready for more kits.
+
+- **`suburbs`** (urban atlas): ranch, two-storey, cape (with dormers), split-level, bungalow,
+  farmhouse, townhouse (`party_a` / `party_b` sockets for a terrace) and modern houses;
+  single, double and workshop garages and a carport; garden, barn, metal and play sheds and a
+  greenhouse; picket, privacy, hedge, low wall and post-and-rail fences and a picket gate that
+  swings open; yard props (mailbox, inground and above-ground pools, a playset whose swings
+  swing, trampoline, barbecue, patio set, doghouse, basketball hoop, garden bed, birdbath,
+  lawn mower); and lot tiles (lawn, driveway, front walk, garden, patio, corner).
+- **`town`**, a modern rural small town (urban atlas): diner, motel, grocery, hardware store,
+  feed store, town hall (portico and clock cupola), fire station (hose tower), post office,
+  church (steeple and clock) and gas station; a barn, silo, grain bin, grain elevator, water
+  tower and a windpump whose rotor turns; a tractor and hay wagon (`drive` clip); farm props
+  (round and square bales, a stack, trough, fuel tank, a pump jack that nods, picnic table,
+  scarecrow, mailbox, feed bunk); barbed-wire and board fences and a cattle gate; and field
+  tiles (crops, wheat, plowed, pasture, farmyard).
+- **`western`**, an old west frontier town (rustic atlas): false-front stores on boardwalks
+  (saloon and hotel with balconies, general store, barber, assayer), a bank, sheriff's office,
+  livery with a corral, church, log cabin and adobe; covered wagon, buckboard, stagecoach and
+  mine cart (`drive` clip); props (water tower, hitching post, trough, barrels, crates, wanted
+  board, well, outhouse, mine entrance, street lamp, bench, woodpile, a 4 m length of mine
+  rails); split-rail, picket and corral fences and a corral gate; boardwalk sections (plain,
+  roofed, with steps, with a rail); and street tiles (dirt, ruts, a crossing, sand).
+- **`medieval`**, a medieval village and market town (rustic atlas): a half-timbered cottage,
+  longhouse, jettied townhouse, tavern, smithy with an open forge, chapel, barn, market hall,
+  watch tower, and a windmill and watermill whose sails and wheel turn (`spin` clip); town wall
+  pieces (straight, square and round towers, and a gatehouse whose portcullis rises in `open`);
+  cart, hay cart, handcart and covered wagon (`drive` clip); props (well, market stall, barrels,
+  crates, woodpile, haystack, stocks, hanging trade sign, trough, signpost, brazier, beehives,
+  banner); wattle, dry-stone and palisade fences and a hurdle gate; and ground tiles (cobbles,
+  a path, grass, mud, a market square).
+
+![the old west main street, textured and flat](docs/western_street.png)
+
+![a medieval village square inside its wall, textured and flat](docs/medieval_village.png)
+
+**Signs.** Name boards come from fixed word lists in `signs`: `TOWN_SIGNS` (DINER, MOTEL,
+GROCERY, HARDWARE, FEED+SEED, TOWN HALL, FIRE DEPT, POST) and `WESTERN_SIGNS` (SALOON, HOTEL,
+BANK, SHERIFF, GEN STORE, LIVERY, BARBER, ASSAYER). Each tile holds four of them, one per row,
+so the words stay legible down to 64 px tiles; `signs.sign_slot(word, words, "town_sign")`
+gives the tile (`town_sign` or `town_sign_2`) and its row. Medieval signs are pictures
+(`MEDIEVAL_SIGNS`: tankard, anvil, loaf, key, boot, fish, horseshoe, sword);
+`signs.medieval_cell(name)` gives one, and `kits.medieval.hanging_sign` hangs it on a bracket.
+
+![the suburbs kit](docs/suburbs.png)
+![the town kit](docs/town.png)
+![the western kit](docs/western.png)
+![the medieval kit](docs/medieval.png)
+
+The scenes are prefabs too (`suburb_scene`, `western_scene` and `medieval_scene` in
+`tools/make_docs.py`). Runs snap together on their sockets:
+
+```python
+from procibattle import assembly as asm, registry
+
+fence = registry.build("western/fence", "corral", length=9.0)
+gate = registry.build("western/fence", "corral_gate")
+asm.attach(fence, "end_b", gate, "end_a", prefix="gate/")       # the gate hangs on the end post
+wall = registry.build("medieval/town_wall", "straight", length=12.0)
+asm.attach(wall, "end_b", registry.build("medieval/town_wall", "round_tower"), "end_a", prefix="tower/")
 ```
 
 ### Kitbash
@@ -798,6 +888,8 @@ stretching one tile over each face.
 ```sh
 python -m unittest discover tests     # or: python -m pytest tests
 python tools/make_docs.py             # regenerate the images in docs/
+python tools/make_docs.py kits        # only the kit images
+python tools/make_docs.py towns       # only the suburbs, town, western and medieval images
 ```
 
 The tests check that:
@@ -814,6 +906,8 @@ The tests check that:
 - every kit asset builds in its atlas layout with UVs inside its tiles, road tiles connect on the
   sides they claim, sign plates match their designs, buildings fit their footprints, and cars
   have four wheels on the ground
+- the town kits stand on the ground, runs chain on their sockets, gates, mills and wheels move,
+  and every sign word is drawn at least 7 px tall on a 64 px tile
 
 The GLB and glTF files pass the Khronos glTF validator with no errors or warnings. The bundles
 were also loaded in Godot 4.3 (sprite frames, tile sets, maps, GLB animations), in raylib 6.2
