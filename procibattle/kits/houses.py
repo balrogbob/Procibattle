@@ -10,7 +10,10 @@ run it down the wall. Roofs are closed solids (good for voxels and shadows).
 import math
 import random
 
+from .. import assembly as asm
+from .. import shapes as S
 from ..mesh import Mesh, Model, _cells, box, cross, cylinder, matmul, normalize, rot_x, rot_y, rot_z, sub, translate, wall
+from .kitbash import strut
 
 
 def plane(m, origin, u_dir, v_dir, poly2d, mat, cell, inside=None, v_origin=0.0):
@@ -374,6 +377,49 @@ def _brace(m, a, b, n, beam, mat):
     m.merge(piece, matmul(matmul(translate(*mid), rot_y(ang)), rot_z(tilt)))
     return m
 
+def awning(m, x0, x1, z, y, depth, drop, mat, valance=0.25):
+    """A cloth awning on a +z wall: from (x, y, z) out to depth and down drop,
+    seen from above and below, with a hanging valance along its front."""
+    slope = math.hypot(depth, drop)
+    up = (0.0, drop / slope, -depth / slope)
+    lo = (x0, y - drop, z + depth)
+    quad = [(0, 0), (x1 - x0, 0), (x1 - x0, slope), (0, slope)]
+    plane(m, lo, (1.0, 0.0, 0.0), up, quad, mat, (1.0, slope), inside=((x0 + x1) / 2, y - drop - 1.0, z))
+    plane(m, lo, (1.0, 0.0, 0.0), up, quad, mat, (1.0, slope), inside=((x0 + x1) / 2, y + 1.0, z + depth))
+    if valance:
+        sheet((x0, z + depth), (x1, z + depth), y - drop - valance, y - drop, mat, (1.0, valance), m)
+    return m
+
+
+def lattice_tower(h, w0, w1, mat, bays=4, leg=0.12, lace=0.05):
+    """A square tapering tower of four legs from w0 wide at y = 0 to w1 at y = h,
+    with a ring of bars and a cross brace on every face of every bay."""
+    m = Mesh()
+
+    def corner(i, y):
+        w = (w0 + (w1 - w0) * y / h) / 2
+        sx, sz = ((-1, -1), (1, -1), (1, 1), (-1, 1))[i]
+        return (sx * w, y, sz * w)
+
+    for i in range(4):
+        m.merge(strut(corner(i, 0.0), corner(i, h), leg, mat))
+    for k in range(bays + 1):
+        y = h * k / bays
+        for i in range(4):
+            j = (i + 1) % 4
+            m.merge(strut(corner(i, y), corner(j, y), lace, mat))
+            if k < bays:
+                y1 = h * (k + 1) / bays
+                m.merge(strut(corner(i, y), corner(j, y1), lace * 0.7, mat))
+                m.merge(strut(corner(j, y), corner(i, y1), lace * 0.7, mat))
+    return m
+
+
+def spire(m, x, z, y0, y1, w, mat, sides=4):
+    """A pointed roof: a pyramid (sides=4) or cone w across from y0 up to a point at y1."""
+    r = w / 2 / math.cos(math.pi / sides)
+    m.merge(S.lathe([(r, 0.0), (0.0, y1 - y0)], sides, mat, center=(x, y0, z)))
+    return m
 
 
 # --------------------------------------------------------------------------- kit plumbing
@@ -421,7 +467,6 @@ def sheet(a, b, y0, y1, mat, cell=1.0, m=None):
 
 def run_sockets(m, length, part="body"):
     """end_a / end_b sockets so runs of fence or wall chain along +x."""
-    from .. import assembly as asm
     asm.add_socket(m, "end_a", (0.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), part, 0.3)
     asm.add_socket(m, "end_b", (length, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), part, 0.3)
 
@@ -434,7 +479,6 @@ def wheel(r, w, tyre="tyre", hub="metal", spokes=0, rim=None):
         for sx in (-1, 1):
             m.merge(cylinder(r * 0.55, r * 0.5, 0.03, hub, 8, "x", (sx * (w / 2 + 0.01), 0.0, 0.0)))
         return m
-    from .. import shapes as S
     m = S.lathe([(r * 0.86, -w / 2), (r, -w / 2), (r, w / 2), (r * 0.86, w / 2)], 16, rim or "iron", caps=False,
                 follow=True).transformed(rot_z(math.pi / 2))
     m.merge(cylinder(r * 0.16, r * 0.16, w * 1.6, hub, 8, "x", (0.0, 0.0, 0.0)))
