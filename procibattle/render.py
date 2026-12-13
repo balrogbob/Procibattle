@@ -26,13 +26,14 @@ def _view_matrix(azimuth, elevation):
 
 def model_arrays(model):
     """World-space triangles as numpy arrays: positions (N,3,3), uvs (N,3,2) in
-    atlas space, and a per-triangle 'unlit' flag for light-emitting materials."""
+    atlas space, and a per-triangle kind: 0 lit, 1 unlit (light-emitting
+    materials), 2 cutout (see-through materials, alpha-tested)."""
     lay = atlas_mod.layout(model)
     tris = model.world_mesh().tris
     pos = np.array([t[:3] for t in tris], dtype=float)
     uv = np.array([[lay.to_atlas(t[6], *t[3 + k]) for k in range(3)] for t in tris], dtype=float)
-    glow = np.array([t[6] in lay.unlit for t in tris])
-    return pos, uv, glow
+    kind = np.array([1 if t[6] in lay.unlit else 2 if t[6] in lay.cutout else 0 for t in tris], dtype=np.int8)
+    return pos, uv, kind
 
 
 def bounding_sphere(positions):
@@ -92,6 +93,8 @@ def render(model, atlas_image, size=128, azimuth=45.0, elevation=35.0, supersamp
         radius = (r * (1.2 if shadow else 1.0)) if radius is None else radius
     tex = np.asarray(atlas_image)[:, :, :3].astype(float)
     th, tw = tex.shape[:2]
+    # alpha-tested (cutout) texels: holes in chain-link and netting
+    holes = np.asarray(atlas_image)[:, :, 3] < 128 if np.asarray(atlas_image).shape[2] == 4 else None
 
     S = size * supersample
     scale = (S / 2 - 2 * supersample) / max(radius, 1e-6)
@@ -113,6 +116,8 @@ def render(model, atlas_image, size=128, azimuth=45.0, elevation=35.0, supersamp
         ssy = S / 2 - vs[:, :, 1] * scale
         shadow_mask = np.zeros((S, S), dtype=bool)
         for i in range(len(vs)):
+            if glow[i] == 2:  # see-through faces cast no solid shadow
+                continue
             cov = _tri_coverage(ssx, ssy, i, S)
             if cov is not None:
                 x0, y0, x1, y1, _, _, _, inside = cov
@@ -136,11 +141,12 @@ def render(model, atlas_image, size=128, azimuth=45.0, elevation=35.0, supersamp
     L = np.array(light, dtype=float)
     L /= np.linalg.norm(L)
     lum = ambient + (1.0 - ambient) * 1.15 * np.clip(n @ L, 0, 1)
-    lum = np.where(glow, 1.0, lum)
+    lum = np.where(glow == 1, 1.0, lum)
 
     colour = np.zeros((S, S, 3))
     alpha = np.zeros((S, S))
     zbuf = np.full((S, S), -np.inf)
+    cutmask = np.zeros((S, S), dtype=bool)  # pixels a cutout face covers, holes and all
     for i in np.nonzero(keep)[0]:
         cov = _tri_coverage(sx, sy, i, S)
         if cov is None:
@@ -155,6 +161,12 @@ def render(model, atlas_image, size=128, azimuth=45.0, elevation=35.0, supersamp
         vv = w0 * uv[i, 0, 1] + w1 * uv[i, 1, 1] + w2 * uv[i, 2, 1]
         tx = np.clip((u * tw).astype(int), 0, tw - 1)
         ty = np.clip((vv * th).astype(int), 0, th - 1)
+        if holes is not None:
+            if glow[i] == 2:
+                cutmask[y0:y1 + 1, x0:x1 + 1] |= inside
+            draw = draw & ~holes[ty, tx]
+            if not draw.any():
+                continue
         texel = tex[ty, tx] * lum[i]
         zb[draw] = z[draw]
         colour[y0:y1 + 1, x0:x1 + 1][draw] = texel[draw]
@@ -168,7 +180,7 @@ def render(model, atlas_image, size=128, azimuth=45.0, elevation=35.0, supersamp
             for dx in range(-r, r + 1):
                 if dx * dx + dy * dy <= r * r:
                     grown |= np.roll(np.roll(solid, dy, 0), dx, 1)
-        ring = grown & ~solid
+        ring = grown & ~solid & ~cutmask  # trace the silhouette, not the holes in a fence
         colour[ring] = (22, 22, 24)
         alpha[ring] = 1.0
 

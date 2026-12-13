@@ -189,8 +189,8 @@ def export(model, path, texture_png=None, texture_uri="atlas.png", clips=None, s
     else:
         for n, p in model.parts.items():
             nodes.append(part_node(n, p))
-        # one primitive per material (lit, emissive), each skinned to every part
-        groups = [[array("f"), array("f"), array("f"), array("H")] for _ in range(2)]
+        # one primitive per material (lit, emissive, cutout), each skinned to every part
+        groups = [[array("f"), array("f"), array("f"), array("H")] for _ in range(3)]
         ibm = array("f")
         for n, p in model.parts.items():
             w = _m4(model.world_matrix(n))

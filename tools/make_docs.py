@@ -132,6 +132,7 @@ def main():
     engine_docs(land)
     kit_docs()
     kitbash_docs()
+    construction_docs()
 
 
 def frame(img, info, clip, column=0, index=0):
@@ -269,6 +270,55 @@ def kit_docs():
         save(f"{kit}.png", render.contact_sheet(shots, 10))
 
 
+def site_scene():
+    """A building site beside a road: a prefab placed from construction kit parts."""
+    from procibattle import assembly as asm
+
+    site = asm.scene("site", "urban")
+
+    def put(name, asset, variant, x, z, turn=0.0, seed=0, **params):
+        asm.place(site, registry.build(asset, variant, seed, **params), (x, 0.0, z), turn, name=name)
+
+    for j in range(3):
+        put(f"road{j}", "roads/road", "straight", 16.0, (j - 1) * 8.0)
+    tiles = [["dirt_lot", "excavation", "mud"], ["gravel_pad", "foundation", "dirt_lot"]]
+    for i, row in enumerate(tiles):
+        for j, v in enumerate(row):
+            put(f"ground{i}{j}", "construction/ground", v, i * 8.0, (j - 1) * 8.0)
+    put("frame", "construction/frame", "concrete", -0.5, -9.5, 0.0, 0, floors=4, width=2, depth=1)
+    put("scaffold", "construction/scaffold", "netted", -4.6, -6.6, 0.0, 0, bays=4, lifts=4)
+    put("crane", "construction/tower_crane", "hammerhead", 5.0, -9.0, 2.4, 0, height=22.0, jib=22.0)
+    put("excavator", "construction/machine", "excavator", -0.2, 5.0, math.pi * 1.1, 0)
+    put("dumper", "construction/machine", "dump_truck", 9.5, 4.0, 0.4, 1)
+    put("mixer", "construction/machine", "mixer_truck", 10.5, -2.5, math.pi, 0)
+    put("loader", "construction/machine", "wheel_loader", -5.0, 4.5, -0.8, 0)
+    put("dirt", "construction/pile", "dirt", -5.5, 9.5, 0.0, 0, size=4.0)
+    put("gravel", "construction/pile", "gravel", 4.5, 10.0, 0.0, 1, size=3.0)
+    put("office", "construction/cabin", "stacked_office", 9.5, -9.0, -math.pi / 2, 0)
+    put("toilet", "construction/cabin", "toilet", 6.5, -11.0, 0.0, 0)
+    for k, (v, x, z) in enumerate((("bricks", 3.0, -3.0), ("blocks", 4.4, -3.0), ("lumber", 5.5, -5.0),
+                                   ("pipes", -6.0, -1.5), ("cable_drum", 2.0, -4.6))):
+        put(f"stack{k}", "construction/stack", v, x, z, 0.4 * k, k)
+    for k in range(6):
+        put(f"fence{k}", "construction/fence", "temp_panel", -4.0 + k * 3.5, 12.2, 0.0, k)
+    put("gate", "construction/fence", "gate", 12.0, 9.0, math.pi / 2, 0)
+    put("lights", "construction/site_prop", "light_tower", -7.0, -1.0, 0.6, 0)
+    put("sign", "construction/site_prop", "sign_board", 12.6, 2.0, math.pi / 2, 0)
+    put("skip", "construction/site_prop", "skip", -7.5, 7.0, 1.2, 0)
+    put("mixer_small", "construction/site_prop", "cement_mixer", 2.5, -1.5, 0.7, 0)
+    return site
+
+
+def construction_docs():
+    urban = texgen.atlas_image("urban", "blue", 64, layout="urban")
+    flat = texgen.atlas_image("urban", "blue", 64, layout="urban", style="flat")
+    shots = [render.render(a.build(v, 0), urban, 160, 35, 30, shadow="under")
+             for a in registry.assets("construction") for v in a.variants]
+    save("construction.png", render.contact_sheet(shots, 10))
+    site = site_scene()
+    save("construction_site.png", grid([render.render(site, a, 720, 30, 38) for a in (urban, flat)], 2, 0))
+
+
 def kitbash_yard():
     """A prefab built from kitbash parts: a shrine courtyard beside a workshop."""
     from procibattle import assembly as asm
@@ -314,5 +364,6 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["kits"]:
         kit_docs()
         kitbash_docs()
+        construction_docs()
     else:
         main()

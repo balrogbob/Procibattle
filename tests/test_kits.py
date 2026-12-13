@@ -73,12 +73,12 @@ class LayoutTests(unittest.TestCase):
         lay = atlas.layout("urban")
         tex = texgen.atlas_image(layout="urban", tile=32)
         flat = texgen.atlas_image(layout="urban", tile=32, style="flat")
-        self.assertEqual(tex.shape, (512, 256, 3))
+        self.assertEqual(tex.shape, (512, 256, 4))  # RGBA: the urban layout has cutout materials
         self.assertEqual(flat.shape, tex.shape)
 
         def tile(img, name):
             c, r = lay.cell(name)
-            return img[r * 32:(r + 1) * 32, c * 32:(c + 1) * 32].reshape(-1, 3)
+            return img[r * 32:(r + 1) * 32, c * 32:(c + 1) * 32, :3].reshape(-1, 3)
 
         self.assertEqual(len(np.unique(tile(flat, "asphalt"), axis=0)), 1)  # solid colour
         self.assertGreater(len(np.unique(tile(tex, "asphalt"), axis=0)), 20)

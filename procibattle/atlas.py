@@ -207,9 +207,11 @@ class Layout:
     unlit:   materials that emit light (draw them unlit if you can)
     graphic: materials whose tile is a design (signs, windows, stripes) that the
              flat style keeps, posterized, instead of filling with one colour
+    cutout:  materials with see-through holes (chain-link, netting): the atlas
+             gets an alpha channel, and exporters give them an alpha-masked material
     """
 
-    def __init__(self, name, slots, cols=8, rows=8, colours=None, unlit=(), graphic=()):
+    def __init__(self, name, slots, cols=8, rows=8, colours=None, unlit=(), graphic=(), cutout=()):
         if len(slots) > cols * rows:
             raise ValueError(f"layout {name!r}: {len(slots)} slots do not fit {cols}x{rows}")
         if len(set(slots)) != len(slots):
@@ -219,6 +221,9 @@ class Layout:
         self.colours = dict(colours or {})
         self.unlit = set(unlit)
         self.graphic = set(graphic)
+        self.cutout = set(cutout)
+        if self.cutout & self.unlit:
+            raise ValueError(f"layout {name!r}: a material cannot be both unlit and cutout")
 
     def __contains__(self, material):
         return material in self.index
@@ -306,6 +311,11 @@ URBAN_SLOTS = [
     "car_red", "car_blue", "car_white", "car_black", "car_yellow", "car_silver", "car_green",
     # odds and ends
     "plastic_green", "plastic_grey", "plastic_blue", "orange", "water", "poster", "white_paint",
+    # building sites (sitetex.py)
+    "machine_yellow", "primer", "galvanised", "rebar", "track", "tyre", "plywood", "osb",
+    "chainlink", "weld_mesh", "netting", "tarp_blue", "sand", "mud", "container_red", "container_blue",
+    "container_green", "cabin", "cast_concrete", "blocks", "bags", "lumber", "stripe_red", "hoarding",
+    "site_sign",
 ]
 
 URBAN_COLOURS = {k: FIXED_COLOURS[k] for k in URBAN_SLOTS if k in FIXED_COLOURS}
@@ -326,6 +336,13 @@ URBAN_COLOURS.update({
     "car_yellow": (236, 186, 20), "car_silver": (170, 174, 178), "car_green": (40, 100, 60),
     "plastic_green": (40, 110, 60), "plastic_grey": (96, 100, 104), "plastic_blue": (40, 90, 170),
     "orange": (240, 110, 20), "water": (50, 110, 150), "poster": (200, 170, 120), "white_paint": (236, 236, 230),
+    "machine_yellow": (228, 170, 24), "primer": (140, 58, 40), "galvanised": (168, 172, 172), "rebar": (120, 68, 40),
+    "track": (66, 64, 62), "tyre": (40, 40, 42), "plywood": (208, 174, 122), "osb": (196, 160, 104),
+    "chainlink": (150, 156, 158), "weld_mesh": (160, 164, 164), "netting": (40, 112, 60), "tarp_blue": (40, 96, 180),
+    "sand": (204, 176, 128), "mud": (98, 76, 54), "container_red": (150, 46, 34), "container_blue": (36, 76, 130),
+    "container_green": (48, 100, 62), "cabin": (222, 222, 214), "cast_concrete": (170, 168, 160),
+    "blocks": (176, 174, 166), "bags": (196, 184, 156), "lumber": (204, 166, 112), "stripe_red": (218, 134, 130),
+    "hoarding": (60, 90, 80), "site_sign": (210, 214, 220),
 })
 
 URBAN = register_layout(Layout(
@@ -333,7 +350,10 @@ URBAN = register_layout(Layout(
     unlit={"glow", "lamp_red", "lamp_amber", "lamp_green", "lamp_white", "neon_pink", "neon_cyan"},
     graphic={"grille", "window", "door", "hazard", "crate", "drum", "manhole", "shopfront", "billboard",
              "awning_red", "awning_green", "awning_blue", "office_glass", "shop_sign", "poster", "siding",
-             "brick"} | {s for s in URBAN_SLOTS if s.startswith("sign_")}))
+             "brick", "track", "tyre", "blocks", "bags", "lumber", "stripe_red", "hoarding", "site_sign", "cabin",
+             "container_red", "container_blue", "container_green", "cast_concrete", "chainlink", "weld_mesh"}
+    | {s for s in URBAN_SLOTS if s.startswith("sign_")},
+    cutout={"chainlink", "weld_mesh", "netting"}))
 
 
 KITBASH_SLOTS = [

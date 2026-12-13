@@ -23,9 +23,10 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, stingers, MIDI | numpy (MIDI: stdlib) |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
-| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city` | stdlib |
+| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash` | stdlib |
 | [Roads](#roads) | `kits.roads`, `signs` | modular 8 m road tiles, signs, traffic lights, street lights, barriers | stdlib |
 | [City](#city) | `kits.city` | shops, apartments, offices, towers, cars, buses, street furniture | stdlib |
+| [Construction](#construction) | `kits.construction`, `sitetex` | site machines with working arms, tower cranes, scaffolding, buildings going up, cabins, fences, stacks, piles, site ground tiles | stdlib |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
 
@@ -83,6 +84,12 @@ python -m procibattle export --target godot      # or raylib, pygame, gltf, tile
   To switch a lamp off, swap that primitive's material or scale its emissive. Models with nothing
   emissive have only the `atlas` material. In OBJ files the same triangles use an
   `atlas_emissive` MTL material with `Ke 1 1 1` and `map_Ke`.
+- **Cutout:** see-through materials (chain-link, weld mesh, debris netting) have holes in the
+  atlas's alpha channel. Layouts that have them write an RGBA atlas, and those triangles go into
+  a third primitive with the material `atlas_cutout` (`alphaMode` `MASK`, cutoff 0.5). Thin
+  panels are modelled with both faces, so they need no double-sided material. OBJ files use an
+  `atlas_cutout` MTL material with `map_d`. The renderer alpha-tests these texels, so you can
+  see through fences in sprites, and they cast no solid shadow.
 - **Maps:** grids of 4 m cells, the same size as one building tile. Cell (x, y) has x east and
   y south, from the top-left corner.
 - **Audio:** 22050 Hz, 16-bit WAV. Music is stereo and sound effects are mono.
@@ -100,6 +107,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `rts` | `rts` (8x8 tiles) | tank, plane, boat, soldier, building, prop: everything in the sections below |
 | `roads` | `urban` (8x16) | road, sign, traffic_light, street_light, guardrail, bollard, speed_bump, cone |
 | `city` | `urban` (8x16) | building, car, bench, bin, hydrant, bus_stop, kiosk, planter, billboard, street_box, rooftop, fountain |
+| `construction` | `urban` (8x16) | machine, tower_crane, scaffold, frame, cabin, fence, barrier, stack, pile, ground, site_prop |
 | `kitbash` | `kitbash` (8x16) | 29 part families, about 160 variants: see [Kitbash](#kitbash) |
 
 ```sh
@@ -119,7 +127,9 @@ when the bundle has no map (`python pygame_demo.py --gallery` shows it for any b
 `urban` layout is 8x16 (a 512 x 1024 texture at the default 64 px tile). It keeps the shared
 materials (metal, glass, concrete, brick, windows, doors, foliage…) and adds asphalt, paving,
 kerbs, road paint, sign faces, traffic-light lamps, shopfronts, awnings, billboards, neon, office
-glass, siding, shingles and seven car paints. A model names its layout in `model.meta["atlas"]`,
+glass, siding, shingles, seven car paints and the building-site materials (machine paint,
+tracks, tyres, primer, rebar, plywood, OSB, chain-link, weld mesh, netting, tarps, sand, mud,
+containers, cast concrete, blocks, bags, timber ends, hoardings and safety signs). A model names its layout in `model.meta["atlas"]`,
 and every exporter and the renderer look it up there. Lamps and neon are drawn unlit (full
 brightness) in rendered sprites, and exported as emissive (see [Conventions](#conventions)).
 
@@ -175,6 +185,59 @@ of 4 m, so everything snaps together.
   tanks, stair huts, antennas, dishes). Their `meta` has `footprint_radius` and `blocks_movement`.
 
 Shop and billboard names are made up by the generator, so the kit carries no real brands.
+
+### Construction
+
+![a building site beside a road, textured and flat](docs/construction_site.png)
+
+Everything for a building site. It uses the urban atlas, so a site sits on the same texture as
+the streets around it.
+
+- **Machines** (`machine`): excavator, mini excavator, bulldozer, wheel loader, backhoe loader,
+  dump truck, mixer truck, forklift, telehandler, roller, skid steer and mobile crane. Their
+  working parts are on joints in `meta["joints"]`: the excavator's `house` slews, and its
+  `boom`, `stick` and `bucket` dig; the dozer has a `blade` and a `ripper`; loaders have
+  `arms` and a `bucket`; the tipper has a `bed`; the mixer has a spinning `drum`; the forklift
+  has a tilting `mast` and a sliding `carriage`; the telehandler and crane have telescoping
+  booms. Wheels (and the sprockets and rollers on tracked machines) are parts listed in
+  `meta["wheels"]`. Clips: `idle`, `work` (every joint through its range) and `drive`.
+- **Tower crane** (`tower_crane`): hammerhead or luffing, with `height` and `jib` parameters.
+  The `slew` turns, the `trolley` runs along the jib, and the `hook` goes up and down.
+- **Scaffolding** (`scaffold`): tube-and-board scaffolding on the 2 m grid, in `bays` x `lifts`
+  (plain, netted, sheeted, or a stair tower), with `end_a` and `end_b` sockets.
+- **Buildings going up** (`frame`): concrete (slabs, columns, props, formwork and starter bars
+  at the top), steel (primed I beams, deck, bracing) or timber (stud walls, sheathing, joists
+  and roof trusses), on a 4 m column grid with `floors`, `width` and `depth` parameters.
+- **Cabins** (`cabin`): a site office, a stacked office with an outside stair, a portable
+  toilet, 20 ft and 40 ft shipping containers, and a container office.
+- **Fences and barriers:** chain-link, temporary mesh panels on rubber feet, painted hoardings
+  (with made-up builders' names), pedestrian barriers, and a chain-link gate whose leaves swing
+  open. Fences have `end_a` and `end_b` sockets, so runs snap together. Barriers include jersey
+  barriers, water-filled barriers, plastic fences, trench plates and sign boards.
+- **Materials** (`stack`, `pile`): pallets of bricks, blocks, bags or kerbs, lumber, plywood,
+  concrete pipes, steel beams, rebar, scaffold tubes, empty pallets and cable drums; and lumpy
+  piles of dirt, gravel, sand, rubble, topsoil or mud (`size` parameter).
+- **Ground tiles** (`ground`): 8 x 8 m tiles that line up with the road tiles: a dirt lot,
+  mud, a gravel pad, an excavation pit with mesh barriers, a foundation slab with starter bars,
+  and a shored trench with a pipe being laid.
+- **Site props** (`site_prop`): wheelbarrow, cement mixer (its drum turns), generator,
+  lighting tower, compressor, skip, sign board, ladder, gang box, IBC tank, temporary traffic
+  lights and a hard hat.
+
+![the construction kit](docs/construction.png)
+
+The scene above is a prefab, built with `asm.scene` and `asm.place` (see `site_scene` in
+`tools/make_docs.py`):
+
+```python
+from procibattle import assembly as asm, registry
+
+site = asm.scene("site", "urban")
+asm.place(site, registry.build("construction/ground", "excavation"), (0, 0, 0), name="pit")
+asm.place(site, registry.build("construction/machine", "excavator"), (0, 0, 5), turn=3.4, name="digger")
+asm.place(site, registry.build("construction/tower_crane", "hammerhead", height=22, jib=22), (5, 0, -9),
+          name="crane")
+```
 
 ### Kitbash
 

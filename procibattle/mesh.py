@@ -715,27 +715,30 @@ def extra_gltf_nodes(model, first_index):
 
 
 def split_emissive(tris, layout):
-    """(lit, emissive) triangle lists: emissive are the layout's unlit
-    materials (glow strips, lamps, neon)."""
-    lit, glow = [], []
+    """(lit, emissive, cutout) triangle lists, in the order of gltf_materials():
+    emissive are the layout's unlit materials (glow strips, lamps, neon),
+    cutout its see-through ones (chain-link, netting)."""
+    lit, glow, cut = [], [], []
     for t in tris:
-        (glow if t[6] in layout.unlit else lit).append(t)
-    return lit, glow
+        (glow if t[6] in layout.unlit else cut if t[6] in layout.cutout else lit).append(t)
+    return lit, glow, cut
 
 
 def gltf_materials():
     """Material 0 is the lit atlas; material 1 shows the same atlas at full
-    brightness through emissiveTexture, for the unlit tiles."""
+    brightness through emissiveTexture, for the unlit tiles; material 2 cuts
+    out the atlas's transparent pixels (alphaMode MASK), for the cutout tiles."""
     pbr = {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.85}
     return [{"name": "atlas", "pbrMetallicRoughness": dict(pbr)},
             {"name": "atlas_emissive", "pbrMetallicRoughness": dict(pbr),
-             "emissiveTexture": {"index": 0}, "emissiveFactor": [1.0, 1.0, 1.0]}]
+             "emissiveTexture": {"index": 0}, "emissiveFactor": [1.0, 1.0, 1.0]},
+            {"name": "atlas_cutout", "pbrMetallicRoughness": dict(pbr), "alphaMode": "MASK", "alphaCutoff": 0.5}]
 
 
 def used_materials(doc):
-    """Drop material 1 from a glTF document when no primitive uses it."""
-    if not any(pr.get("material") == 1 for m in doc["meshes"] for pr in m["primitives"]):
-        doc["materials"] = doc["materials"][:1]
+    """Drop the materials after the last one a primitive uses."""
+    used = [pr.get("material", 0) for m in doc["meshes"] for pr in m["primitives"]]
+    doc["materials"] = doc["materials"][:max(used, default=0) + 1]
     return doc
 
 
@@ -751,16 +754,15 @@ def export_obj(model, path, texture="atlas.png", scheme="woodland", team="blue")
     colours = atlas.slot_colours(scheme, team, lay)
     lines = [f"# {model.name} - procibattle", f"mtllib {mtl_name}"]
     vi = 1
-    any_glow = False
+    used = set()
     for name, part in model.parts.items():
         if not part.mesh.tris:
             continue
         lines.append(f"o {name}")
         world = Mesh().merge(part.mesh, model.world_matrix(name))
-        lit, glow = split_emissive(world.tris, lay)
-        any_glow = any_glow or bool(glow)
-        for mtl, tris in (("atlas", lit), ("atlas_emissive", glow)):
+        for mtl, tris in zip(("atlas", "atlas_emissive", "atlas_cutout"), split_emissive(world.tris, lay)):
             if tris:
+                used.add(mtl)
                 lines.append(f"usemtl {mtl}")
             for a, b, c, ua, ub, uc, mat in tris:
                 n = normalize(cross(sub(b, a), sub(c, a)))
@@ -779,9 +781,12 @@ def export_obj(model, path, texture="atlas.png", scheme="woodland", team="blue")
     with open(base + ".mtl", "w") as f:
         f.write("newmtl atlas\nKa 1 1 1\nKd 1 1 1\nKs 0 0 0\nd 1\nillum 1\n"
                 f"map_Kd {texture}\n")
-        if any_glow:  # lamps, neon and glow strips light themselves
+        if "atlas_emissive" in used:  # lamps, neon and glow strips light themselves
             f.write("\nnewmtl atlas_emissive\nKa 1 1 1\nKd 1 1 1\nKs 0 0 0\nKe 1 1 1\nd 1\nillum 1\n"
                     f"map_Kd {texture}\nmap_Ke {texture}\n")
+        if "atlas_cutout" in used:  # chain-link and netting: the atlas's alpha cuts holes
+            f.write("\nnewmtl atlas_cutout\nKa 1 1 1\nKd 1 1 1\nKs 0 0 0\nd 1\nillum 1\n"
+                    f"map_Kd {texture}\nmap_d -imfchan m {texture}\n")
 
 
 def export_meta(model, path):

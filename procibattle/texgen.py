@@ -229,11 +229,11 @@ def layout_tiles(layout="rts", scheme="woodland", team="blue", tile=128, seed=0,
     lay = atlas.layout(layout)
     if lay.name == "rts":
         return atlas_tiles(scheme, team, tile, seed, skin, camo_style)
-    from . import kittex, urbantex
+    from . import kittex, sitetex, urbantex
     shared = atlas_tiles(scheme, team, tile, seed, skin, camo_style)
     out = {}
     for name in lay.slots:
-        painter = kittex.PAINTERS.get(name) or urbantex.PAINTERS.get(name)
+        painter = kittex.PAINTERS.get(name) or urbantex.PAINTERS.get(name) or sitetex.PAINTERS.get(name)
         if painter is not None:
             out[name] = painter(tile, _rng("atlas", lay.name, seed, name))
         elif name in shared:
@@ -295,20 +295,31 @@ def atlas_image(scheme="woodland", team="blue", tile=128, seed=0, skin=None, cam
     "urban" (8x16). style: "textured" (the default), "flat", which fills each
     material with one colour and keeps designs (signs, windows) as crisp
     shapes, or "clay", one light grey with a faint relief of the detail (for
-    kitbashing and blockouts). Reserved (unused) slots are left mid-grey."""
+    kitbashing and blockouts). Reserved (unused) slots are left mid-grey.
+
+    Layouts with cutout materials (chain-link, netting) give an RGBA image:
+    those tiles' painters return an alpha channel, and every other pixel is
+    opaque. The colour under transparent pixels is the tile's own colour, so
+    filtering and mipmaps do not bleed dark fringes."""
     if style not in ("textured", "flat", "clay"):
         raise ValueError("style must be 'textured', 'flat' or 'clay'")
     lay = atlas.layout(layout)
     tiles = layout_tiles(lay, scheme, team, tile, seed, skin, camo_style)
     w, h = lay.image_size(tile)
-    out = np.full((h, w, 3), 128.0)
+    out = np.full((h, w, 4 if lay.cutout else 3), 128.0)
+    if lay.cutout:
+        out[..., 3] = 255.0
     for name, img in tiles.items():
+        alpha = img[..., 3] if img.shape[-1] == 4 else None
+        img = img[..., :3]
         if style == "flat":
             img = flatten_tile(img, name in lay.graphic)
         elif style == "clay":
             img = clay_tile(img)
         c, r = lay.cell(name)
-        out[r * tile:(r + 1) * tile, c * tile:(c + 1) * tile] = img
+        out[r * tile:(r + 1) * tile, c * tile:(c + 1) * tile, :3] = img
+        if alpha is not None and lay.cutout:
+            out[r * tile:(r + 1) * tile, c * tile:(c + 1) * tile, 3] = alpha
     return finish(out)
 
 
