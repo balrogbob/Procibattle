@@ -48,6 +48,26 @@ SHOP_SIGN_BANDS = [(0.0, i / 4, 1.0, (i + 1) / 4) for i in range(4)]
 BILLBOARD_HALVES = [(0.0, 0.0, 1.0, 0.5), (0.0, 0.5, 1.0, 1.0)]
 POSTER_HALVES = [(0.0, 0.0, 0.5, 1.0), (0.5, 0.0, 1.0, 1.0)]
 
+# Name boards with fixed words, one per eighth of the tile (row i is v from i/8 to (i+1)/8),
+# so a building can show its own trade: urban "town_sign" and rustic "sign_western".
+SIGN_ROWS = [(0.0, i / 8, 1.0, (i + 1) / 8) for i in range(8)]
+TOWN_SIGNS = ["DINER", "MOTEL", "GROCERY", "HARDWARE", "FEED+SEED", "TOWN HALL", "FIRE DEPT", "POST OFFICE"]
+WESTERN_SIGNS = ["SALOON", "HOTEL", "BANK", "SHERIFF", "GEN STORE", "LIVERY", "BARBER", "ASSAYER"]
+# Hanging trade signs of the rustic "sign_medieval" tile: a 4 x 2 grid of pictures.
+MEDIEVAL_SIGNS = ["tankard", "anvil", "loaf", "key", "boot", "fish", "horseshoe", "sword"]
+
+
+def sign_row(word, words):
+    """The (u0, v0, u1, v1) row of `word` in a SIGN_ROWS tile."""
+    return SIGN_ROWS[words.index(word)]
+
+
+def medieval_cell(name):
+    """The (u0, v0, u1, v1) picture of a trade in the sign_medieval tile."""
+    i = MEDIEVAL_SIGNS.index(name)
+    c, r = i % 4, i // 4
+    return c / 4, r / 2, (c + 1) / 4, (r + 1) / 2
+
 
 def material(kind):
     return f"sign_{kind}"

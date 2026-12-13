@@ -316,6 +316,10 @@ URBAN_SLOTS = [
     "chainlink", "weld_mesh", "netting", "tarp_blue", "sand", "mud", "container_red", "container_blue",
     "container_green", "cabin", "cast_concrete", "blocks", "bags", "lumber", "stripe_red", "hoarding",
     "site_sign",
+    # suburbs and small towns (towntex.py)
+    "siding_blue", "siding_cream", "siding_sage", "barn_red", "shingle_dark", "brick_buff", "garage_door",
+    "house_window", "shutter", "front_door", "lawn", "mulch", "flowers", "hedge", "pool_tile", "hay",
+    "town_sign", "clock", "church_window", "fuel_pump",
 ]
 
 URBAN_COLOURS = {k: FIXED_COLOURS[k] for k in URBAN_SLOTS if k in FIXED_COLOURS}
@@ -343,6 +347,12 @@ URBAN_COLOURS.update({
     "container_green": (48, 100, 62), "cabin": (222, 222, 214), "cast_concrete": (170, 168, 160),
     "blocks": (176, 174, 166), "bags": (196, 184, 156), "lumber": (204, 166, 112), "stripe_red": (218, 134, 130),
     "hoarding": (60, 90, 80), "site_sign": (210, 214, 220),
+    "siding_blue": (132, 158, 182), "siding_cream": (224, 212, 180), "siding_sage": (150, 168, 140),
+    "barn_red": (138, 40, 32), "shingle_dark": (60, 60, 64), "brick_buff": (196, 164, 120),
+    "garage_door": (226, 224, 218), "house_window": (120, 150, 170), "shutter": (44, 70, 60),
+    "front_door": (120, 34, 36), "lawn": (88, 140, 60), "mulch": (96, 62, 40), "flowers": (120, 110, 70),
+    "hedge": (52, 96, 46), "pool_tile": (90, 170, 200), "hay": (206, 176, 96), "town_sign": (200, 190, 160),
+    "clock": (220, 216, 204), "church_window": (120, 90, 120), "fuel_pump": (200, 70, 60),
 })
 
 URBAN = register_layout(Layout(
@@ -351,7 +361,10 @@ URBAN = register_layout(Layout(
     graphic={"grille", "window", "door", "hazard", "crate", "drum", "manhole", "shopfront", "billboard",
              "awning_red", "awning_green", "awning_blue", "office_glass", "shop_sign", "poster", "siding",
              "brick", "track", "tyre", "blocks", "bags", "lumber", "stripe_red", "hoarding", "site_sign", "cabin",
-             "container_red", "container_blue", "container_green", "cast_concrete", "chainlink", "weld_mesh"}
+             "container_red", "container_blue", "container_green", "cast_concrete", "chainlink", "weld_mesh",
+             "siding_blue", "siding_cream", "siding_sage", "barn_red", "shingle_dark", "brick_buff", "garage_door",
+             "house_window", "shutter", "front_door", "lawn", "flowers", "pool_tile", "town_sign", "clock",
+             "church_window", "fuel_pump"}
     | {s for s in URBAN_SLOTS if s.startswith("sign_")},
     cutout={"chainlink", "weld_mesh", "netting"}))
 
@@ -407,3 +420,49 @@ KITBASH = register_layout(Layout(
     graphic={"grille", "window", "door", "hazard", "crate", "drum", "brick", "panel_light", "panel_dark",
              "panel_lines", "plate_bolted", "tread_plate", "vent", "louvre", "hex_mesh", "carbon", "decal_marks",
              "screen", "light_strip", "ashlar", "carved", "slate", "rune_glow", "stained_glass", "moss_stone"}))
+
+
+# --------------------------------------------------------------------------- rustic layout
+
+RUSTIC_SLOTS = [
+    # shared with the other atlases (painted the same way)
+    "metal", "gunmetal", "glass", "glow", "brick", "plaster", "stone", "planks",
+    "canvas", "bark", "leaves", "pine", "grass", "dirt", "rust", "crate",
+    "rock", "cobble", "gravel", "water", "white_paint", "lamp_amber", "roof_metal", "roof_tile",
+    "fire", "iron", "brass", "gold", "slate", "ashlar", "moss_stone", "terracotta",
+    "dark_wood", "oak", "leather", "cloth_red", "cloth_blue", "stained_glass", "sand", "mud",
+    "hay", "flowers", "hedge",
+    # timber, earth and stone (towntex.py)
+    "weathered", "boards_red", "boards_white", "boards_blue", "boards_green", "adobe", "daub", "thatch",
+    "wood_shingle", "fieldstone", "logs", "log_end",
+    # fittings
+    "window_old", "window_leaded", "door_plank", "barrel", "sacks", "rope",
+    # signs and cloth
+    "sign_western", "sign_medieval", "wanted", "stripes_red", "stripes_blue", "cloth_green",
+]
+
+RUSTIC_COLOURS = {
+    "weathered": (140, 128, 112), "boards_red": (150, 60, 46), "boards_white": (214, 208, 192),
+    "boards_blue": (90, 112, 136), "boards_green": (96, 120, 90), "adobe": (196, 152, 110), "daub": (222, 208, 176),
+    "thatch": (172, 140, 84), "wood_shingle": (120, 92, 64), "fieldstone": (140, 134, 122), "logs": (128, 92, 60),
+    "log_end": (178, 140, 96), "window_old": (90, 110, 120), "window_leaded": (100, 110, 110),
+    "door_plank": (110, 76, 48), "barrel": (120, 82, 50), "sacks": (180, 156, 112), "rope": (176, 150, 104),
+    "sign_western": (90, 70, 50), "sign_medieval": (110, 80, 50), "wanted": (214, 196, 150),
+    "stripes_red": (200, 120, 110), "stripes_blue": (120, 140, 190), "cloth_green": (50, 100, 56),
+}
+
+
+def _rustic_colours():
+    out = {}
+    for src in (FIXED_COLOURS, URBAN_COLOURS, KITBASH_COLOURS, RUSTIC_COLOURS):
+        out.update({k: v for k, v in src.items() if k in RUSTIC_SLOTS})
+    return out
+
+
+RUSTIC = register_layout(Layout(
+    "rustic", RUSTIC_SLOTS, 8, 16, _rustic_colours(),
+    unlit={"glow", "lamp_amber", "fire"},
+    graphic={"brick", "crate", "ashlar", "slate", "moss_stone", "stained_glass", "flowers", "weathered",
+             "boards_red", "boards_white", "boards_blue", "boards_green", "thatch", "wood_shingle", "fieldstone",
+             "logs", "log_end", "window_old", "window_leaded", "door_plank", "barrel", "rope", "sign_western",
+             "sign_medieval", "wanted", "stripes_red", "stripes_blue", "roof_tile", "roof_metal"}))
