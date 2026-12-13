@@ -37,8 +37,8 @@ def _sign(m, word, x, y, z, w, h=0.8, board="gunmetal", n=FRONT):
     """A sign board on a wall facing n, showing `word` from TOWN_SIGNS."""
     ang = math.atan2(n[0], n[1])
     m.merge(box(w, h, 0.16, board), matmul(translate(x + n[0] * 0.08, y, z + n[1] * 0.08), rot_y(ang)))
-    H.decal(m, (x + n[0] * 0.16, y, z + n[1] * 0.16), n, w - 0.15, h - 0.15, "town_sign",
-            signs.sign_row(word, signs.TOWN_SIGNS))
+    mat, uv = signs.sign_slot(word, signs.TOWN_SIGNS, "town_sign")
+    H.decal(m, (x + n[0] * 0.16, y, z + n[1] * 0.16), n, w - 0.15, h - 0.15, mat, uv)
 
 
 def _pole_sign(m, word, x, z, height, w=3.0, h=1.2):
@@ -46,9 +46,9 @@ def _pole_sign(m, word, x, z, height, w=3.0, h=1.2):
     for sx in (-w / 2 + 0.2, w / 2 - 0.2):
         m.merge(box(0.16, height, 0.16, "gunmetal", center=(x + sx, height / 2, z)))
     m.merge(box(w, h, 0.25, "gunmetal", center=(x, height + h / 2 - 0.2, z)))
+    mat, uv = signs.sign_slot(word, signs.TOWN_SIGNS, "town_sign")
     for nz in (1.0, -1.0):
-        H.decal(m, (x, height + h / 2 - 0.2, z + nz * 0.125), (0.0, nz), w - 0.2, h - 0.2, "town_sign",
-                signs.sign_row(word, signs.TOWN_SIGNS))
+        H.decal(m, (x, height + h / 2 - 0.2, z + nz * 0.125), (0.0, nz), w - 0.2, h - 0.2, mat, uv)
 
 
 def _storefront(m, rng, x0, x1, z0, z1, floors, wall_mat, word, floor_h=3.6, upper_h=3.0):

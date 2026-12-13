@@ -319,7 +319,7 @@ URBAN_SLOTS = [
     # suburbs and small towns (towntex.py)
     "siding_blue", "siding_cream", "siding_sage", "barn_red", "shingle_dark", "brick_buff", "garage_door",
     "house_window", "shutter", "front_door", "lawn", "mulch", "flowers", "hedge", "pool_tile", "hay",
-    "town_sign", "clock", "church_window", "fuel_pump",
+    "town_sign", "clock", "church_window", "fuel_pump", "town_sign_2",
 ]
 
 URBAN_COLOURS = {k: FIXED_COLOURS[k] for k in URBAN_SLOTS if k in FIXED_COLOURS}
@@ -351,7 +351,7 @@ URBAN_COLOURS.update({
     "barn_red": (138, 40, 32), "shingle_dark": (60, 60, 64), "brick_buff": (196, 164, 120),
     "garage_door": (226, 224, 218), "house_window": (120, 150, 170), "shutter": (44, 70, 60),
     "front_door": (120, 34, 36), "lawn": (88, 140, 60), "mulch": (96, 62, 40), "flowers": (120, 110, 70),
-    "hedge": (52, 96, 46), "pool_tile": (90, 170, 200), "hay": (206, 176, 96), "town_sign": (200, 190, 160),
+    "hedge": (52, 96, 46), "pool_tile": (90, 170, 200), "hay": (206, 176, 96), "town_sign": (200, 190, 160), "town_sign_2": (200, 190, 160),
     "clock": (220, 216, 204), "church_window": (120, 90, 120), "fuel_pump": (200, 70, 60),
 })
 
@@ -364,7 +364,7 @@ URBAN = register_layout(Layout(
              "container_red", "container_blue", "container_green", "cast_concrete", "chainlink", "weld_mesh",
              "siding_blue", "siding_cream", "siding_sage", "barn_red", "shingle_dark", "brick_buff", "garage_door",
              "house_window", "shutter", "front_door", "lawn", "flowers", "pool_tile", "town_sign", "clock",
-             "church_window", "fuel_pump"}
+             "church_window", "fuel_pump", "town_sign_2"}
     | {s for s in URBAN_SLOTS if s.startswith("sign_")},
     cutout={"chainlink", "weld_mesh", "netting"}))
 
@@ -438,7 +438,7 @@ RUSTIC_SLOTS = [
     # fittings
     "window_old", "window_leaded", "door_plank", "barrel", "sacks", "rope",
     # signs and cloth
-    "sign_western", "sign_medieval", "wanted", "stripes_red", "stripes_blue", "cloth_green",
+    "sign_western", "sign_medieval", "wanted", "stripes_red", "stripes_blue", "cloth_green", "sign_western_2",
 ]
 
 RUSTIC_COLOURS = {
@@ -447,7 +447,7 @@ RUSTIC_COLOURS = {
     "thatch": (172, 140, 84), "wood_shingle": (120, 92, 64), "fieldstone": (140, 134, 122), "logs": (128, 92, 60),
     "log_end": (178, 140, 96), "window_old": (90, 110, 120), "window_leaded": (100, 110, 110),
     "door_plank": (110, 76, 48), "barrel": (120, 82, 50), "sacks": (180, 156, 112), "rope": (176, 150, 104),
-    "sign_western": (90, 70, 50), "sign_medieval": (110, 80, 50), "wanted": (214, 196, 150),
+    "sign_western": (90, 70, 50), "sign_western_2": (90, 70, 50), "sign_medieval": (110, 80, 50), "wanted": (214, 196, 150),
     "stripes_red": (200, 120, 110), "stripes_blue": (120, 140, 190), "cloth_green": (50, 100, 56),
 }
 
@@ -465,4 +465,4 @@ RUSTIC = register_layout(Layout(
     graphic={"brick", "crate", "ashlar", "slate", "moss_stone", "stained_glass", "flowers", "weathered",
              "boards_red", "boards_white", "boards_blue", "boards_green", "thatch", "wood_shingle", "fieldstone",
              "logs", "log_end", "window_old", "window_leaded", "door_plank", "barrel", "rope", "sign_western",
-             "sign_medieval", "wanted", "stripes_red", "stripes_blue", "roof_tile", "roof_metal"}))
+             "sign_western_2", "sign_medieval", "wanted", "stripes_red", "stripes_blue", "roof_tile", "roof_metal"}))

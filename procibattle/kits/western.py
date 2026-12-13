@@ -35,7 +35,8 @@ def _rng(*key):
 def _sign(m, word, x, y, z, w, h=0.9):
     """A board on a wall facing +z showing `word` from WESTERN_SIGNS."""
     m.merge(box(w, h, 0.1, "dark_wood", center=(x, y, z + 0.05)))
-    H.decal(m, (x, y, z + 0.1), FRONT, w - 0.15, h - 0.15, "sign_western", signs.sign_row(word, signs.WESTERN_SIGNS))
+    mat, uv = signs.sign_slot(word, signs.WESTERN_SIGNS, "sign_western")
+    H.decal(m, (x, y, z + 0.1), FRONT, w - 0.15, h - 0.15, mat, uv)
 
 
 def _window(m, x, y, z, w=1.1, h=1.5, n=FRONT, shutters=None):
@@ -160,12 +161,12 @@ def building(variant="saloon", seed=0):
             wall_mat = rng.pick(["weathered", "boards_red"])
             H.floor_slab(m, x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1, 0.0, 0.2, "dirt")
             H.walls(m, x0, z0, x1, z1, 0.2, 4.6, wall_mat, 2.0)
-            H.gable_roof(m, x0, z0, x1, z1, 4.6, 3.4, rng.pick(ROOFS), wall_mat, ridge="z", overhang=0.4, rake=0.3,
+            H.gable_roof(m, x0, z0, x1, z1, 4.6, 3.4, rng.pick(ROOFS), wall_mat, ridge="z", overhang=0.4, rake=0.0,
                          trim="dark_wood")
             H.door(m, (0.0, 0.2, z1), FRONT, 3.6, 3.6, "door_plank", "dark_wood", frame=0.16)
             H.door(m, (0.0, 5.0, z1), FRONT, 1.6, 1.6, "hay", "dark_wood", frame=0.12)
             m.merge(box(0.2, 0.2, 1.6, "dark_wood", center=(0.0, 7.2, z1 + 0.7)))              # hay hoist beam
-            _sign(m, "LIVERY", 0.0, 4.2, z1 + 0.05, 4.0, 0.7)
+            _sign(m, "LIVERY", 0.0, 4.4, z1, 3.2, 0.7)
             for zz in (-5.0, -1.5, 2.0, 5.5):
                 for xs, nx in ((x0, -1.0), (x1, 1.0)):
                     H.door(m, (xs, 1.4, zz), (nx, 0.0), 1.0, 0.8, "door_plank", "dark_wood", frame=0.08)
@@ -184,7 +185,7 @@ def building(variant="saloon", seed=0):
             H.floor_slab(m, x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1, 0.0, FLOOR, "fieldstone", cell=1.0)
             top = FLOOR + 4.4
             H.walls(m, x0, z0, x1, z1, FLOOR, top, wall_mat, 2.0)
-            H.gable_roof(m, x0, z0, x1, z1, top, 3.0, rng.pick(ROOFS), wall_mat, ridge="z", overhang=0.3, rake=0.2,
+            H.gable_roof(m, x0, z0, x1, z1, top, 3.0, rng.pick(ROOFS), wall_mat, ridge="z", overhang=0.3, rake=0.0,
                          trim="white_paint")
             for zz in (-3.5, 0.0, 3.5):
                 for xs, nx in ((x0, -1.0), (x1, 1.0)):

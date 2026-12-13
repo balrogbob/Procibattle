@@ -48,18 +48,21 @@ SHOP_SIGN_BANDS = [(0.0, i / 4, 1.0, (i + 1) / 4) for i in range(4)]
 BILLBOARD_HALVES = [(0.0, 0.0, 1.0, 0.5), (0.0, 0.5, 1.0, 1.0)]
 POSTER_HALVES = [(0.0, 0.0, 0.5, 1.0), (0.5, 0.0, 1.0, 1.0)]
 
-# Name boards with fixed words, one per eighth of the tile (row i is v from i/8 to (i+1)/8),
-# so a building can show its own trade: urban "town_sign" and rustic "sign_western".
-SIGN_ROWS = [(0.0, i / 8, 1.0, (i + 1) / 8) for i in range(8)]
+# Name boards with fixed words, four to a tile (row i is v from i/4 to (i+1)/4), so a
+# building can show its own trade: urban "town_sign" / "town_sign_2" and rustic
+# "sign_western" / "sign_western_2" hold the first and last four words of each list.
+SIGN_ROWS = [(0.0, i / 4, 1.0, (i + 1) / 4) for i in range(4)]
 TOWN_SIGNS = ["DINER", "MOTEL", "GROCERY", "HARDWARE", "FEED+SEED", "TOWN HALL", "FIRE DEPT", "POST OFFICE"]
 WESTERN_SIGNS = ["SALOON", "HOTEL", "BANK", "SHERIFF", "GEN STORE", "LIVERY", "BARBER", "ASSAYER"]
 # Hanging trade signs of the rustic "sign_medieval" tile: a 4 x 2 grid of pictures.
 MEDIEVAL_SIGNS = ["tankard", "anvil", "loaf", "key", "boot", "fish", "horseshoe", "sword"]
 
 
-def sign_row(word, words):
-    """The (u0, v0, u1, v1) row of `word` in a SIGN_ROWS tile."""
-    return SIGN_ROWS[words.index(word)]
+def sign_slot(word, words, material):
+    """(material, (u0, v0, u1, v1)) of `word`: its tile (`material` for the first
+    four words, `material`_2 for the rest) and its row in that tile."""
+    i = words.index(word)
+    return (material if i < 4 else f"{material}_2"), SIGN_ROWS[i % 4]
 
 
 def medieval_cell(name):

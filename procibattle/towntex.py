@@ -16,7 +16,7 @@ import numpy as np
 from . import atlas, signs
 from .noise import fbm, mix, palette, rgb, shade, speckle, worley
 from .structtex import _courses, _grime
-from .urbantex import _cov, _fill, _sd_poly, _text, _xy
+from .urbantex import _cov, _fill, _sd_poly, _text_mask, _xy
 from .sitetex import _rand, _wear
 
 U = atlas.URBAN_COLOURS
@@ -210,29 +210,51 @@ def hay(n, rng):
 
 # --------------------------------------------------------------------------- signs and fittings (urban)
 
+def _text(img, s, colour, cx, cy, max_w, max_h, ss=4):
+    """Draw text centred at (cx, cy) (tile units), as large as fits max_w x max_h,
+    anti-aliased: the 5 x 7 font is drawn ss times over size and averaged down,
+    so it scales to any height without dropping rows of the glyphs."""
+    n = img.shape[0]
+    big = _text_mask(s, max(1, int(max_w * n * ss)), max(1, int(max_h * n * ss))).astype(float)
+    h, w = big.shape[0] // ss, big.shape[1] // ss
+    cov = big[:h * ss, :w * ss].reshape(h, ss, w, ss).mean(axis=(1, 3))
+    y0, x0 = int(round(cy * n - h / 2)), int(round(cx * n - w / 2))
+    ys, xs = slice(max(y0, 0), min(y0 + h, n)), slice(max(x0, 0), min(x0 + w, n))
+    c = cov[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0, None]
+    img[ys, xs] = img[ys, xs] * (1 - c) + rgb(colour)[0, 0] * c
+    return img
+
+
 def _rows_of_words(n, rng, words, schemes, wood=False):
+    """Four name boards stacked down the tile (signs.SIGN_ROWS), one word each."""
     x, y = _xy(n)
     out = _fill(n, (30, 30, 30))
+    grain = 0.9 + 0.14 * fbm(n, rng, 3, 4, stretch=(1, 8)) if wood else None
     for i, (u0, v0, u1, v1) in enumerate(signs.SIGN_ROWS):
         bg, fg = schemes[i % len(schemes)]
         region = (y >= v0) & (y < v1)
         base = rgb(bg)[0, 0]
-        if wood:
-            grain = 0.85 + 0.25 * fbm(n, rng, 3, 4, stretch=(1, 8))
-            out[region] = base * grain[region][:, None]
-        else:
-            out[region] = base
-        edge = region & ((y - v0 < 0.008) | (v1 - y < 0.008) | (x < 0.01) | (x > 0.99))
+        out[region] = base * grain[region][:, None] if wood else base
+        edge = region & ((y - v0 < 0.012) | (v1 - y < 0.012) | (x < 0.012) | (x > 0.988))
         out[edge] = rgb(fg)[0, 0] * 0.9
-        _text(out, words[i], fg, 0.5, (v0 + v1) / 2, 0.92, (v1 - v0) * 0.62)
-    return out + speckle(n, rng, 4)[:, :, None]
+        _text(out, words[i], fg, 0.5, (v0 + v1) / 2, 0.9, (v1 - v0) * 0.66)
+    return out + speckle(n, rng, 3)[:, :, None]
+
+
+_TOWN_SCHEMES = [((236, 230, 214), (150, 30, 34)), ((30, 60, 110), (240, 230, 200)), ((40, 80, 50), (244, 236, 210)),
+                 ((150, 30, 34), (250, 240, 220))]
+_WESTERN_SCHEMES = [((60, 44, 32), (236, 220, 170)), ((226, 214, 186), (40, 30, 26)),
+                    ((120, 34, 30), (240, 226, 190)), ((40, 50, 40), (230, 200, 110))]
 
 
 def town_sign(n, rng):
-    """Main-street name boards, one per eighth (signs.TOWN_SIGNS in order)."""
-    schemes = [((236, 230, 214), (150, 30, 34)), ((30, 60, 110), (240, 230, 200)), ((40, 80, 50), (244, 236, 210)),
-               ((150, 30, 34), (250, 240, 220))]
-    return _rows_of_words(n, rng, signs.TOWN_SIGNS, schemes)
+    """Main-street name boards: the first four of signs.TOWN_SIGNS, one per quarter."""
+    return _rows_of_words(n, rng, signs.TOWN_SIGNS[:4], _TOWN_SCHEMES)
+
+
+def town_sign_2(n, rng):
+    """The last four of signs.TOWN_SIGNS."""
+    return _rows_of_words(n, rng, signs.TOWN_SIGNS[4:], _TOWN_SCHEMES[2:] + _TOWN_SCHEMES[:2])
 
 
 def clock(n, rng):
@@ -277,11 +299,10 @@ def fuel_pump(n, rng):
     """A pump's face: red body, a lit price window, a white band and the hose holster."""
     x, y = _xy(n)
     out = shade(_fill(n, U["fuel_pump"]), 0.92 + 0.1 * fbm(n, rng, 3, 4))
-    out[(y > 0.08) & (y < 0.3) & (np.abs(x - 0.5) < 0.36)] = rgb((30, 34, 36))[0, 0]
-    for k, cy in enumerate((0.15, 0.23)):
-        _text(out, "1.99" if k == 0 else "0.00", (120, 240, 140), 0.5, cy, 0.6, 0.07)
-    out[(y > 0.38) & (y < 0.48)] = rgb((240, 240, 236))[0, 0]
-    _text(out, "FUEL", (180, 30, 30), 0.5, 0.43, 0.5, 0.08)
+    out[(y > 0.07) & (y < 0.31) & (np.abs(x - 0.5) < 0.4)] = rgb((30, 34, 36))[0, 0]
+    _text(out, "1.99", (120, 240, 140), 0.5, 0.19, 0.7, 0.16)
+    out[(y > 0.37) & (y < 0.53)] = rgb((240, 240, 236))[0, 0]
+    _text(out, "FUEL", (180, 30, 30), 0.5, 0.45, 0.8, 0.13)
     holster = (np.abs(x - 0.5) < 0.12) & (y > 0.58) & (y < 0.78)
     out[holster] = rgb((40, 40, 44))[0, 0]
     out[(x < 0.04) | (x > 0.96)] *= 0.7
@@ -491,10 +512,13 @@ def rope(n, rng):
 
 
 def sign_western(n, rng):
-    """Painted name boards, one per eighth (signs.WESTERN_SIGNS in order)."""
-    schemes = [((60, 44, 32), (236, 220, 170)), ((226, 214, 186), (40, 30, 26)), ((120, 34, 30), (240, 226, 190)),
-               ((40, 50, 40), (230, 200, 110))]
-    return _rows_of_words(n, rng, signs.WESTERN_SIGNS, schemes, wood=True)
+    """Painted name boards: the first four of signs.WESTERN_SIGNS, one per quarter."""
+    return _rows_of_words(n, rng, signs.WESTERN_SIGNS[:4], _WESTERN_SCHEMES, wood=True)
+
+
+def sign_western_2(n, rng):
+    """The last four of signs.WESTERN_SIGNS."""
+    return _rows_of_words(n, rng, signs.WESTERN_SIGNS[4:], _WESTERN_SCHEMES[2:] + _WESTERN_SCHEMES[:2], wood=True)
 
 
 def _icon(name, x, y):
@@ -554,15 +578,15 @@ def wanted(n, rng):
     x, y = _xy(n)
     out = shade(_fill(n, R["wanted"]), 0.88 + 0.16 * fbm(n, rng, 4, 4))
     out = mix(out, rgb((170, 140, 90)), np.clip(np.hypot(x - 0.5, y - 0.5) - 0.4, 0, 1) * 2)
-    _text(out, "WANTED", (40, 30, 26), 0.5, 0.13, 0.84, 0.14)
-    frame = (np.abs(x - 0.5) < 0.25) & (y > 0.26) & (y < 0.64)
+    _text(out, "WANTED", (40, 30, 26), 0.5, 0.12, 0.9, 0.17)
+    frame = (np.abs(x - 0.5) < 0.22) & (y > 0.25) & (y < 0.6)
     out[frame] = rgb((120, 100, 76))[0, 0]
     from .ui import sd_circle
-    head = _cov(np.minimum(sd_circle(x, y, 0.5, 0.4, 0.08), np.maximum(sd_circle(x, y, 0.5, 0.66, 0.17), 0.64 - y)),
+    head = _cov(np.minimum(sd_circle(x, y, 0.5, 0.38, 0.07), np.maximum(sd_circle(x, y, 0.5, 0.62, 0.15), y - 0.6)),
                 n) * frame
     out[:] = out * (1 - head[..., None]) + rgb((60, 48, 38))[0, 0] * head[..., None]
-    _text(out, "REWARD", (120, 30, 26), 0.5, 0.74, 0.7, 0.1)
-    _text(out, "500", (40, 30, 26), 0.5, 0.87, 0.5, 0.11)
+    _text(out, "REWARD", (120, 30, 26), 0.5, 0.71, 0.9, 0.15)
+    _text(out, "$500", (40, 30, 26), 0.5, 0.88, 0.8, 0.15)
     return out + speckle(n, rng, 6)[:, :, None]
 
 
@@ -593,12 +617,12 @@ PAINTERS = {
     "siding_blue": siding_blue, "siding_cream": siding_cream, "siding_sage": siding_sage, "barn_red": barn_red,
     "shingle_dark": shingle_dark, "brick_buff": brick_buff, "garage_door": garage_door,
     "house_window": house_window, "shutter": shutter, "front_door": front_door, "lawn": lawn, "mulch": mulch,
-    "flowers": flowers, "hedge": hedge, "pool_tile": pool_tile, "hay": hay, "town_sign": town_sign, "clock": clock,
+    "flowers": flowers, "hedge": hedge, "pool_tile": pool_tile, "hay": hay, "town_sign": town_sign, "town_sign_2": town_sign_2, "clock": clock,
     "church_window": church_window, "fuel_pump": fuel_pump,
     "weathered": weathered, "boards_red": boards_red, "boards_white": boards_white, "boards_blue": boards_blue,
     "boards_green": boards_green, "adobe": adobe, "daub": daub, "thatch": thatch, "wood_shingle": wood_shingle,
     "fieldstone": fieldstone, "logs": logs, "log_end": log_end, "window_old": window_old,
     "window_leaded": window_leaded, "door_plank": door_plank, "barrel": barrel, "sacks": sacks, "rope": rope,
-    "sign_western": sign_western, "sign_medieval": sign_medieval, "wanted": wanted, "stripes_red": stripes_red,
+    "sign_western": sign_western, "sign_western_2": sign_western_2, "sign_medieval": sign_medieval, "wanted": wanted, "stripes_red": stripes_red,
     "stripes_blue": stripes_blue, "cloth_green": cloth_green,
 }
