@@ -26,7 +26,7 @@ import copy
 import math
 
 from . import atlas
-from .mesh import IDENTITY, Mesh, Model, compose, cross, dot, matmul, mul, normalize, sub
+from .mesh import IDENTITY, Mesh, Model, apply, compose, cross, dot, matmul, mul, normalize, scale, sub
 
 
 # --------------------------------------------------------------------------- matrices
@@ -147,6 +147,55 @@ def _graft(base, other, prefix, parent, t):
             base.add(prefix + name, part.mesh, offset, rot, parent)
         else:
             base.add(prefix + name, part.mesh, part.offset, part.rot, prefix + part.parent)
+
+
+# --------------------------------------------------------------------------- scaling
+
+def _rotation(m):
+    return [m[0][:3] + [0.0], m[1][:3] + [0.0], m[2][:3] + [0.0], [0.0, 0.0, 0.0, 1.0]]
+
+
+def _box_through(m, center, size):
+    """The bounds (center, size) of a box after the linear map m."""
+    pts = [apply(m, tuple(center[i] + size[i] / 2 * s[i] for i in range(3)))
+           for s in [(a, b, c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]]
+    lo = [min(p[i] for p in pts) for i in range(3)]
+    hi = [max(p[i] for p in pts) for i in range(3)]
+    return [round((lo[i] + hi[i]) / 2, 4) for i in range(3)], [round(hi[i] - lo[i], 4) for i in range(3)]
+
+
+def scaled(model, s):
+    """A copy of model scaled by s (a number or (x, y, z)) about its origin.
+    Parts keep their rotations and their pivots move with the scale, so
+    joints still turn about the right points; the scale is baked into each
+    part's mesh. Sockets and colliders are scaled too."""
+    sx, sy, sz = (s, s, s) if isinstance(s, (int, float)) else s
+    big = scale(sx, sy, sz)
+    inv = scale(1.0 / sx, 1.0 / sy, 1.0 / sz)
+    out = Model(model.name, copy.deepcopy(model.meta))
+    worlds = {n: model.world_matrix(n) for n in model.parts}
+    local = {}  # part -> (linear map of its space, inverse transpose)
+    for name, part in model.parts.items():
+        w = worlds[name]
+        r = _rotation(w)
+        local[name] = (compose(invert_rigid(r), big, r), compose(invert_rigid(r), inv, r))
+        p = apply(big, (w[0][3], w[1][3], w[2][3]))
+        if part.parent is None:
+            offset = p
+        else:
+            pw = worlds[part.parent]
+            offset = apply(invert_rigid(_rotation(pw)), sub(p, apply(big, (pw[0][3], pw[1][3], pw[2][3]))))
+        out.add(name, part.mesh.transformed(local[name][0]), offset, part.rot, part.parent)
+    mean = abs(sx * sy * sz) ** (1.0 / 3.0)
+    for sock in out.meta.get("sockets", {}).values():
+        x, xt = local[sock["part"]]
+        sock["pos"] = [round(c, 5) for c in apply(x, sock["pos"])]
+        sock["normal"] = [round(c, 5) for c in normalize(apply(xt, sock["normal"]))]
+        sock["up"] = [round(c, 5) for c in normalize(apply(x, sock["up"]))]
+        sock["size"] = round(sock["size"] * mean, 4)
+    for c in out.meta.get("colliders", []):
+        c["center"], c["size"] = _box_through(local[c["part"]][0], c["center"], c["size"])
+    return out
 
 
 # --------------------------------------------------------------------------- prefabs
@@ -335,5 +384,5 @@ def socket_nodes(model):
 
 
 __all__ = ["add_socket", "attach", "box_collider", "collider_mesh", "colliders", "frame", "invert_rigid",
-           "matrix_to_euler", "material_map", "place", "retarget", "scene", "socket_matrix", "socket_nodes",
+           "matrix_to_euler", "material_map", "place", "retarget", "scaled", "scene", "socket_matrix", "socket_nodes",
            "sockets"]

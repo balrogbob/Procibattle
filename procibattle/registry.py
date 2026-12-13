@@ -118,6 +118,8 @@ def _load():
         _LOADED = True
         for k in KIT_MODULES:
             importlib.import_module(f"procibattle.kits.{k}")
+        from . import recipe
+        recipe.load_dir()  # recipes/*.json become the "custom" kit
 
 
 def kits():

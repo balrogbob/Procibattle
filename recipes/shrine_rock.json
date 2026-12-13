@@ -1,0 +1,12 @@
+{"format": "procibattle.recipe/1", "name": "shrine_rock", "seed": 0,
+ "doc": "a weathered desert boulder with candles and a rune stone on top",
+ "params": {"candles": {"default": 3, "lo": 0, "hi": 8, "doc": "candle clusters"},
+            "spread": {"default": 0.6, "lo": 0.1, "hi": 1.5, "doc": "how far the candles spread"}},
+ "base": {"asset": "desert/rock", "variant": "red_boulder"},
+ "steps": [
+  {"id": "rune", "add": "kitbash/rune_stone", "variant": "standing", "scale": 0.45,
+   "at": {"anchor": [0.5, 1, 0.5], "drop": true}},
+  {"id": "candle", "add": "kitbash/light", "variant": "candles", "scale": 0.7,
+   "at": {"anchor": [0.5, 1, 0.5], "offset": [0, 0, 0.2], "drop": true},
+   "repeat": {"count": "$candles", "scatter": "$spread"}},
+  {"id": "age", "detail": {"wear": 0.5}}]}

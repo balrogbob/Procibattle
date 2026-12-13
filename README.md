@@ -29,6 +29,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Construction](#construction) | `kits.construction`, `sitetex` | site machines with working arms, tower cranes, scaffolding, buildings going up, cabins, fences, stacks, piles, site ground tiles | stdlib |
 | [Suburbs and small towns](#suburbs-and-small-towns) | `kits.suburbs`, `kits.town`, `kits.western`, `kits.medieval`, `kits.houses`, `towntex` | houses, yards and lots; a modern rural town with farms; an old west main street; a walled medieval village; in three eras | stdlib |
 | [Forest, desert and scatter](#forest-desert-and-scatter) | `kits.forest`, `kits.desert`, `kits.nature`, `scatter`, `naturetex` | trees in four seasons, bushes, plants, rocks, deadwood, camps, ponds and streams; cacti, palms, desert plants, red-rock formations, dunes, ruins, oases; scattered patches of either | stdlib |
+| [Recipes](#recipes) | `recipe` | your own assets: a pack asset plus added assets, primitives and edits, saved as JSON in `recipes/`; a new seed varies every part | stdlib |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
 | [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
@@ -409,6 +410,52 @@ python -m procibattle kit --kits forest --assets patch --variants clearing --par
 ```
 
 ![a swamp and a dune field in the flat style](docs/wilds_flat.png)
+
+### Recipes
+
+A recipe makes a new asset from a pack asset: it adds other assets or primitives at sockets, at
+points on the model's bounds or at fixed spots, removes parts, swaps materials, scales and
+weathers. Recipes are JSON files. Those in `recipes/` (or in the folders named by
+`PROCIBATTLE_RECIPES`) become the `custom` kit, so the `kit` command, `scatter()` and other
+recipes use them like any asset:
+
+```json
+{"format": "procibattle.recipe/1", "name": "shrine_rock", "seed": 0,
+ "doc": "a weathered desert boulder with candles and a rune stone on top",
+ "params": {"candles": {"default": 3, "lo": 0, "hi": 8, "doc": "candle clusters"}},
+ "base": {"asset": "desert/rock", "variant": "red_boulder"},
+ "steps": [
+  {"id": "rune", "add": "kitbash/rune_stone", "variant": "standing", "scale": 0.45,
+   "at": {"anchor": [0.5, 1, 0.5], "drop": true}},
+  {"id": "candle", "add": "kitbash/light", "variant": "candles", "scale": 0.7,
+   "at": {"anchor": [0.5, 1, 0.5], "drop": true}, "repeat": {"count": "$candles", "scatter": 0.6}},
+  {"id": "age", "detail": {"wear": 0.5}}]}
+```
+
+Each step gets its own seed from the recipe seed and the step's id, and each repeated copy gets
+its own as well. A new seed therefore changes the base and every added part, while the recipe
+keeps its shape; `"seed"` on a step pins it. `"$name"` uses one of the recipe's params, and
+`variants` are named sets of param values. The base's animations still play: parts hung from a
+swaying crown sway with it. Added parts that move (a fan on a motor) get a `work` clip.
+Each row of the image below is one of the example recipes at seeds 0 to 3.
+
+```sh
+python -m procibattle recipe new my_tree forest/tree --variant birch   # writes recipes/my_tree.json
+python -m procibattle recipe info custom/my_tree                       # parts, sockets, params
+python -m procibattle recipe build recipes/shrine_rock.json --seeds 0-3 --clips
+python -m procibattle kit --kits custom --param candles=6              # like any kit
+```
+
+```python
+from procibattle import recipe
+r = recipe.load("recipes/lantern_oak.json")
+model = recipe.build(r, seed=4, variant="lit")
+clips = recipe.clips(r, seed=4)                 # sway, with the lanterns on
+```
+
+The full list of step kinds and placements is in the docstring of `procibattle/recipe.py`.
+
+![the example recipes at four seeds](docs/recipes.png)
 
 ### Kitbash
 
@@ -971,6 +1018,7 @@ python tools/make_docs.py             # regenerate the images in docs/
 python tools/make_docs.py kits        # only the kit images
 python tools/make_docs.py towns       # only the suburbs, town, western and medieval images
 python tools/make_docs.py wilds       # only the forest, desert and scatter images
+python tools/make_docs.py recipes     # only the recipe image
 ```
 
 The tests check that:
@@ -992,6 +1040,10 @@ The tests check that:
 - the forest and desert kits stand on the ground in every season, trees drop their leaves and
   carry snow in winter, crowns sway gently about their pivots, and scatters keep their spacing,
   their clearances, their paths and keep-outs, and their items inside the patch
+- recipes build the same model from the same seed, and a new seed changes both the base and the
+  added parts; pieces stand on sockets and drop onto surfaces, scaling keeps joints working,
+  added parts ride the base's animations, and recipes in a folder load as the custom kit, in
+  the order they build on each other
 
 The GLB and glTF files pass the Khronos glTF validator with no errors or warnings. The bundles
 were also loaded in Godot 4.3 (sprite frames, tile sets, maps, GLB animations), in raylib 6.2

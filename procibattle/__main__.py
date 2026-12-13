@@ -22,6 +22,8 @@
   kit       models (.glb/.obj + .json), the kit's atlas and a preview for any
             kit: roads, city, rts... (--kits roads,city --style flat); also
             voxels: MagicaVoxel .vox and voxel .glb (--formats vox,voxglb)
+  recipe    custom assets from recipes (a pack asset plus added parts and
+            edits, see procibattle/recipe.py): new, info and build
   export    engine-ready bundles: --target gltf | godot | raylib | pygame |
             tiled | phaser | libgdx | sheets (comma list or all): animated
             glTF/GLB, side / iso / top-down sprite sheets in each engine's
@@ -458,7 +460,8 @@ def cmd_kits(args):
 
     for kit in registry.kits():
         assets = registry.assets(kit=kit)
-        print(f"{kit}  ({len(assets)} assets, atlas layout {assets[0].layout!r})")
+        layouts = ", ".join(sorted({a.layout for a in assets}))
+        print(f"{kit}  ({len(assets)} assets, atlas layout {layouts})")
         for a in assets:
             tags = ", ".join(sorted(a.tags))
             print(f"  {a.name:<16} {', '.join(a.variants)}" + (f"   [{tags}]" if tags else ""))
@@ -549,6 +552,55 @@ def cmd_kit(args):
         pngio.write_png(path, render.contact_sheet(previews, 8))
         print(f"  preview -> {path}")
     print(f"{count} models")
+
+
+def cmd_recipe(args):
+    try:
+        _recipe(args)
+    except ValueError as e:  # bad recipes and unknown assets
+        sys.exit(f"recipe: {e}")
+
+
+def _recipe(args):
+    from . import gltf, recipe, registry
+
+    if args.action == "new":
+        if len(args.target) != 2:
+            sys.exit("recipe new NAME KIT/ASSET")
+        name, asset_id = args.target
+        asset = registry.get(asset_id)
+        path = os.path.join(args.dir, name + ".json")
+        if os.path.exists(path):
+            sys.exit(f"{path} already exists")
+        recipe.save(recipe.new(name, asset.id, args.variant or asset.variants[0]), path)
+        print(f"wrote {path}")
+        return
+    for target in args.target:
+        r = recipe.load(target) if target.endswith(".json") else registry.get(target).recipe
+        if args.action == "info":
+            m = recipe.build(r)
+            print(f"{r['name']}: {r['base']['asset']} + {len(r.get('steps', []))} steps, "
+                  f"{m.triangle_count()} triangles, atlas {m.meta['atlas']}")
+            print("  parts:   " + ", ".join(m.parts))
+            print("  sockets: " + ", ".join(m.meta.get("sockets", {})))
+            print("  params:  " + ", ".join(f"{k}={v}" for k, v in m.meta["params"].items()))
+            continue
+        _need_numpy("recipe build")
+        from . import pngio, texgen
+        os.makedirs(os.path.join(args.out, "textures"), exist_ok=True)
+        for seed in _seeds(args.seeds) if args.seeds else [r.get("seed", 0)]:
+            for variant in args.variants.split(",") if args.variants else [None]:
+                m = recipe.build(r, seed, variant)
+                tex = f"atlas_{m.meta['atlas']}" + ("" if args.style == "textured" else f"_{args.style}") + ".png"
+                tex_path = os.path.join(args.out, "textures", tex)
+                if not os.path.exists(tex_path):
+                    pngio.write_png(tex_path, texgen.atlas_image(tile=args.tile, layout=m.meta["atlas"],
+                                                                 style=args.style))
+                base = os.path.join(args.out, f"{r['name']}_{variant or 'default'}_{seed}")
+                gltf.export(m, base + ".glb", texture_uri=f"textures/{tex}",
+                            clips=recipe.clips(r, seed, variant) if args.clips else None)
+                mesh.export_meta(m, base + ".json")
+                print(f"  {base}.glb  ({m.triangle_count()} triangles)")
 
 
 def cmd_export(args):
@@ -738,6 +790,19 @@ def main(argv=None):
     sp.add_argument("--preview", action="store_true", help="also render a contact sheet of every model")
     sp.add_argument("--preview-size", type=int, default=160)
     sp.set_defaults(func=cmd_kit)
+
+    sp = sub.add_parser("recipe", help="custom assets from recipes: new, info, build")
+    sp.add_argument("action", choices=["new", "info", "build"])
+    sp.add_argument("target", nargs="+", help="recipe files or custom/<name> assets; for new: NAME KIT/ASSET")
+    sp.add_argument("--dir", default="recipes", help="where new writes the recipe (default %(default)s)")
+    sp.add_argument("--variant", help="new: the base asset's variant")
+    sp.add_argument("--variants", help="build: comma list of the recipe's variants")
+    sp.add_argument("--seeds", help="build: seeds, e.g. 0-3 (default: the recipe's seed)")
+    sp.add_argument("--clips", action="store_true", help="build: include the animations")
+    sp.add_argument("--out", default="assets/custom")
+    sp.add_argument("--style", default="textured", choices=["textured", "flat", "clay"])
+    sp.add_argument("--tile", type=int, default=64, help="atlas tile size in pixels")
+    sp.set_defaults(func=cmd_recipe)
 
     sp = sub.add_parser("export", help="engine-ready bundles (glTF, Godot, raylib, pygame, Tiled, Phaser, libGDX)")
     sp.add_argument("--target", default="all", help="gltf, godot, raylib, pygame, tiled, phaser, libgdx, sheets "

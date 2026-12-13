@@ -1,0 +1,8 @@
+{"format": "procibattle.recipe/1", "name": "crystal_pillar", "seed": 0,
+ "doc": "a fluted column with a crystal on top, rivets and a plinth",
+ "base": {"asset": "kitbash/column", "variant": "fluted", "params": {"height": 3}},
+ "steps": [
+  {"id": "gem", "add": "kitbash/crystal", "variant": "random", "at": {"socket": "top"}, "scale": 0.7},
+  {"id": "stud", "add": "kitbash/fastener", "variant": "rivet", "at": {"anchor": [0.5, 0.0, 0.5], "offset": [0, 0.6, 0]}, "rot": [90, 0, 0], "repeat": {"count": 8, "ring": 0.3}},
+  {"id": "base_block", "primitive": "box", "size": [1.0, 0.25, 1.0], "material": "ashlar", "at": {"pos": [0, -0.25, 0]}}
+ ]}

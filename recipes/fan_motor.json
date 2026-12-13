@@ -1,0 +1,5 @@
+{"format": "procibattle.recipe/1", "name": "fan_motor", "seed": 0,
+ "doc": "a motor with a fan on its shaft and a domed cap",
+ "base": {"asset": "kitbash/housing", "variant": "motor"},
+ "steps": [{"id": "fan", "add": "kitbash/rotor", "variant": "fan", "at": {"socket": "shaft", "socket_of": "mount"}},
+           {"id": "dome", "primitive": "dome", "size": [0.3, 0.12, 0.3], "material": "chrome", "at": {"socket": "top"}}]}

@@ -1,5 +1,6 @@
 """Regenerate the images in docs/ (python tools/make_docs.py). Needs numpy."""
 
+import glob
 import math
 import os
 import sys
@@ -8,11 +9,12 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from procibattle import (buildings, damage, effects, emblems, faction, lod, pngio, props, registry,  # noqa: E402
-                         render, terrain, texgen, ui, units)
+from procibattle import (buildings, damage, effects, emblems, faction, lod, pngio, props, recipe,  # noqa: E402
+                         registry, render, terrain, texgen, ui, units)
 from procibattle.mesh import Mesh, Model, compose, rot_y, translate  # noqa: E402
 
-DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+DOCS = os.path.join(ROOT, "docs")
 BG = (46, 50, 56)
 
 
@@ -135,6 +137,7 @@ def main():
     construction_docs()
     towns_docs()
     wilds_docs()
+    recipes_docs()
     voxel_docs()
 
 
@@ -479,6 +482,20 @@ def wilds_docs():
     save("wilds_flat.png", grid([render.render(sc, wilds_flat, 600, 35, 40) for sc in (swamp, dunes)], 2, 0))
 
 
+def recipes_docs():
+    """Each example recipe in recipes/ (one row) at four seeds."""
+    atlases, shots = {}, []
+    for path in sorted(glob.glob(os.path.join(ROOT, "recipes", "*.json"))):
+        r = recipe.load(path)
+        for seed in range(4):
+            m = recipe.build(r, seed)
+            lay = m.meta["atlas"]
+            if lay not in atlases:
+                atlases[lay] = texgen.atlas_image(layout=lay, tile=64)
+            shots.append(render.render(m, atlases[lay], 180, 35, 28, shadow="under"))
+    save("recipes.png", render.contact_sheet(shots, 4))
+
+
 def kitbash_yard():
     """A prefab built from kitbash parts: a shrine courtyard beside a workshop."""
     from procibattle import assembly as asm
@@ -557,10 +574,13 @@ if __name__ == "__main__":
         construction_docs()
         towns_docs()
         wilds_docs()
+        recipes_docs()
         voxel_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:
         wilds_docs()
+    elif sys.argv[1:] == ["recipes"]:
+        recipes_docs()
     else:
         main()

@@ -1,0 +1,11 @@
+{"format": "procibattle.recipe/1", "name": "lantern_oak", "seed": 0,
+ "doc": "an oak with lanterns round the trunk",
+ "params": {"lamps": {"default": 3, "lo": 0, "hi": 6, "doc": "lanterns round the trunk"}},
+ "variants": {"default": {}, "lit": {"lamps": 6}},
+ "base": {"asset": "forest/tree", "variant": "oak"},
+ "steps": [
+  {"id": "lamp", "add": "kitbash/light", "variant": "lantern", "scale": 0.8,
+   "at": {"anchor": [0.5, 0, 0.5], "offset": [0, 2.2, 0]}, "repeat": {"count": "$lamps", "ring": 0.45}},
+  {"id": "plinth", "primitive": "cylinder", "size": [1.6, 0.3, 1.6], "material": "stone", "at": {"pos": [0, -0.05, 0]}},
+  {"id": "moss", "swap": {"bark": "moss"}, "parts": "body"},
+  {"id": "old", "detail": {"wear": 0.4, "scale": [1, 1.1, 1]}}]}
