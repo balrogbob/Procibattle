@@ -18,6 +18,7 @@ from .noise import fbm, mix, palette, rgb, shade, speckle, worley
 from .structtex import _courses, _grime
 from .urbantex import _cov, _fill, _sd_poly, _text_mask, _xy
 from .sitetex import _rand, _wear
+from .ui import sd_box, sd_circle, sd_segment
 
 U = atlas.URBAN_COLOURS
 R = atlas.RUSTIC_COLOURS
@@ -266,7 +267,6 @@ def clock(n, rng):
     a = np.arctan2(y - 0.5, x - 0.5)
     tick = (r > 0.36) & (r < 0.43) & (np.abs(((a / (2 * math.pi)) * 12) % 1.0 - 0.5) > 0.45)
     out[tick] = rgb((30, 30, 34))[0, 0]
-    from .ui import sd_segment
     for clockwise, length, wid in ((300, 0.22, 0.022), (60, 0.32, 0.014)):  # hour hand at 10, minutes at 2
         t = math.radians(clockwise)
         hand = _cov(sd_segment(x, y, 0.5, 0.5, 0.5 + length * math.sin(t), 0.5 - length * math.cos(t)) - wid, n)
@@ -523,7 +523,6 @@ def sign_western_2(n, rng):
 
 def _icon(name, x, y):
     """Signed distance of a trade picture in a unit cell (x, y in 0..1, y down)."""
-    from .ui import sd_box, sd_circle, sd_segment
     if name == "tankard":
         body = sd_box(x, y, 0.45, 0.55, 0.18, 0.25, 0.03)
         handle = np.abs(sd_circle(x, y, 0.66, 0.53, 0.12)) - 0.035
@@ -581,7 +580,6 @@ def wanted(n, rng):
     _text(out, "WANTED", (40, 30, 26), 0.5, 0.12, 0.9, 0.17)
     frame = (np.abs(x - 0.5) < 0.22) & (y > 0.25) & (y < 0.6)
     out[frame] = rgb((120, 100, 76))[0, 0]
-    from .ui import sd_circle
     head = _cov(np.minimum(sd_circle(x, y, 0.5, 0.38, 0.07), np.maximum(sd_circle(x, y, 0.5, 0.62, 0.15), y - 0.6)),
                 n) * frame
     out[:] = out * (1 - head[..., None]) + rgb((60, 48, 38))[0, 0] * head[..., None]
