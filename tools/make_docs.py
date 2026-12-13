@@ -133,6 +133,7 @@ def main():
     kit_docs()
     kitbash_docs()
     construction_docs()
+    voxel_docs()
 
 
 def frame(img, info, clip, column=0, index=0):
@@ -360,10 +361,41 @@ def kitbash_docs():
                                     for st in ("textured", "flat", "clay")], 3, 8))
 
 
+def voxel_docs():
+    """Each model beside its 32 voxels-per-metre version, and a close-up."""
+    from procibattle import voxel
+    shots, close = [], None
+    for aid, v in (("construction/machine", "excavator"), ("construction/cabin", "site_office"),
+                   ("construction/site_prop", "light_tower"), ("city/car", "hatchback"),
+                   ("kitbash/arch", "pointed"), ("rts/tank", "heavy")):
+        a = registry.get(aid)
+        model = a.build(v, 0)
+        img = texgen.atlas_image("woodland", "blue", 64, layout=a.layout)
+        vm, png = voxel.voxel_model(model, img, 32)
+        pal = _png_image(png)
+        shots += [render.render(model, img, 240, 35, 30, shadow="under"),
+                  render.render(vm, pal, 240, 35, 30, shadow="under")]
+        if v == "excavator":
+            big = render.render(vm, pal, 1200, 35, 30)
+            close = on_bg(big[330:630, 300:900])
+    save("voxel.png", render.contact_sheet(shots, 6))
+    save("voxel_closeup.png", close)
+
+
+def _png_image(png):
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "p.png")
+        with open(path, "wb") as f:
+            f.write(png)
+        return pngio.read_png(path)
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kits"]:
         kit_docs()
         kitbash_docs()
         construction_docs()
+        voxel_docs()
     else:
         main()

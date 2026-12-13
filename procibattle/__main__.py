@@ -20,7 +20,8 @@
             with stats, models, portraits, icons, UI kit, voice and music
   kits      list every kit, its assets, variants and tags
   kit       models (.glb/.obj + .json), the kit's atlas and a preview for any
-            kit: roads, city, rts... (--kits roads,city --style flat)
+            kit: roads, city, rts... (--kits roads,city --style flat); also
+            voxels: MagicaVoxel .vox and voxel .glb (--formats vox,voxglb)
   export    engine-ready bundles: --target gltf | godot | raylib | pygame |
             tiled | phaser | libgdx | sheets (comma list or all): animated
             glTF/GLB, side / iso / top-down sprite sheets in each engine's
@@ -473,7 +474,7 @@ def cmd_kit(args):
     chosen = registry.assets(kit=kits, names=names)
     if not chosen:
         sys.exit("nothing to generate: check --kits/--assets")
-    formats = _list(args.formats, ["glb", "obj"], "format")
+    formats = _list(args.formats, ["glb", "obj", "vox", "voxglb"], "format")
     seeds = _seeds(args.seeds)
     user_params = {}
     for item in args.param or []:
@@ -517,6 +518,25 @@ def cmd_kit(args):
                     mesh.export_glb(model, base + ".glb", texture_png=png if args.embed else None, texture_uri=rel)
                 if "obj" in formats:
                     mesh.export_obj(model, base + ".obj", texture=rel)
+                if ("vox" in formats or "voxglb" in formats) and img is None:
+                    sys.exit("voxel output needs numpy")
+                if "vox" in formats:
+                    from . import voxel
+                    frames = [model]
+                    names = [base + ".vox"]
+                    if args.vox_clips and not params:  # clips are built with the default params
+                        for cname, clip in asset.clips(v, seed).items():
+                            for i, fm in enumerate(clip["models"]):
+                                frames.append(fm)
+                                names.append(f"{base}_{cname}_{i}.vox")
+                    vox = voxel.voxelize_frames(frames, img, args.vpm, args.vox_fill, parts=args.vox_parts)
+                    for vx, path in zip(vox, names):
+                        voxel.write_vox(vx, path)
+                if "voxglb" in formats:
+                    from . import gltf, voxel
+                    vmodel, pal_png = voxel.voxel_model(model, img, args.vpm, args.vox_fill)
+                    gltf.export(vmodel, base + "_vox.glb", texture_png=pal_png,
+                                clips=None if params else asset.clips(v, seed))
                 mesh.export_meta(model, base + ".json")
                 count += 1
                 if args.preview and img is not None:
@@ -698,8 +718,17 @@ def main(argv=None):
     sp.add_argument("--variants", default="all", help="only these variants")
     sp.add_argument("--seeds", default="0")
     sp.add_argument("--out", default="assets")
-    sp.add_argument("--formats", default="glb", help="glb, obj or both (default %(default)s)")
+    sp.add_argument("--formats", default="glb", help="comma list of glb, obj, vox (MagicaVoxel) and voxglb "
+                                                     "(a .glb of voxel faces, parts and clips kept) "
+                                                     "(default %(default)s)")
     sp.add_argument("--embed", action="store_true", help="embed the atlas in every .glb (default: point at it)")
+    sp.add_argument("--vpm", type=int, default=32, help="voxels per metre for vox/voxglb (default %(default)s)")
+    sp.add_argument("--vox-fill", default="thin", choices=["thin", "solid", "shell"],
+                    help="voxel interiors: thin fills walls, slabs and tubes but keeps rooms and cabs hollow, "
+                         "solid fills everything enclosed, shell fills nothing (default %(default)s)")
+    sp.add_argument("--vox-parts", action="store_true", help=".vox: one named object per part")
+    sp.add_argument("--vox-clips", action="store_true",
+                    help=".vox: also every frame of every clip, as <model>_<clip>_<frame>.vox sharing one palette")
     sp.add_argument("--style", default="textured", choices=["textured", "flat", "clay"])
     sp.add_argument("--param", action="append", metavar="NAME=VALUE",
                     help="asset parameter, e.g. --param length=6 (repeatable; see the kits command)")

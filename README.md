@@ -28,6 +28,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [City](#city) | `kits.city` | shops, apartments, offices, towers, cars, buses, street furniture | stdlib |
 | [Construction](#construction) | `kits.construction`, `sitetex` | site machines with working arms, tower cranes, scaffolding, buildings going up, cabins, fences, stacks, piles, site ground tiles | stdlib |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
+| [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
 
 Everything is deterministic: the same seed always gives the same result.
@@ -525,6 +526,64 @@ m = terrain.generate(64, 2, "river", seed=1)
 export.write_tileset("out/tiles", "terrain", ts, ["tiled", "json"])
 export.write_tilemap("out/maps", "river", m, ts, "../tiles/terrain.tsx", formats=["tiled", "json"])
 ```
+
+## Voxels
+
+![models and their voxels](docs/voxel.png)
+
+Any model from any kit can be voxelized: by default at 32 voxels per metre (3.125 cm voxels),
+coloured from its textured, flat or clay atlas.
+
+```sh
+python -m procibattle kit --kits construction --formats glb,vox,voxglb            # .vox + voxel .glb
+python -m procibattle kit --kits city --assets car --formats vox --vpm 16 --vox-clips
+python -m procibattle kit --kits rts --assets tank --formats vox --vox-parts --vox-fill solid
+```
+
+| Format | What you get |
+|---|---|
+| `vox` | MagicaVoxel `.vox` (version 200, with a scene graph). A `.vox` model is at most 256 voxels a side, so bigger assets are split into chunks that the scene graph puts back in place. `--vox-parts` makes one named object per part (turret, wheels, boom…), posed as built. `--vox-clips` also writes every frame of every clip (`<model>_<clip>_<frame>.vox`), all sharing one palette. |
+| `voxglb` | `<model>_vox.glb`: the voxels' outer faces as a mesh, merged into rectangles, with a palette texture. Each part is voxelized in its own frame, so the node hierarchy, sockets and animation clips still work. |
+
+How it works:
+
+- **Sampling.** Every triangle is sampled at under half a voxel's spacing. Each sample takes the atlas colour under it and lands in the voxel behind the surface, so a 1 m box is exactly 32 voxels across.
+- **Colour.** A voxel is coloured from the outermost surface facing each of its open sides. A window 1 cm proud of a wall hides the wall, and a thin wall's inside never tints its outside.
+- **Cutouts.** Texels that are see-through on cutout materials leave no voxels. Chain-link and netting are finer than a voxel at 32 per metre, so they come out as a speckled screen rather than a clean mesh.
+- **Memory.** Everything is sparse, so a 50 m crane costs memory for its surface only (about 0.6 M voxels, 4 s).
+
+`--vox-fill` sets what is inside:
+
+| Fill | Result |
+|---|---|
+| `thin` (default) | Enclosed cavities shallower than 0.5 m along some axis are filled, so walls, slabs, panels and tubes are solid. Rooms, cabs and hulls stay hollow. |
+| `solid` | Every voxel enclosed along all three axes is filled. |
+| `shell` | Surfaces only. |
+
+The palette has 255 colours in fixed ranges, so a renderer can tell the material from the index:
+
+| Indices | Material |
+|---|---|
+| 1–223 | diffuse |
+| 224–239 | emissive (lamps, neon, glow, fire): `.vox` `MATL` `_emit` |
+| 240–255 | glass: `MATL` `_glass` |
+
+**Axes.** Models are +Y up and face +Z. `.vox` is Z up, so `(x, y, z)` becomes `(x, -z, y)`, and a model faces -Y in MagicaVoxel.
+
+```python
+from procibattle import gltf, registry, texgen, voxel
+
+asset = registry.get("construction/machine")
+model = asset.build("excavator", 0)
+img = texgen.atlas_image(tile=64, layout=asset.layout)
+vox = voxel.voxelize(model, img, vpm=32, fill="thin")       # Voxels: objects of (name, ijk, palette index)
+voxel.write_vox(vox, "excavator.vox")
+frames = voxel.voxelize_frames(asset.clips("excavator", 0)["work"]["models"], img)  # one palette
+vmodel, palette_png = voxel.voxel_model(model, img)          # parts kept: animate it like the original
+gltf.export(vmodel, "excavator_vox.glb", texture_png=palette_png, clips=asset.clips("excavator", 0))
+```
+
+![voxel close-up](docs/voxel_closeup.png)
 
 ## LOD and damage
 
