@@ -1,5 +1,6 @@
 """Regenerate the images in docs/ (python tools/make_docs.py). Needs numpy."""
 
+import math
 import os
 import sys
 
@@ -7,8 +8,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from procibattle import (buildings, damage, effects, emblems, faction, lod, pngio, props, render,  # noqa: E402
-                         terrain, texgen, ui, units)
+from procibattle import (buildings, damage, effects, emblems, faction, lod, pngio, props, registry,  # noqa: E402
+                         render, terrain, texgen, ui, units)
+from procibattle.mesh import Mesh, Model, compose, rot_y, translate  # noqa: E402
 
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 BG = (46, 50, 56)
@@ -128,6 +130,7 @@ def main():
     save("factions.png", grid([faction.card(faction.generate(s))[:, :, :3] for s in (0, 1)], 1, 0))
 
     engine_docs(land)
+    kit_docs()
 
 
 def frame(img, info, clip, column=0, index=0):
@@ -208,6 +211,61 @@ def engine_docs(land):
     cx = int(cx + m.size * 32)
     x0, y0 = max(0, cx - 480), max(0, int(cy) - 270)
     save("iso_map.png", canvas[y0:y0 + 540, x0:x0 + 960])
+
+
+def street_scene(seed=0):
+    """A 5x5 block of road tiles with a crossroads, four buildings and some traffic."""
+    world = Mesh()
+
+    def put(asset, variant, x, z, turn=0.0, s=seed):
+        world.merge(registry.build(asset, variant, s).world_mesh(), compose(translate(x, 0.0, z), rot_y(turn)))
+
+    for i in range(5):
+        for j in range(5):
+            x, z = (i - 2) * 8.0, (j - 2) * 8.0
+            if i == 2 and j == 2:
+                put("roads/road", "cross", x, z)
+            elif i == 2:
+                put("roads/road", "crosswalk" if abs(j - 2) == 1 else "straight", x, z)
+            elif j == 2:
+                put("roads/road", "crosswalk" if abs(i - 2) == 1 else "straight", x, z, math.pi / 2)
+            else:
+                put("roads/road", "plaza", x, z)
+    put("city/building", "office", -12.0, -12.0, 0.0, 1)
+    put("city/building", "corner_shop", 12.0, -12.0, 0.0, 2)
+    put("city/building", "apartment", -12.0, 12.0, math.pi, 0)
+    put("city/building", "shop", 10.0, 12.0, 0.0, 3)
+    put("city/bus_stop", "shelter", 10.0, 5.2, math.pi, 0)
+    put("city/planter", "tree", 8.0, 14.0)
+    put("city/car", "bus", 1.4, -10.0, 0.0, 1)
+    put("city/car", "taxi", -1.4, 12.0, math.pi, 0)
+    put("city/car", "sedan", 9.0, 1.4, math.pi / 2, 2)
+    put("city/car", "van", -14.0, -1.4, -math.pi / 2, 3)
+    for x, z, t in ((-4.6, -4.6, 0.0), (4.6, 4.6, math.pi)):
+        put("roads/traffic_light", "pole", x, z, t)
+    for x, z in ((-4.7, 10.0), (4.7, -14.0), (10.0, 4.7), (-14.0, -4.7)):
+        put("roads/street_light", "modern", x, z)
+    put("city/bench", "park", 4.8, 9.0, -math.pi / 2)
+    put("city/hydrant", "red", -4.8, -9.0)
+    put("city/bin", "litter", 4.8, 11.0)
+    put("roads/sign", "stop", -4.8, 5.2)
+    m = Model("street", {"atlas": "urban"})
+    m.add("world", world)
+    return m
+
+
+
+def kit_docs():
+    urban = texgen.atlas_image("urban", "blue", 64, layout="urban")
+    flat = texgen.atlas_image("urban", "blue", 64, layout="urban", style="flat")
+    save("urban_atlas.png", grid([texgen.atlas_image("urban", "blue", 32, layout="urban"),
+                                  texgen.atlas_image("urban", "blue", 32, layout="urban", style="flat")], 2, 8))
+    scene = street_scene()
+    save("street.png", grid([render.render(scene, a, 640, 45, 38) for a in (urban, flat)], 2, 0))
+    for kit, size in (("roads", 128), ("city", 128)):
+        shots = [render.render(a.build(v, 1), urban, size, 35, 32, shadow="under")
+                 for a in registry.assets(kit) for v in a.variants]
+        save(f"{kit}.png", render.contact_sheet(shots, 10))
 
 
 if __name__ == "__main__":

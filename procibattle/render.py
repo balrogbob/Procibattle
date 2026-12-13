@@ -26,11 +26,12 @@ def _view_matrix(azimuth, elevation):
 
 def model_arrays(model):
     """World-space triangles as numpy arrays: positions (N,3,3), uvs (N,3,2) in
-    atlas space, and a per-triangle 'unlit' flag for the glow material."""
+    atlas space, and a per-triangle 'unlit' flag for light-emitting materials."""
+    lay = atlas_mod.layout(model)
     tris = model.world_mesh().tris
     pos = np.array([t[:3] for t in tris], dtype=float)
-    uv = np.array([[atlas_mod.to_atlas(t[6], *t[3 + k]) for k in range(3)] for t in tris], dtype=float)
-    glow = np.array([t[6] == "glow" for t in tris])
+    uv = np.array([[lay.to_atlas(t[6], *t[3 + k]) for k in range(3)] for t in tris], dtype=float)
+    glow = np.array([t[6] in lay.unlit for t in tris])
     return pos, uv, glow
 
 

@@ -3,6 +3,9 @@
     python pygame_demo.py                # isometric map with units; click to move the tank
     python pygame_demo.py --view topdown
     python pygame_demo.py --view side    # side-scroller: arrows run, up jumps, down crouches
+    python pygame_demo.py --gallery      # every sheet in the bundle; left/right turn, space next animation
+
+Bundles without the rts kit (no map or tank) open the gallery.
 
 Run it from inside the bundle folder.
 """
@@ -119,15 +122,56 @@ def run_side(frames, shot):
         pygame.image.save(screen, shot)
 
 
+def run_gallery(view, frames, shot):
+    """Every sprite sheet of a view (kit sub-folders included) in a grid."""
+    screen = pygame.display.set_mode((1024, 640))
+    root = os.path.join(HERE, "sprites", view)
+    paths = sorted(os.path.join(d, n) for d, _, names in os.walk(root) for n in names
+                   if n.endswith(".json") and "_hull" not in n and "_turret" not in n)
+    sheets = [pp.Sheet(p) for p in paths]
+    scroll, column, pick, t = 0, 0, 0, 0.0
+    clock = pygame.time.Clock()
+    for i in range(frames or 10 ** 9):
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT:
+                return
+            if e.type == pygame.KEYDOWN:
+                column += {pygame.K_RIGHT: 1, pygame.K_LEFT: -1}.get(e.key, 0)
+                pick += e.key == pygame.K_SPACE
+                scroll += {pygame.K_DOWN: 200, pygame.K_UP: -200}.get(e.key, 0)
+            if e.type == pygame.MOUSEWHEEL:
+                scroll -= e.y * 60
+        t += clock.tick(60) / 1000 if not frames else 1 / 30
+        screen.fill((40, 44, 52))
+        x, y, row_h = 0, -scroll, 0
+        for sheet in sheets:
+            if x + sheet.cell_w > 1024 and x:
+                x, y, row_h = 0, y + row_h, 0
+            names = list(sheet.animations)
+            anim_name = names[pick % len(names)]
+            sheet.draw(screen, anim_name, column % len(sheet.columns),
+                       int(t * (sheet.animations[anim_name]["fps"] or 1)), (x + sheet.anchor[0], y + sheet.anchor[1]))
+            x += sheet.cell_w
+            row_h = max(row_h, sheet.cell_h)
+        pygame.display.flip()
+    if shot:
+        pygame.image.save(screen, shot)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--view", default="iso", choices=["iso", "topdown", "side"])
+    p.add_argument("--gallery", action="store_true", help="show every sheet instead of the map demo")
     p.add_argument("--frames", type=int, default=0, help="run this many frames then quit (for testing)")
     p.add_argument("--screenshot", help="save the last frame here")
     args = p.parse_args()
     pygame.init()
     pygame.display.set_caption("procibattle")
-    if args.view == "side":
+    sprites = os.path.join(HERE, "sprites", args.view)
+    if args.gallery or not os.path.exists(os.path.join(sprites, "tank_medium.json")) or (
+            args.view != "side" and not os.path.isdir(os.path.join(HERE, "maps"))):
+        run_gallery(args.view, args.frames, args.screenshot)
+    elif args.view == "side":
         run_side(args.frames, args.screenshot)
     else:
         run_map(args.view, args.frames, args.screenshot)

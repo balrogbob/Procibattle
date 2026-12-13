@@ -224,15 +224,78 @@ def atlas_tiles(scheme="woodland", team="blue", tile=128, seed=0, skin=None, cam
     return t
 
 
-def atlas_image(scheme="woodland", team="blue", tile=128, seed=0, skin=None, camo_style="auto"):
-    """The full atlas (8x8 tiles) as an RGB uint8 array, ready for pngio.write_png.
-    Reserved (unused) slots are left mid-grey."""
-    tiles = atlas_tiles(scheme, team, tile, seed, skin, camo_style)
-    g = atlas.GRID
-    out = np.full((tile * g, tile * g, 3), 128.0)
+def layout_tiles(layout="rts", scheme="woodland", team="blue", tile=128, seed=0, skin=None, camo_style="auto"):
+    """Every tile of an atlas layout as a dict name -> tile x tile x 3 float array."""
+    lay = atlas.layout(layout)
+    if lay.name == "rts":
+        return atlas_tiles(scheme, team, tile, seed, skin, camo_style)
+    from . import urbantex
+    shared = atlas_tiles(scheme, team, tile, seed, skin, camo_style)
+    out = {}
+    for name in lay.slots:
+        if name in urbantex.PAINTERS:
+            out[name] = urbantex.PAINTERS[name](tile, _rng("atlas", lay.name, seed, name))
+        elif name in shared:
+            out[name] = shared[name]
+        else:
+            raise ValueError(f"no painter for material {name!r} of layout {lay.name!r}")
+    return out
+
+
+def flatten_tile(img, graphic=False, levels=4):
+    """The flat style: a plain colour, or for a design (sign, window, stripes)
+    its few main colours with the noise and speckle removed."""
+    if not graphic:
+        return np.broadcast_to(img.reshape(-1, 3).mean(0), img.shape).copy()
+    n = img.shape[0]
+    px = img.reshape(-1, 3)
+    # k-means on a subsample, seeded from luminance quantiles (deterministic)
+    lum = px @ np.array([0.3, 0.59, 0.11])
+    order = np.argsort(lum)
+    centres = px[order[np.linspace(0, len(px) - 1, levels).astype(int)]].astype(float)
+    sample = px[:: max(1, len(px) // 4096)]
+    for _ in range(8):
+        lab = np.argmin(((sample[:, None, :] - centres[None]) ** 2).sum(-1), 1)
+        for k in range(levels):
+            if (lab == k).any():
+                centres[k] = sample[lab == k].mean(0)
+    # merge centres that are nearly the same colour (noise, not design)
+    keep = []
+    for c in centres:
+        if all(np.abs(c - k).max() > 28 for k in keep):
+            keep.append(c)
+    centres = np.array(keep)
+    lab = np.argmin(((px[:, None, :] - centres[None]) ** 2).sum(-1), 1).reshape(n, n)
+    # remove isolated specks (a pixel whose 8 neighbours nearly all disagree),
+    # which keeps one-pixel lines such as small text
+    votes = np.zeros((len(centres), n, n))
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            shifted = np.roll(np.roll(lab, dy, 0), dx, 1)
+            for k in range(len(centres)):
+                votes[k] += shifted == k
+    lab = np.where(votes.max(0) >= 8, votes.argmax(0), lab)
+    return centres[lab]
+
+
+def atlas_image(scheme="woodland", team="blue", tile=128, seed=0, skin=None, camo_style="auto", layout="rts",
+                style="textured"):
+    """A full atlas as an RGB uint8 array, ready for pngio.write_png.
+
+    layout: "rts" (8x8 tiles, the default) or another registered layout such as
+    "urban" (8x16). style: "textured" (the default) or "flat", which fills each
+    material with one colour and keeps designs (signs, windows) as crisp
+    shapes. Reserved (unused) slots are left mid-grey."""
+    if style not in ("textured", "flat"):
+        raise ValueError("style must be 'textured' or 'flat'")
+    lay = atlas.layout(layout)
+    tiles = layout_tiles(lay, scheme, team, tile, seed, skin, camo_style)
+    w, h = lay.image_size(tile)
+    out = np.full((h, w, 3), 128.0)
     for name, img in tiles.items():
-        i = atlas.SLOT_INDEX[name]
-        r, c = divmod(i, g)
+        if style == "flat":
+            img = flatten_tile(img, name in lay.graphic)
+        c, r = lay.cell(name)
         out[r * tile:(r + 1) * tile, c * tile:(c + 1) * tile] = img
     return finish(out)
 

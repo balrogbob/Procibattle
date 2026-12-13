@@ -4,8 +4,9 @@ Standard library only. Conventions:
   * 1 unit = 1 metre, +Y is up, models face +Z, and -X is the model's right.
   * Triangles wind counter-clockwise seen from outside (front faces), as glTF expects.
   * Shading is flat: every triangle has its own normal (the low-poly RTS look).
-  * Each triangle stores a material name (a slot from atlas.SLOTS) and UVs local
-    to that material's tile; the exporters map them into the shared atlas.
+  * Each triangle stores a material name (a slot of the model's atlas layout,
+    model.meta["atlas"], default "rts") and UVs local to that material's tile;
+    the exporters map them into the shared atlas.
 """
 
 import json
@@ -413,6 +414,182 @@ def wing(root_chord, tip_chord, span, sweep=0.0, thickness=0.12, mats="paint", t
     return m
 
 
+# --------------------------------------------------------------------------- polygons and tiled faces
+# Shapes given as 2D outlines on the ground (x, z), which may be concave, and
+# faces whose texture repeats every `cell` metres (anchored to world x/z or to
+# the start of a wall), so paving slabs, road texture and window bays keep the
+# same size on every piece and line up across pieces.
+
+def _area2(pts):
+    return sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1]
+               for i in range(len(pts)))
+
+
+def triangulate(pts):
+    """Ear-clipping triangulation of a simple polygon [(x, y), ...] (either
+    winding). Returns index triples in the polygon's own winding."""
+    n = len(pts)
+    if n < 3:
+        return []
+    idx = list(range(n))
+    ccw = _area2(pts) > 0
+
+    def convex(a, b, c):
+        cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        return cr > 1e-12 if ccw else cr < -1e-12
+
+    def inside(p, a, b, c):
+        d1 = (p[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (p[1] - b[1])
+        d2 = (p[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (p[1] - c[1])
+        d3 = (p[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (p[1] - a[1])
+        neg = d1 < -1e-12 or d2 < -1e-12 or d3 < -1e-12
+        pos = d1 > 1e-12 or d2 > 1e-12 or d3 > 1e-12
+        return not (neg and pos)
+
+    out = []
+    guard = 0
+    while len(idx) > 3 and guard < 10 * n * n:
+        guard += 1
+        for k in range(len(idx)):
+            i0, i1, i2 = idx[k - 1], idx[k], idx[(k + 1) % len(idx)]
+            a, b, c = pts[i0], pts[i1], pts[i2]
+            if not convex(a, b, c):
+                continue
+            if any(inside(pts[j], a, b, c) for j in idx if j not in (i0, i1, i2)
+                   and pts[j] not in (a, b, c)):
+                continue
+            out.append((i0, i1, i2))
+            idx.pop(k)
+            break
+        else:  # no ear (degenerate input): fall back to a fan of what is left
+            break
+    for k in range(1, len(idx) - 1):
+        out.append((idx[0], idx[k], idx[k + 1]))
+    return out
+
+
+def _clip(poly, axis, value, keep_greater):
+    """Clip a convex polygon of 2D points against the line point[axis] = value."""
+    out = []
+    for i in range(len(poly)):
+        a, b = poly[i], poly[(i + 1) % len(poly)]
+        ina = (a[axis] >= value) if keep_greater else (a[axis] <= value)
+        inb = (b[axis] >= value) if keep_greater else (b[axis] <= value)
+        if ina:
+            out.append(a)
+        if ina != inb:
+            t = (value - a[axis]) / (b[axis] - a[axis])
+            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out
+
+
+def _cells(poly2d, cell_u, cell_v, origin=(0.0, 0.0)):
+    """Split a convex 2D polygon by a grid; yields (piece, (cu, cv)) where (cu, cv) is
+    the grid cell's lower corner."""
+    us = [p[0] for p in poly2d]
+    vs = [p[1] for p in poly2d]
+    i0 = math.floor((min(us) - origin[0]) / cell_u + 1e-9)
+    i1 = math.ceil((max(us) - origin[0]) / cell_u - 1e-9)
+    j0 = math.floor((min(vs) - origin[1]) / cell_v + 1e-9)
+    j1 = math.ceil((max(vs) - origin[1]) / cell_v - 1e-9)
+    for i in range(i0, max(i1, i0 + 1)):
+        cu = origin[0] + i * cell_u
+        col = _clip(_clip(poly2d, 0, cu, True), 0, cu + cell_u, False)
+        if len(col) < 3:
+            continue
+        for j in range(j0, max(j1, j0 + 1)):
+            cv = origin[1] + j * cell_v
+            piece = _clip(_clip(col, 1, cv, True), 1, cv + cell_v, False)
+            if len(piece) >= 3 and abs(_area2(piece)) > 1e-9:
+                yield piece, (cu, cv)
+
+
+def flat_poly(points_xz, y, material, cell=None, up=True, mesh=None):
+    """A horizontal polygon (concave is fine) at height y, facing up (or down).
+
+    cell: None maps the whole face into the material tile (like poly); a number
+    (metres) repeats the tile every `cell` metres of world x/z."""
+    m = mesh if mesh is not None else Mesh()
+    pts = [(float(x), float(z)) for x, z in points_xz]
+    below = -1.0 if up else 1.0
+    for i0, i1, i2 in triangulate(pts):
+        tri = [pts[i0], pts[i1], pts[i2]]
+        pieces = _cells(tri, cell, cell) if cell else [(tri, None)]
+        for piece, corner in pieces:
+            p3 = [(x, y, z) for x, z in piece]
+            c = centroid(p3)
+            uvs = None if corner is None else [((x - corner[0]) / cell, (z - corner[1]) / cell) for x, z in piece]
+            m.poly(p3, material, outward=(c[0], c[1] + below, c[2]), uvs=uvs)
+    return m
+
+
+def wall(a_xz, b_xz, y0, y1, material, cell=None, outside=None, fit=False, mesh=None, v_origin=None):
+    """A vertical rectangle from a to b (ground points) between heights y0 and y1.
+
+    outside: a point (x, z) on the side the wall should face (default: the
+    side to the right of a -> b when x points right and z points up the page).
+    cell: (width, height) or a number in metres: the tile repeats from `a` along
+    the wall and from v_origin (default y0) upwards. fit=True stretches the
+    width so a whole number of cells fits (window bays end at the corners)."""
+    m = mesh if mesh is not None else Mesh()
+    ax, az = a_xz
+    bx, bz = b_xz
+    length_ = math.hypot(bx - ax, bz - az)
+    if length_ < 1e-9 or y1 - y0 < 1e-9:
+        return m
+    dx, dz = (bx - ax) / length_, (bz - az) / length_
+    if outside is None:
+        nx, nz = dz, -dx
+    else:
+        nx, nz = dz, -dx
+        mx, mz = (ax + bx) / 2, (az + bz) / 2
+        if (outside[0] - mx) * nx + (outside[1] - mz) * nz < 0:
+            nx, nz = -nx, -nz
+    inner = ((ax + bx) / 2 - nx, (y0 + y1) / 2, (az + bz) / 2 - nz)
+    if cell is None:
+        quad = [(ax, y0, az), (bx, y0, bz), (bx, y1, bz), (ax, y1, az)]
+        return m.poly(quad, material, outward=inner)
+    cw, ch = (cell, cell) if isinstance(cell, (int, float)) else cell
+    if fit:
+        cw = length_ / max(1, round(length_ / cw))
+    vo = y0 if v_origin is None else v_origin
+    rect = [(0.0, y0), (length_, y0), (length_, y1), (0.0, y1)]
+    for piece, (cu, cv) in _cells(rect, cw, ch, (0.0, vo)):
+        p3 = [(ax + dx * s, y, az + dz * s) for s, y in piece]
+        uvs = [((s - cu) / cw, 1.0 - (y - cv) / ch) for s, y in piece]
+        m.poly(p3, material, outward=inner, uvs=uvs)
+    return m
+
+
+def prism(points_xz, y0, y1, mats="concrete", cell=None, top_cell=None, bottom=False, fit=False, mesh=None):
+    """Extrude a ground outline (concave is fine) from y0 to y1.
+
+    mats: a material, or a dict with "top", "side" and "bottom". cell: repeat
+    size of the side texture (number or (w, h)); top_cell: of the top face."""
+    m = mesh if mesh is not None else Mesh()
+    if isinstance(mats, str):
+        mats = {"top": mats, "side": mats, "bottom": mats}
+    pts = [(float(x), float(z)) for x, z in points_xz]
+    flat_poly(pts, y1, mats.get("top", mats.get("side")), top_cell, True, m)
+    if bottom:
+        flat_poly(pts, y0, mats.get("bottom", mats.get("side")), top_cell, False, m)
+    ccw = _area2(pts) > 0
+    n = len(pts)
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        # the outward side of edge a->b: right of it for a ccw outline (x right, z up the page)
+        out = (a[0] + dx / 2 + (dz if ccw else -dz), a[1] + dz / 2 + (-dx if ccw else dx))
+        wall(a, b, y0, y1, mats.get("side"), cell, outside=out, fit=fit, mesh=m)
+    return m
+
+
+def arc(cx, cz, r, a0, a1, segments=6):
+    """Points along a circular arc in the ground plane (angles in radians, 0 = +x, pi/2 = +z)."""
+    return [(cx + r * math.cos(a0 + (a1 - a0) * i / segments), cz + r * math.sin(a0 + (a1 - a0) * i / segments))
+            for i in range(segments + 1)]
+
+
 # --------------------------------------------------------------------------- models
 
 class Part:
@@ -466,7 +643,8 @@ class Model:
     def to_arrays(self, scheme="woodland", team="blue"):
         """Flat, world-space vertex lists for engines that take raw buffers
         (ursina's Mesh, moderngl, pyglet...). Three vertices per triangle."""
-        colours = atlas.slot_colours(scheme, team)
+        lay = atlas.layout(self)
+        colours = atlas.slot_colours(scheme, team, lay)
         positions, normals, uvs, colors = [], [], [], []
         for a, b, c, ua, ub, uc, mat in self.world_mesh().tris:
             n = normalize(cross(sub(b, a), sub(c, a)))
@@ -474,7 +652,7 @@ class Model:
             for p, uv in ((a, ua), (b, ub), (c, uc)):
                 positions.append(p)
                 normals.append(n)
-                uvs.append(atlas.to_atlas(mat, *uv))
+                uvs.append(lay.to_atlas(mat, *uv))
                 colors.append(col)
         return {"positions": positions, "normals": normals, "uvs": uvs, "colors": colors}
 
@@ -489,7 +667,8 @@ def export_obj(model, path, texture="atlas.png", scheme="woodland", team="blue")
 
     base = os.path.splitext(path)[0]
     mtl_name = os.path.basename(base) + ".mtl"
-    colours = atlas.slot_colours(scheme, team)
+    lay = atlas.layout(model)
+    colours = atlas.slot_colours(scheme, team, lay)
     lines = [f"# {model.name} - procibattle", f"mtllib {mtl_name}"]
     vi = 1
     for name, part in model.parts.items():
@@ -504,7 +683,7 @@ def export_obj(model, path, texture="atlas.png", scheme="woodland", team="blue")
             for p in (a, b, c):
                 lines.append(f"v {p[0]:.5f} {p[1]:.5f} {p[2]:.5f} {r:.3f} {g:.3f} {bl:.3f}")
             for uv in (ua, ub, uc):
-                u, v = atlas.to_atlas(mat, *uv)
+                u, v = lay.to_atlas(mat, *uv)
                 lines.append(f"vt {u:.5f} {1.0 - v:.5f}")
             lines.append(f"vn {n[0]:.4f} {n[1]:.4f} {n[2]:.4f}")
             vn = (vi + 2) // 3
@@ -556,6 +735,7 @@ def export_glb(model, path, texture_png=None, texture_uri="atlas.png"):
         views.append(view)
         return len(views) - 1
 
+    lay = atlas.layout(model)
     index = {name: i for i, name in enumerate(model.parts)}
     for name, part in model.parts.items():
         node = {"name": name}
@@ -573,7 +753,7 @@ def export_glb(model, path, texture_png=None, texture_uri="atlas.png"):
                 for p, uv in ((a, ua), (b, ub), (c, uc)):
                     pos.extend(p)
                     nor.extend(n)
-                    tex.extend(atlas.to_atlas(mat, *uv))
+                    tex.extend(lay.to_atlas(mat, *uv))
             count = len(pos) // 3
             lo = [min(pos[i::3]) for i in range(3)]
             hi = [max(pos[i::3]) for i in range(3)]

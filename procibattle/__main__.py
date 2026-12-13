@@ -18,6 +18,9 @@
             starts, resources and scenery (.json), optional terrain .glb
   faction   complete factions: name, colours, emblem, doctrine, named roster
             with stats, models, portraits, icons, UI kit, voice and music
+  kits      list every kit, its assets, variants and tags
+  kit       models (.glb/.obj + .json), the kit's atlas and a preview for any
+            kit: roads, city, rts... (--kits roads,city --style flat)
   export    engine-ready bundles: --target gltf | godot | raylib | pygame |
             tiled | phaser | libgdx | sheets (comma list or all): animated
             glTF/GLB, side / iso / top-down sprite sheets in each engine's
@@ -449,12 +452,80 @@ def cmd_map(args):
               f"fields, {len(m.props)} props -> {folder}")
 
 
+def cmd_kits(args):
+    from . import registry
+
+    for kit in registry.kits():
+        assets = registry.assets(kit=kit)
+        print(f"{kit}  ({len(assets)} assets, atlas layout {assets[0].layout!r})")
+        for a in assets:
+            tags = ", ".join(sorted(a.tags))
+            print(f"  {a.name:<16} {', '.join(a.variants)}" + (f"   [{tags}]" if tags else ""))
+
+
+def cmd_kit(args):
+    from . import mesh, registry
+
+    kits = _list(args.kits, registry.kits(), "kit")
+    names = None if args.assets == "all" else [a.strip() for a in args.assets.split(",") if a.strip()]
+    chosen = registry.assets(kit=kits, names=names)
+    if not chosen:
+        sys.exit("nothing to generate: check --kits/--assets")
+    formats = _list(args.formats, ["glb", "obj"], "format")
+    seeds = _seeds(args.seeds)
+    textures, previews, count = {}, [], 0
+    for asset in chosen:
+        variants = asset.variants if args.variants == "all" else \
+            [v for v in args.variants.split(",") if v in asset.variants]
+        folder = os.path.join(args.out, "kits", asset.kit)
+        tex_name = f"atlas_{asset.layout}" + ("_flat" if args.style == "flat" else "") + ".png"
+        key = (asset.kit, asset.layout)
+        if key not in textures:
+            try:
+                from . import pngio, texgen
+                img = texgen.atlas_image(args.scheme, args.team, args.tile, layout=asset.layout, style=args.style)
+                os.makedirs(os.path.join(folder, "textures"), exist_ok=True)
+                png = pngio.encode_png(img)
+                with open(os.path.join(folder, "textures", tex_name), "wb") as f:
+                    f.write(png)
+                textures[key] = (img, png)
+            except ImportError:
+                print("note: numpy is not installed, so no atlas or preview was made")
+                textures[key] = (None, None)
+        img, png = textures[key]
+        mdir = os.path.join(folder, "models")
+        os.makedirs(mdir, exist_ok=True)
+        for v in variants:
+            for seed in seeds:
+                model = asset.build(v, seed)
+                base = os.path.join(mdir, f"{asset.name}_{v}_{seed}")
+                rel = f"../textures/{tex_name}"
+                if "glb" in formats:
+                    mesh.export_glb(model, base + ".glb", texture_png=png if args.embed else None, texture_uri=rel)
+                if "obj" in formats:
+                    mesh.export_obj(model, base + ".obj", texture=rel)
+                mesh.export_meta(model, base + ".json")
+                count += 1
+                if args.preview and img is not None:
+                    from . import render
+                    previews.append(render.render(model, img, args.preview_size, 35, 35))
+        print(f"  {asset.id}: {len(variants) * len(seeds)} models -> {mdir}")
+    if previews:
+        from . import pngio, render
+        path = os.path.join(args.out, "kits", "preview_" + "_".join(kits) + ".png")
+        pngio.write_png(path, render.contact_sheet(previews, 8))
+        print(f"  preview -> {path}")
+    print(f"{count} models")
+
+
 def cmd_export(args):
     _need_numpy("export")
     from . import bundle
 
     targets = _list(args.target, list(bundle.TARGETS), "target")
-    kinds = None if args.kinds == "all" else _list(args.kinds, bundle.UNIT_KINDS + ["building", "prop"], "kind")
+    from . import registry
+    kits = _list(args.kits, registry.kits(), "kit")
+    kinds = None if args.kinds == "all" else [k.strip() for k in args.kinds.split(",") if k.strip()]
     variants = None if args.variants == "all" else [v.strip() for v in args.variants.split(",") if v.strip()]
     vlist = _list(args.views, ["side", "iso", "topdown"], "view")
     cache = {}  # sheets rendered for one target are copied into the next
@@ -463,7 +534,7 @@ def cmd_export(args):
         print(f"== {t}")
         root = bundle.build(t, args.out, vlist, kinds, args.seed, args.scheme, args.team, args.topdown_tile,
                             args.iso_tile, args.side_ppm, args.map_size, args.map_style, args.players, args.tile,
-                            False if args.no_audio else None, variants, not args.no_turrets, cache)
+                            False if args.no_audio else None, variants, not args.no_turrets, cache, kits, args.style)
         print(f"{t} -> {root} ({time.time() - t0:.1f}s)")
 
 
@@ -605,13 +676,34 @@ def main(argv=None):
     sp.add_argument("--json-only", action="store_true", help="only faction.json (no numpy needed)")
     sp.set_defaults(func=cmd_faction)
 
+    sp = sub.add_parser("kits", help="list kits, assets and variants")
+    sp.set_defaults(func=cmd_kits)
+
+    sp = sub.add_parser("kit", help="models, atlas and preview for any kit (roads, city, rts...)")
+    sp.add_argument("--kits", default="all", help="comma list of kits or all (see the kits command)")
+    sp.add_argument("--assets", default="all", help="only these assets, e.g. sign,road")
+    sp.add_argument("--variants", default="all", help="only these variants")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--formats", default="glb", help="glb, obj or both (default %(default)s)")
+    sp.add_argument("--embed", action="store_true", help="embed the atlas in every .glb (default: point at it)")
+    sp.add_argument("--style", default="textured", choices=["textured", "flat"])
+    sp.add_argument("--tile", type=int, default=64, help="atlas tile size in pixels")
+    sp.add_argument("--scheme", default="woodland", choices=sorted(atlas.SCHEMES), help="camo (rts kit)")
+    sp.add_argument("--team", default="blue")
+    sp.add_argument("--preview", action="store_true", help="also render a contact sheet of every model")
+    sp.add_argument("--preview-size", type=int, default=160)
+    sp.set_defaults(func=cmd_kit)
+
     sp = sub.add_parser("export", help="engine-ready bundles (glTF, Godot, raylib, pygame, Tiled, Phaser, libGDX)")
     sp.add_argument("--target", default="all", help="gltf, godot, raylib, pygame, tiled, phaser, libgdx, sheets "
                                                      "(comma list or all)")
     sp.add_argument("--out", default="export", help="output folder; each target gets a sub-folder (default %(default)s)")
     sp.add_argument("--views", default="all", help="2D views: side, iso, topdown (default all)")
-    sp.add_argument("--kinds", default="all", help="soldier, tank, plane, boat, building, prop (default all)")
+    sp.add_argument("--kits", default="rts", help="kits to include: rts, roads, city (comma list or all; default rts)")
+    sp.add_argument("--kinds", default="all", help="only these assets, e.g. tank,soldier,road,sign (default all)")
     sp.add_argument("--variants", default="all", help="only these variants, e.g. rifle,medium,factory,pine")
+    sp.add_argument("--style", default="textured", choices=["textured", "flat"], help="atlas style")
     sp.add_argument("--seed", type=int, default=0)
     sp.add_argument("--scheme", default="woodland", choices=sorted(atlas.SCHEMES))
     sp.add_argument("--team", default="blue")

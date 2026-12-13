@@ -1,9 +1,15 @@
-"""Shared texture-atlas layout used by both the mesh and the texture generator.
+"""Texture-atlas layouts shared by the mesh and the texture generator.
 
-Every model (units, buildings, props) uses ONE texture: a square atlas split
-into an 8x8 grid of material tiles. The mesh generator writes UVs that point into these tiles and
-the texture generator paints them, so any atlas (any camo scheme, any team
-colour) fits any model. To recolour a unit for another team, swap the atlas.
+Every model uses ONE texture: an atlas split into a grid of material tiles.
+The mesh generator writes UVs that point into these tiles and the texture
+generator paints them, so any atlas of the same layout (any camo scheme, any
+team colour, textured or flat) fits any model of that layout. To recolour a
+unit for another team, swap the atlas.
+
+There is one layout per theme. "rts" (8x8: camo, team colour, military and
+structure materials) is the default; kits add their own, such as "urban"
+(8x16: roads, signs, shopfronts, car paints). A model names its layout in
+model.meta["atlas"] (missing = "rts"), and every exporter follows it.
 
 UV convention: (0, 0) is the TOP-LEFT of the image (the glTF convention).
 The OBJ exporter flips v, because OBJ puts (0, 0) at the bottom-left.
@@ -178,8 +184,11 @@ def scheme(name):
         raise ValueError(f"unknown scheme {name!r}: use one of {sorted(SCHEMES)}") from None
 
 
-def slot_colours(scheme_name="woodland", team="blue"):
+def slot_colours(scheme_name="woodland", team="blue", layout_="rts"):
     """Average colour of every slot: used for vertex colours and fallbacks."""
+    lay = layout(layout_)
+    if lay.name != "rts":
+        return dict(lay.colours)
     s = scheme(scheme_name)
     team_rgb = parse_colour(team)
     camo = s["camo"]
@@ -189,19 +198,139 @@ def slot_colours(scheme_name="woodland", team="blue"):
     return colours
 
 
-def tile_rect(material):
+# --------------------------------------------------------------------------- layouts
+
+class Layout:
+    """A grid of named material tiles: `cols` x `rows` tiles, row-major from the top-left.
+
+    colours: average colour of each material (vertex colours, flat style, fallbacks)
+    unlit:   materials that emit light (draw them unlit if you can)
+    graphic: materials whose tile is a design (signs, windows, stripes) that the
+             flat style keeps, posterized, instead of filling with one colour
+    """
+
+    def __init__(self, name, slots, cols=8, rows=8, colours=None, unlit=(), graphic=()):
+        if len(slots) > cols * rows:
+            raise ValueError(f"layout {name!r}: {len(slots)} slots do not fit {cols}x{rows}")
+        if len(set(slots)) != len(slots):
+            raise ValueError(f"layout {name!r} repeats a slot")
+        self.name, self.slots, self.cols, self.rows = name, list(slots), cols, rows
+        self.index = {n: i for i, n in enumerate(self.slots)}
+        self.colours = dict(colours or {})
+        self.unlit = set(unlit)
+        self.graphic = set(graphic)
+
+    def __contains__(self, material):
+        return material in self.index
+
+    def cell(self, material):
+        try:
+            i = self.index[material]
+        except KeyError:
+            raise KeyError(f"material {material!r} is not in the {self.name!r} atlas layout") from None
+        return i % self.cols, i // self.cols
+
+    def tile_rect(self, material):
+        """(u0, v0, u1, v1) of a material's tile, padding included."""
+        col, row = self.cell(material)
+        return col / self.cols, row / self.rows, (col + 1) / self.cols, (row + 1) / self.rows
+
+    def to_atlas(self, material, u, v):
+        """Map a tile-local (u, v) in [0, 1] to atlas UVs, inside the padding."""
+        col, row = self.cell(material)
+        u = min(max(u, 0.0), 1.0)
+        v = min(max(v, 0.0), 1.0)
+        span = 1.0 - 2.0 * PAD
+        return (col + PAD + u * span) / self.cols, (row + PAD + v * span) / self.rows
+
+    def image_size(self, tile):
+        """(width, height) in pixels of an atlas with `tile`-pixel tiles."""
+        return self.cols * tile, self.rows * tile
+
+
+LAYOUTS = {}
+
+
+def register_layout(layout):
+    LAYOUTS[layout.name] = layout
+    return layout
+
+
+def layout(which="rts"):
+    """A Layout from a Layout, a layout name, or a model (its meta["atlas"])."""
+    if isinstance(which, Layout):
+        return which
+    if which is None:
+        which = "rts"
+    if not isinstance(which, str):
+        which = getattr(which, "meta", {}).get("atlas", "rts")
+    try:
+        return LAYOUTS[which]
+    except KeyError:
+        raise ValueError(f"unknown atlas layout {which!r}: use one of {sorted(LAYOUTS)}") from None
+
+
+def tile_rect(material, layout_="rts"):
     """(u0, v0, u1, v1) of a material's tile, padding included."""
-    i = SLOT_INDEX[material]
-    col, row = i % GRID, i // GRID
-    size = 1.0 / GRID
-    return col * size, row * size, (col + 1) * size, (row + 1) * size
+    return layout(layout_).tile_rect(material)
 
 
-def to_atlas(material, u, v):
+def to_atlas(material, u, v, layout_="rts"):
     """Map a tile-local (u, v) in [0, 1] to atlas UVs, inside the padding."""
-    i = SLOT_INDEX[material]
-    col, row = i % GRID, i // GRID
-    u = min(max(u, 0.0), 1.0)
-    v = min(max(v, 0.0), 1.0)
-    span = 1.0 - 2.0 * PAD
-    return (col + PAD + u * span) / GRID, (row + PAD + v * span) / GRID
+    return layout(layout_).to_atlas(material, u, v)
+
+
+RTS = register_layout(Layout(
+    "rts", SLOTS, 8, 8, FIXED_COLOURS, unlit={"glow"},
+    graphic={"insignia", "grille", "window", "door", "hazard", "crate", "solar", "pad", "tread", "drum"}))
+
+# --------------------------------------------------------------------------- urban layout
+
+URBAN_SLOTS = [
+    # shared with the rts atlas (painted the same way)
+    "metal", "gunmetal", "rubber", "glass", "glow", "grille", "concrete", "brick",
+    "roof_tile", "roof_metal", "plaster", "stone", "planks", "window", "door", "hazard",
+    "canvas", "bark", "leaves", "pine", "grass", "dirt", "rust", "crate",
+    "drum", "rubble", "char", "sandbag", "rock",
+    # roads
+    "asphalt", "paving", "kerb", "road_white", "road_yellow", "cobble", "manhole", "gravel",
+    # sign faces (each tile is the whole sign) and their backs
+    "sign_stop", "sign_yield", "sign_speed", "sign_noentry", "sign_warning", "sign_info",
+    "sign_parking", "sign_street", "sign_crossing", "sign_noparking", "sign_direction", "sign_back",
+    # lights (unlit)
+    "lamp_red", "lamp_amber", "lamp_green", "lamp_white",
+    # city
+    "shopfront", "awning_red", "awning_green", "awning_blue", "billboard", "neon_pink", "neon_cyan",
+    "roof_tar", "siding", "shingle", "office_glass", "office_band", "shop_sign",
+    # vehicles
+    "car_red", "car_blue", "car_white", "car_black", "car_yellow", "car_silver", "car_green",
+    # odds and ends
+    "plastic_green", "plastic_grey", "plastic_blue", "orange", "water", "poster", "white_paint",
+]
+
+URBAN_COLOURS = {k: FIXED_COLOURS[k] for k in URBAN_SLOTS if k in FIXED_COLOURS}
+URBAN_COLOURS.update({
+    "asphalt": (58, 60, 62), "paving": (168, 164, 156), "kerb": (186, 182, 174), "road_white": (232, 232, 226),
+    "road_yellow": (232, 186, 40), "cobble": (122, 116, 108), "manhole": (70, 70, 72), "gravel": (136, 130, 120),
+    "sign_stop": (196, 30, 36), "sign_yield": (222, 210, 200), "sign_speed": (226, 222, 216),
+    "sign_noentry": (196, 34, 36), "sign_warning": (228, 196, 60), "sign_info": (34, 82, 170),
+    "sign_parking": (34, 82, 170), "sign_street": (32, 110, 60), "sign_crossing": (40, 100, 190),
+    "sign_noparking": (40, 80, 170), "sign_direction": (30, 104, 64), "sign_back": (150, 152, 154),
+    "lamp_red": (250, 40, 30), "lamp_amber": (255, 170, 20), "lamp_green": (40, 240, 110),
+    "lamp_white": (255, 244, 214),
+    "shopfront": (70, 96, 116), "awning_red": (176, 40, 40), "awning_green": (40, 120, 70),
+    "awning_blue": (40, 76, 150), "billboard": (200, 180, 120), "neon_pink": (255, 70, 190),
+    "neon_cyan": (60, 240, 255), "roof_tar": (56, 56, 58), "siding": (196, 202, 196), "shingle": (84, 74, 70),
+    "office_glass": (80, 120, 150), "office_band": (150, 154, 158), "shop_sign": (220, 210, 180),
+    "car_red": (176, 28, 30), "car_blue": (30, 70, 160), "car_white": (230, 230, 228), "car_black": (30, 30, 34),
+    "car_yellow": (236, 186, 20), "car_silver": (170, 174, 178), "car_green": (40, 100, 60),
+    "plastic_green": (40, 110, 60), "plastic_grey": (96, 100, 104), "plastic_blue": (40, 90, 170),
+    "orange": (240, 110, 20), "water": (50, 110, 150), "poster": (200, 170, 120), "white_paint": (236, 236, 230),
+})
+
+URBAN = register_layout(Layout(
+    "urban", URBAN_SLOTS, 8, 16, URBAN_COLOURS,
+    unlit={"glow", "lamp_red", "lamp_amber", "lamp_green", "lamp_white", "neon_pink", "neon_cyan"},
+    graphic={"grille", "window", "door", "hazard", "crate", "drum", "manhole", "shopfront", "billboard",
+             "awning_red", "awning_green", "awning_blue", "office_glass", "shop_sign", "poster", "siding",
+             "brick"} | {s for s in URBAN_SLOTS if s.startswith("sign_")}))

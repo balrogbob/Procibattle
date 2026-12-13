@@ -118,7 +118,8 @@ class _Buffer:
         return len(self.accessors) - 1
 
 
-def _vertices(tris, matrix=None):
+def _vertices(tris, matrix=None, layout=None):
+    lay = atlas.layout(layout)
     pos, nor, tex = array("f"), array("f"), array("f")
     from .mesh import apply
     for a, b, c, ua, ub, uc, mat in tris:
@@ -128,7 +129,7 @@ def _vertices(tris, matrix=None):
         for p, uv in ((a, ua), (b, ub), (c, uc)):
             pos.extend(p)
             nor.extend(n)
-            tex.extend(atlas.to_atlas(mat, *uv))
+            tex.extend(lay.to_atlas(mat, *uv))
     return pos, nor, tex
 
 
@@ -167,7 +168,7 @@ def export(model, path, texture_png=None, texture_uri="atlas.png", clips=None, s
         for n, p in model.parts.items():
             node = part_node(n, p)
             if p.mesh.tris:
-                meshes.append({"name": n, "primitives": [add_primitive(*_vertices(p.mesh.tris))]})
+                meshes.append({"name": n, "primitives": [add_primitive(*_vertices(p.mesh.tris, None, model))]})
                 node["mesh"] = len(meshes) - 1
             nodes.append(node)
         scene_nodes = roots
@@ -178,7 +179,7 @@ def export(model, path, texture_png=None, texture_uri="atlas.png", clips=None, s
         ibm = array("f")
         for n, p in model.parts.items():
             w = _m4(model.world_matrix(n))
-            ppos, pnor, ptex = _vertices(p.mesh.tris, w)
+            ppos, pnor, ptex = _vertices(p.mesh.tris, w, model)
             pos.extend(ppos)
             nor.extend(pnor)
             tex.extend(ptex)

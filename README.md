@@ -1,8 +1,9 @@
 # Procibattle
 
-Procedural generators for a small Python RTS. One seed gives you units, buildings, scenery,
-textures, maps, effects, UI, sound effects, music, names and whole factions, all in one
-consistent style.
+Procedural game-asset generators. It began as the generators for a small Python RTS: one seed
+gives you units, buildings, scenery, textures, maps, effects, UI, sound effects, music, names and
+whole factions, all in one consistent style. On top of that, [asset kits](#asset-kits) add
+low-poly asset sets for other games in the same style, starting with modular roads and a city.
 
 ![every unit](docs/units.png)
 
@@ -22,6 +23,9 @@ consistent style.
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, stingers, MIDI | numpy (MIDI: stdlib) |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
+| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city` | stdlib |
+| [Roads](#roads) | `kits.roads`, `signs` | modular 8 m road tiles, signs, traffic lights, street lights, barriers | stdlib |
+| [City](#city) | `kits.city` | shops, apartments, offices, towers, cars, buses, street furniture | stdlib |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
 
 Everything is deterministic: the same seed always gives the same result.
@@ -57,7 +61,7 @@ assets/
 
 Run `python -m procibattle <command> -h` for the options of each command: `models`, `textures`,
 `sprites`, `preview`, `names`, `sfx`, `music`, `effects`, `emblems`, `ui`, `map`, `faction`,
-`export` and `all`.
+`export`, `kits`, `kit` and `all`.
 
 For a ready-to-use bundle for one engine, see [Engine exports](#engine-exports):
 
@@ -75,6 +79,89 @@ python -m procibattle export --target godot      # or raylib, pygame, gltf, tile
   y south, from the top-left corner.
 - **Audio:** 22050 Hz, 16-bit WAV. Music is stereo and sound effects are mono.
 - **Images:** RGBA or RGB `uint8` numpy arrays, written as PNG by `pngio` (with no Pillow needed).
+
+## Asset kits
+
+![a street built from the roads and city kits, textured and flat](docs/street.png)
+
+Every generator registers its assets in one catalogue, `procibattle.registry`. A kit is a set of
+assets that share a style and an atlas layout. List them with `python -m procibattle kits`:
+
+| Kit | Layout | Assets |
+|---|---|---|
+| `rts` | `rts` (8x8 tiles) | tank, plane, boat, soldier, building, prop: everything in the sections below |
+| `roads` | `urban` (8x16) | road, sign, traffic_light, street_light, guardrail, bollard, speed_bump, cone |
+| `city` | `urban` (8x16) | building, car, bench, bin, hydrant, bus_stop, kiosk, planter, billboard, street_box, rooftop, fountain |
+
+```sh
+python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
+python -m procibattle kit --kits city --assets car,building --style flat --embed
+python -m procibattle export --target godot,pygame --kits roads,city --views iso,topdown
+```
+
+`kit` writes `<out>/kits/<kit>/models/<asset>_<variant>_<seed>.glb` (plus `.obj` and a `.json`
+with parts and meta) and one atlas per layout in `<out>/kits/<kit>/textures/`. `export` takes
+`--kits` too: assets from other kits go into a sub-folder per kit, and their sheets have four
+rotations (r0, r90, r180, r270) instead of eight directions. The rts kit keeps its own file names,
+and maps are only written when it is included. The pygame demo opens a gallery of every sheet
+when the bundle has no map (`python pygame_demo.py --gallery` shows it for any bundle).
+
+**Atlas layouts.** The `rts` layout is the 8x8 grid described under [Textures](#textures). The
+`urban` layout is 8x16 (a 512 x 1024 texture at the default 64 px tile). It keeps the shared
+materials (metal, glass, concrete, brick, windows, doors, foliage…) and adds asphalt, paving,
+kerbs, road paint, sign faces, traffic-light lamps, shopfronts, awnings, billboards, neon, office
+glass, siding, shingles and seven car paints. A model names its layout in `model.meta["atlas"]`,
+and every exporter and the renderer look it up there. Lamps and neon are drawn unlit (full
+brightness) in rendered sprites.
+
+![the urban atlas, textured and flat](docs/urban_atlas.png)
+
+**Flat style.** `--style flat` (or `texgen.atlas_image(..., style="flat")`) gives the same atlas
+with plain colours: one colour per material tile, and two to four colours for the tiles that
+carry a design (signs, windows, shopfronts, billboards), so the text and symbols stay readable.
+The models are unchanged, so you can swap atlases at run time.
+
+**Grid.** The kits use the same square grid as the maps, seen top-down or as a diamond in
+isometric views. Road tiles are 8 m (two map cells), and building footprints are whole multiples
+of 4 m, so everything snaps together.
+
+### Roads
+
+![the roads kit](docs/roads.png)
+
+- **Tiles** (`road`): straight, crosswalk, corner, tee, cross, end, plaza and parking, each 8 x 8 m
+  and centred on the origin. A 5.5 m carriageway runs between 1.25 m sidewalks with 0.15 m kerbs
+  and rounded kerb corners. `meta["connects"]` lists the open sides as letters of `nesw` (north is
+  -z) for the unrotated tile: straight is `ns`, corner `se`, tee `esw`, cross `nesw`. Rotate a tile
+  about y in 90 degree steps to get the other directions. Asphalt and paving UVs are anchored to
+  the world grid, so neighbouring tiles continue the texture, and centre dashes line up across tile
+  edges. Markings are thin decals 12 mm above the road. Traffic drives on the right.
+- **Signs** (`sign`): stop, yield, speed, no entry, warning, info, parking, crossing, no parking,
+  a street name plate and a direction board. Each plate's outline matches the painted design
+  (octagon, triangle, circle…), and the back is plain metal.
+- **Lights**: traffic lights (pole, overhead, pedestrian) whose lamps are separate parts listed in
+  `meta["lamp_parts"]` (red, amber, green, top to bottom) so the game can switch them; street
+  lights (modern, double, classic).
+- **Barriers**: guardrail (straight, end), bollards, speed bumps and tables, cones, barrels and
+  A-frame signs.
+
+### City
+
+![the city kit](docs/city.png)
+
+- **Buildings** (`building`): shop (8 x 8 m), corner shop (12 x 12), apartment (12 x 12),
+  office and tower (16 x 16). They face +z with the entrance on that side; the seed picks the
+  number of floors, the materials, the shop sign and the rooftop clutter. `meta` holds
+  `footprint`, `footprint_tiles` (4 m cells), `floors`, `floor_height`, `height` and `entrance`.
+- **Vehicles** (`car`): sedan, hatchback, taxi, van, pickup, bus and box truck. Each wheel is its
+  own part (`meta["wheels"]`) under the `body`, and the clips are `idle` and `drive` (the wheels
+  turn, as a four-frame loop).
+- **Street furniture**: benches, bins (litter, wheelie, recycling, dumpster), hydrants, bus stops,
+  kiosks, planters and trees in boxes, billboards, mailboxes, parking meters, vending machines,
+  phone booths, bike racks, news boxes, fountains, and rooftop items (AC units, vents, water
+  tanks, stair huts, antennas, dishes). Their `meta` has `footprint_radius` and `blocks_movement`.
+
+Shop and billboard names are made up by the generator, so the kit carries no real brands.
 
 ## Units
 
@@ -439,7 +526,26 @@ img = render.render(units.soldier("rocket", 2, "aim"), texgen.atlas_image(), siz
 `mesh.py` has the building blocks the generators use: `box`, `hexa`, `extrude`, `loft`,
 `cylinder`, `sphere`, `wing` and `panel`, along with transforms and the `Model` hierarchy with
 its exporters. Materials are the atlas slot names, and UVs are set for every face automatically,
-so a new part is textured as soon as you build it.
+so a new part is textured as soon as you build it. For architecture there are `flat_poly`,
+`wall` and `prism`, which take any (also concave) footprint and tile the texture every `cell`
+metres instead of stretching one tile over the whole face, plus `triangulate` and `arc`.
+
+The registry builds any asset from any kit by name:
+
+```python
+from procibattle import registry, mesh, texgen, pngio
+
+for asset in registry.assets(tags=["street"]):      # or registry.assets("city")
+    print(asset.id, asset.variants)
+bus = registry.build("city/car", "bus", seed=4)     # meta: atlas, kit, asset, variant, seed, tags
+atlas = texgen.atlas_image(layout=bus.meta["atlas"], style="flat")
+mesh.export_glb(bus, "bus.glb", texture_png=pngio.encode_png(atlas))
+clips = registry.get("car").clips("bus", 4)         # {"idle": ..., "drive": ...}
+```
+
+To add a kit, write `procibattle/kits/<name>.py` with builder functions `(variant, seed)` that
+return a `Model`, call `registry.register(kit, name, builder, variants, tags, layout)` for each
+asset, and add the module name to `registry.KIT_MODULES`.
 
 ## Development
 
@@ -459,6 +565,9 @@ The tests check that:
 - glTF keyframes rebuild every clip frame exactly, in both the node and skinned layouts
 - sheet anchors sit on the feet, tile edges match, and map layers cover every cell
 - every engine format parses, and small bundles contain what each engine needs
+- every kit asset builds in its atlas layout with UVs inside its tiles, road tiles connect on the
+  sides they claim, sign plates match their designs, buildings fit their footprints, and cars
+  have four wheels on the ground
 
 The GLB and glTF files pass the Khronos glTF validator with no errors or warnings. The bundles
 were also loaded in Godot 4.3 (sprite frames, tile sets, maps, GLB animations), in raylib 6.2
