@@ -125,6 +125,12 @@ class KitTests(unittest.TestCase):
         stairwells = sum(f["kind"] == "stairs_down" for f in d.features)
         flat = sum(1 for c in d.open_cells() if d.at(*c) == dungeon.FLOOR) - stairwells
         self.assertEqual(floors, flat)
+        # sockets move with their parts: the start socket sits on the start cell of the centred map
+        world = m.world_matrix(socks["start"]["part"])
+        pos = [sum(world[r][c] * v for c, v in enumerate([*socks["start"]["pos"], 1.0])) for r in range(3)]
+        sx, sz = d.world(*d.start)
+        self.assertAlmostEqual(pos[0], sx - 24.0, places=4)
+        self.assertAlmostEqual(pos[2], sz - 24.0, places=4)
 
     def test_cutaway(self):
         def wall_top(cutaway):

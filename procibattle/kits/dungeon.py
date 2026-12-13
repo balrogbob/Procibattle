@@ -1192,9 +1192,6 @@ def _recentre(m, d):
     for p in m.parts.values():
         if p.parent is None:
             p.offset = (p.offset[0] - ox, p.offset[1], p.offset[2] - oz)
-    for s in asm.sockets(m).values():
-        if m.parts[s["part"]].parent is None and "/" not in s["part"]:
-            s["pos"] = [s["pos"][0] - ox, s["pos"][1], s["pos"][2] - oz]
     for inst in m.meta.get("instances", []):
         inst["pos"] = [round(inst["pos"][0] - ox, 4), inst["pos"][1], round(inst["pos"][2] - oz, 4)]
     m.meta["origin"] = [-ox, 0.0, -oz]
