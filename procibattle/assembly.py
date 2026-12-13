@@ -159,7 +159,8 @@ def scene(name, layout="rts", **meta):
 
 def place(scene_model, model, pos=(0.0, 0.0, 0.0), turn=0.0, name=None, rot=None):
     """Put `model` into a prefab at pos, turned `turn` radians about y (or
-    with a full euler `rot`). Its parts go under a group node called `name`.
+    with a full euler `rot`). Its parts go under a group node called `name`;
+    its sockets, joints and colliders come along, renamed to match.
     Models in another atlas layout are retargeted to the prefab's layout."""
     lay = scene_model.meta.get("atlas", "rts")
     if model.meta.get("atlas", "rts") != lay:
@@ -175,6 +176,8 @@ def place(scene_model, model, pos=(0.0, 0.0, 0.0), turn=0.0, name=None, rot=None
         scene_model.meta.setdefault("sockets", {})[f"{name}/{sname}"] = dict(s, part=f"{name}/{s['part']}")
     for j in model.meta.get("joints", []):
         scene_model.meta.setdefault("joints", []).append(dict(j, part=f"{name}/{j['part']}"))
+    for c in colliders(model):
+        scene_model.meta.setdefault("colliders", []).append(dict(c, part=f"{name}/{c['part']}"))
     return name
 
 

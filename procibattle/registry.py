@@ -17,7 +17,7 @@ Standard library only.
 
 import importlib
 
-KIT_MODULES = ["rts", "roads", "city", "kitbash", "construction", "suburbs", "town", "western", "medieval"]  # procibattle.kits.<name>; each registers its assets on import
+KIT_MODULES = ["rts", "roads", "city", "kitbash", "construction", "suburbs", "town", "western", "medieval", "forest", "desert"]  # procibattle.kits.<name>; each registers its assets on import
 
 _ASSETS = {}
 _LOADED = False

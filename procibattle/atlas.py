@@ -466,3 +466,53 @@ RUSTIC = register_layout(Layout(
              "boards_red", "boards_white", "boards_blue", "boards_green", "thatch", "wood_shingle", "fieldstone",
              "logs", "log_end", "window_old", "window_leaded", "door_plank", "barrel", "rope", "sign_western",
              "sign_western_2", "sign_medieval", "wanted", "stripes_red", "stripes_blue", "roof_tile", "roof_metal"}))
+
+
+# --------------------------------------------------------------------------- wilds layout
+
+WILDS_SLOTS = [
+    # shared with the other atlases (painted the same way)
+    "metal", "iron", "rust", "glow", "fire", "planks", "dark_wood", "oak",
+    "logs", "log_end", "weathered", "canvas", "rope", "leather", "cloth_red", "cloth_blue",
+    "stripes_red", "stripes_blue", "crate", "barrel", "sacks", "thatch", "hay", "flowers",
+    "stone", "ashlar", "carved", "sandstone", "moss_stone", "terracotta", "adobe", "bone",
+    "gold", "crystal", "obsidian", "char", "bark", "leaves", "pine", "palm",
+    "rock", "dirt", "grass", "sand", "mud", "water", "gravel",
+    # forest (naturetex.py)
+    "bark_birch", "bark_dark", "bark_red", "leaves_dark", "leaves_light", "leaves_autumn", "leaves_gold", "blossom",
+    "willow", "pine_dark", "snow", "ice", "moss", "fern", "forest_floor", "needles",
+    "mushroom_red", "mushroom_brown", "fungus", "lichen", "reeds", "lily_pad", "berries", "trail",
+    "ash",
+    # desert (naturetex.py)
+    "cactus", "agave", "sage", "dry_grass", "twigs", "palm_trunk", "dune", "cracked_earth",
+    "red_rock", "red_sand", "salt", "bloom", "rug",
+]
+
+WILDS_COLOURS = {
+    "bark_birch": (214, 210, 200), "bark_dark": (62, 50, 40), "bark_red": (128, 70, 48),
+    "leaves_dark": (40, 84, 40), "leaves_light": (110, 160, 60), "leaves_autumn": (196, 92, 38),
+    "leaves_gold": (214, 168, 50), "blossom": (236, 170, 190), "willow": (120, 150, 70), "pine_dark": (34, 64, 44),
+    "snow": (236, 240, 246), "ice": (180, 214, 236), "moss": (86, 118, 50), "fern": (70, 130, 56),
+    "forest_floor": (96, 74, 50), "needles": (130, 94, 60), "mushroom_red": (190, 40, 36),
+    "mushroom_brown": (140, 100, 64), "fungus": (226, 214, 186), "lichen": (128, 132, 112), "reeds": (150, 150, 80),
+    "lily_pad": (60, 120, 60), "berries": (60, 90, 50), "trail": (150, 120, 86), "ash": (96, 94, 92),
+    "cactus": (80, 128, 72), "agave": (100, 140, 130), "sage": (140, 150, 120), "dry_grass": (196, 170, 110),
+    "twigs": (150, 120, 84), "palm_trunk": (130, 100, 70), "dune": (222, 190, 136), "cracked_earth": (190, 150, 110),
+    "red_rock": (176, 96, 62), "red_sand": (200, 120, 78), "salt": (236, 232, 222), "bloom": (230, 80, 120),
+    "rug": (150, 50, 40),
+}
+
+
+def _wilds_colours():
+    out = {}
+    for src in (FIXED_COLOURS, URBAN_COLOURS, KITBASH_COLOURS, RUSTIC_COLOURS, WILDS_COLOURS):
+        out.update({k: v for k, v in src.items() if k in WILDS_SLOTS})
+    return out
+
+
+WILDS = register_layout(Layout(
+    "wilds", WILDS_SLOTS, 8, 16, _wilds_colours(),
+    unlit={"glow", "fire"},
+    graphic={"crate", "barrel", "flowers", "thatch", "logs", "log_end", "weathered", "stripes_red", "stripes_blue",
+             "ashlar", "carved", "moss_stone", "bark_birch", "blossom", "mushroom_red", "lily_pad", "berries",
+             "cactus", "palm_trunk", "cracked_earth", "red_rock", "bloom", "rug"}))

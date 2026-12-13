@@ -23,11 +23,12 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, stingers, MIDI | numpy (MIDI: stdlib) |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
-| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval` | stdlib |
+| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert` | stdlib |
 | [Roads](#roads) | `kits.roads`, `signs` | modular 8 m road tiles, signs, traffic lights, street lights, barriers | stdlib |
 | [City](#city) | `kits.city` | shops, apartments, offices, towers, cars, buses, street furniture | stdlib |
 | [Construction](#construction) | `kits.construction`, `sitetex` | site machines with working arms, tower cranes, scaffolding, buildings going up, cabins, fences, stacks, piles, site ground tiles | stdlib |
 | [Suburbs and small towns](#suburbs-and-small-towns) | `kits.suburbs`, `kits.town`, `kits.western`, `kits.medieval`, `kits.houses`, `towntex` | houses, yards and lots; a modern rural town with farms; an old west main street; a walled medieval village; in three eras | stdlib |
+| [Forest, desert and scatter](#forest-desert-and-scatter) | `kits.forest`, `kits.desert`, `kits.nature`, `scatter`, `naturetex` | trees in four seasons, bushes, plants, rocks, deadwood, camps, ponds and streams; cacti, palms, desert plants, red-rock formations, dunes, ruins, oases; scattered patches of either | stdlib |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
 | [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
@@ -115,6 +116,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `town` | `urban` (8x16) | building, farm, vehicle, farm_prop, farm_fence, field |
 | `western` | `rustic` (8x16) | building, wagon, prop, fence, boardwalk, street |
 | `medieval` | `rustic` (8x16) | building, town_wall, cart, prop, fence, ground |
+| `forest` | `wilds` (8x16) | tree, bush, plant, rock, debris, camp, water, ground, patch |
+| `desert` | `wilds` (8x16) | cactus, plant, tree, rock, dune, ruin, camp, water, ground, patch |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -152,6 +155,15 @@ sacks, rope, painted name boards, hanging trade signs, a wanted poster and strip
 Lamps and fire are unlit.
 
 ![the rustic atlas, textured and flat](docs/rustic_atlas.png)
+
+The `wilds` layout (8x16) is for the forest and desert kits. Next to the shared foliage, bark,
+rock, earth, water, stone and camp materials it has birch, dark and red bark, foliage for each
+season (dark, light, autumn, gold), blossom, willow, dark needles, snow, ice, moss, ferns, leaf
+and needle litter, mushroom caps, lichen, reeds, lily pads, berries, trails and ash; and for the
+desert cactus, agave, sage, dry grass, twigs, palm trunks, rippled dunes, cracked earth, banded
+red rock, red sand, salt, flowers and a woven rug. Fire is unlit.
+
+![the wilds atlas, textured and flat](docs/wilds_atlas.png)
 
 **Flat style.** `--style flat` (or `texgen.atlas_image(..., style="flat")`) gives the same atlas
 with plain colours: one colour per material tile, and two to four colours for the tiles that
@@ -329,6 +341,74 @@ asm.attach(fence, "end_b", gate, "end_a", prefix="gate/")       # the gate hangs
 wall = registry.build("medieval/town_wall", "straight", length=12.0)
 asm.attach(wall, "end_b", registry.build("medieval/town_wall", "round_tower"), "end_a", prefix="tower/")
 ```
+
+### Forest, desert and scatter
+
+![scattered patches: woodland, an autumn clearing, a winter pine forest, cactus flats, an oasis and a canyon](docs/wilds_patches.png)
+
+Two kits for the land between the towns, on the shared `wilds` atlas:
+
+- **`forest`**: oak, birch, maple, willow, blossom, sapling, pine, spruce, redwood and dead
+  trees; round, berry, fern, flowering, juniper and bramble bushes; grass, wildflowers,
+  mushrooms, toadstools, reeds and lily pads; boulders, mossy rocks, clusters, slabs, outcrops,
+  pebbles and a standing stone; fallen and hollow logs, stumps, branches, leaf piles and a log
+  pile; a campfire (`burn` clip), tent, lean-to, log seats, chopping block, firewood store, deer
+  stand, trail sign, log bridge and stepping stones; a pond, a marsh and a stream; and ground
+  tiles (leaf litter, needles, moss, grass, a trail, snow).
+- **`desert`**: saguaro, barrel, prickly pear, cholla and organ-pipe cacti (odd seeds mostly in
+  flower); agave, yucca, Joshua tree, sagebrush, tumbleweed (`roll` clip), dry grass, ocotillo
+  and wildflowers; date and fan palms, acacia, mesquite and a dead tree; sandstone and red
+  boulders, a hoodoo, a natural arch, a 20 m butte, rock piles and slabs; mound, ridge and
+  crescent dunes; ruins (a column, a broken column, a wall, a gate, an obelisk, steps, a well);
+  a nomad tent, campfire, pots, a rug, a cattle skull, a ribcage, a wagon wreck and a signpost;
+  an oasis pool and a spring; and ground tiles (sand, dunes, cracked earth, red sand, rocky,
+  a salt flat).
+
+Trees, bushes and forest rocks take `season`: `summer`, `autumn`, `winter` or `spring`.
+Broadleaves turn and then drop their leaves, conifers, junipers and rocks carry snow in winter,
+and the blossom tree flowers in spring. Trees, bushes, palms and yuccas hang their foliage on a
+`crown` part that rocks in the `sway` clip, and every tree has a box collider round its trunk
+(`meta["trunk_radius"]`), so units walk under the canopy. Models report `height` and
+`footprint` (a radius) in their meta.
+
+![the forest kit through the seasons](docs/forest_seasons.png)
+
+![the forest kit](docs/forest.png)
+![the desert kit](docs/desert.png)
+
+**Scatter.** `procibattle.scatter` fills a stretch of ground with assets from any kit. A
+scatter is a list of layers placed big things first. Each layer spreads one asset with
+Poisson-disc sampling (natural, never gridded), keeps a `radius` clear of what earlier layers
+placed (a trunk, not the whole canopy, so bushes still grow under trees), and can `cluster` into
+clumps and glades: below 0 it gathers in the glades instead, so grass grows where the trees are
+not. Each variant is built from a small pool of `seeds`, so a scene stays cheap to instance.
+`keep_out` circles and `paths` (polylines with a width) stay clear.
+
+```python
+from procibattle import scatter
+
+layers = [scatter.Layer("forest/tree", {"oak": 3, "birch": 1}, spacing=6, radius=0.8, cluster=0.5,
+                        params={"season": "autumn"}),
+          scatter.Layer("forest/bush", spacing=3, density=0.5, radius=0.6),
+          scatter.Layer("forest/plant", {"grass": 4, "mushrooms": 1}, spacing=1.5, cluster=-0.6)]
+items = scatter.plan(layers, size=32, seed=7)            # [{"asset", "variant", "seed", "pos", "turn"}, ...]
+scene = scatter.scatter(layers, size=32, seed=7, ground=("forest/ground", "forest_floor"),
+                        paths=[([(0, -16), (0, 16)], 3.0)])
+```
+
+`plan` returns only where things go, for an engine that instances its own copies. `scatter`
+builds the prefab on 8 m ground tiles; its `meta["instances"]` lists every item, and the trees'
+colliders and sway joints come along with them. Ready-made patches are assets too:
+`forest/patch` (woodland, pine forest, birch grove, redwoods, a clearing with a camp beside a
+trail, a swamp with ponds) and `desert/patch` (dunes, cactus flats, an oasis, a canyon under a
+butte, scrub, a salt flat), with `size`, `density` and, for the forest, `season`:
+
+```sh
+python -m procibattle kit --kits forest --assets patch --variants clearing --param size=48 \
+    --param season=autumn --formats glb,vox --vpm 16
+```
+
+![a swamp and a dune field in the flat style](docs/wilds_flat.png)
 
 ### Kitbash
 
@@ -890,6 +970,7 @@ python -m unittest discover tests     # or: python -m pytest tests
 python tools/make_docs.py             # regenerate the images in docs/
 python tools/make_docs.py kits        # only the kit images
 python tools/make_docs.py towns       # only the suburbs, town, western and medieval images
+python tools/make_docs.py wilds       # only the forest, desert and scatter images
 ```
 
 The tests check that:
@@ -908,6 +989,9 @@ The tests check that:
   have four wheels on the ground
 - the town kits stand on the ground, runs chain on their sockets, gates, mills and wheels move,
   and every sign word is drawn at least 7 px tall on a 64 px tile
+- the forest and desert kits stand on the ground in every season, trees drop their leaves and
+  carry snow in winter, crowns sway gently about their pivots, and scatters keep their spacing,
+  their clearances, their paths and keep-outs, and their items inside the patch
 
 The GLB and glTF files pass the Khronos glTF validator with no errors or warnings. The bundles
 were also loaded in Godot 4.3 (sprite frames, tile sets, maps, GLB animations), in raylib 6.2
