@@ -52,7 +52,7 @@ POSTER_HALVES = [(0.0, 0.0, 0.5, 1.0), (0.5, 0.0, 1.0, 1.0)]
 # building can show its own trade: urban "town_sign" / "town_sign_2" and rustic
 # "sign_western" / "sign_western_2" hold the first and last four words of each list.
 SIGN_ROWS = [(0.0, i / 4, 1.0, (i + 1) / 4) for i in range(4)]
-TOWN_SIGNS = ["DINER", "MOTEL", "GROCERY", "HARDWARE", "FEED+SEED", "TOWN HALL", "FIRE DEPT", "POST OFFICE"]
+TOWN_SIGNS = ["DINER", "MOTEL", "GROCERY", "HARDWARE", "FEED+SEED", "TOWN HALL", "FIRE DEPT", "POST"]
 WESTERN_SIGNS = ["SALOON", "HOTEL", "BANK", "SHERIFF", "GEN STORE", "LIVERY", "BARBER", "ASSAYER"]
 # Hanging trade signs of the rustic "sign_medieval" tile: a 4 x 2 grid of pictures.
 MEDIEVAL_SIGNS = ["tankard", "anvil", "loaf", "key", "boot", "fish", "horseshoe", "sword"]

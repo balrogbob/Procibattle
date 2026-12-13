@@ -277,7 +277,7 @@ def building(variant="cottage", seed=0):
             # the mill race along the right wall, and an undershot wheel turning in it
             H.walls(b, x1 + 1.9, z0 - 1.0, x1 + 2.3, z1 + 1.0, 0.0, 0.6, "fieldstone", 1.0)
             H.floor_slab(b, x1, z0 - 1.0, x1 + 1.9, z1 + 1.0, 0.0, 0.3, "fieldstone", "water", 1.0)
-            b.merge(cylinder(0.12, 0.12, 2.2, "iron", 8, "x", (x1 + 0.8, 2.0, 0.0)))
+            b.merge(cylinder(0.12, 0.12, 2.2, "iron", 8, "x", (x1 + 0.8, 2.4, 0.0)))
             wheel = Mesh()
             paddles = 12
             r = 2.0
@@ -291,7 +291,7 @@ def building(variant="cottage", seed=0):
                     for side in (-0.4, 0.4):
                         wheel.merge(box(0.08, r * 1.9, 0.1, "dark_wood", center=(side, 0.0, 0.0)), rot_x(a))
             wheel.merge(cylinder(0.3, 0.3, 1.0, "dark_wood", 8, "x"))
-            m.add("wheel", wheel, offset=(x1 + 1.1, 2.0, 0.0), parent="body")
+            m.add("wheel", wheel, offset=(x1 + 1.1, 2.4, 0.0), parent="body")
             H.joint(m, "wheel", "x", 0.0, TAU, spin=-TAU / paddles)
             ent = (-1.5, 0.4, z1)
         else:

@@ -213,7 +213,7 @@ def building(variant="diner", seed=0):
                 m.merge(box(3.0 + 0.6 * k, 0.6 * (3 - k) / 3, 0.35, "stone",
                             center=(0.0, 0.3 * (3 - k) / 3, z1 + 0.18 + 0.35 * k)))
             H.door(m, (0.0, 0.6, z1), FRONT, 1.6, 2.6, "front_door", "stone")
-            _sign(m, "POST OFFICE", 0.0, 4.2, z1, 5.6, 0.7, "stone")
+            _sign(m, "POST", 0.0, 4.2, z1, 3.2, 0.8, "stone")
             for x in (-3.4, 3.4):
                 H.window(m, (x, 2.4, z1), FRONT, 1.2, 2.2, "house_window", "stone")
             for z in (-2.5, 2.5):
