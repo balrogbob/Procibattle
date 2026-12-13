@@ -31,6 +31,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Forest, desert and scatter](#forest-desert-and-scatter) | `kits.forest`, `kits.desert`, `kits.nature`, `scatter`, `naturetex` | trees in four seasons, bushes, plants, rocks, deadwood, camps, ponds and streams; cacti, palms, desert plants, red-rock formations, dunes, ruins, oases; scattered patches of either | stdlib |
 | [Cyber city](#cyber-city) | `kits.cyber`, `cybertex` | neon towers and low-rise shops with sockets for recipes, glyph signs, holograms, street props, hover vehicles, wet streets, skybridges, whole blocks | stdlib |
 | [Recipes](#recipes) | `recipe` | your own assets: a pack asset plus added assets, primitives and edits, saved as JSON in `recipes/`; a new seed varies every part | stdlib |
+| [GUI](#gui) | `gui` | a local web page: browse every kit, tune seeds and params with a live 3D preview and its animations, build recipes from parts and primitives, make asset packs | stdlib + bundled three.js |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
 | [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
@@ -68,7 +69,7 @@ assets/
 
 Run `python -m procibattle <command> -h` for the options of each command: `models`, `textures`,
 `sprites`, `preview`, `names`, `sfx`, `music`, `effects`, `emblems`, `ui`, `map`, `faction`,
-`export`, `kits`, `kit` and `all`.
+`export`, `kits`, `kit`, `recipe`, `gui` and `all`.
 
 For a ready-to-use bundle for one engine, see [Engine exports](#engine-exports):
 
@@ -508,6 +509,32 @@ clips = recipe.clips(r, seed=4)                 # sway, with the lanterns on
 The full list of step kinds and placements is in the docstring of `procibattle/recipe.py`.
 
 ![the example recipes at four seeds](docs/recipes.png)
+
+### GUI
+
+```sh
+python -m procibattle gui                 # opens http://127.0.0.1:8765/
+python -m procibattle gui --port 9000 --no-browser --recipes my_recipes
+```
+
+A local web page (it serves only on this computer, with three.js bundled, so it works offline):
+
+- **Browse** shows every kit as thumbnails; search finds assets, variants and tags.
+- **Edit** loads one asset into a 3D view you can orbit, with its animations, textured, flat or
+  clay styles, wireframe and its sockets. The seed slider and each param rebuild it live;
+  **Variations** shows nine more seeds to pick from; **Download .glb** saves it.
+- **Start a recipe** turns the asset into a [recipe](#recipes): add kitbash parts or any other
+  asset, primitives, removals, material swaps and wear, as steps you can reorder. Place a piece on
+  a socket (click a socket marker in the view), at a point on the model's bounds, or at a position
+  with a move/rotate gizmo; parent it to a part so it follows the animation; repeat it in a ring,
+  a scatter or a row. **Save recipe** writes `recipes/<name>.json` and adds it to the custom kit,
+  where it can be edited again or used in other recipes. Since every step has its own seed, the
+  seed slider still changes the base and every added part.
+- **Pack** collects models (from the editor, or whole kits) with variants and seed ranges such as
+  `0-3,7`, and builds a zip with `.glb`, `.obj` and `.vox` models, their atlases, any recipes and a
+  manifest.
+
+![the GUI editing a cyber delivery drone](docs/gui.png)
 
 ### Kitbash
 
@@ -1074,6 +1101,8 @@ python tools/make_docs.py cyber       # only the cyber city images
 python tools/make_docs.py recipes     # only the recipe image
 ```
 
+`docs/gui.png` is a browser screenshot of `python -m procibattle gui`.
+
 The tests check that:
 
 - every model builds with outward-facing triangles, and the same seed gives the same model
@@ -1100,6 +1129,8 @@ The tests check that:
   added parts; pieces stand on sockets and drop onto surfaces, scaling keeps joints working,
   added parts ride the base's animations, and recipes in a folder load as the custom kit, in
   the order they build on each other
+- the GUI serves its page and three.js, builds GLBs with their clips, renders thumbnails, saves
+  and registers recipes, and builds packs
 
 The GLB and glTF files pass the Khronos glTF validator with no errors or warnings. The bundles
 were also loaded in Godot 4.3 (sprite frames, tile sets, maps, GLB animations), in raylib 6.2

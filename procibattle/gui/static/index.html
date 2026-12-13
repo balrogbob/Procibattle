@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>procibattle</title>
+<link rel="stylesheet" href="/app.css">
+<script type="importmap">
+{"imports": {"three": "/vendor/three/build/three.module.js",
+             "three/addons/": "/vendor/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+  <span class="logo">procibattle</span>
+  <nav>
+    <button data-tab="browse" class="on">Browse</button>
+    <button data-tab="edit">Edit</button>
+    <button data-tab="pack">Pack <span id="pack-count"></span></button>
+  </nav>
+  <span id="status" role="status"></span>
+</header>
+<main>
+  <section id="browse" class="tab on">
+    <div class="bar">
+      <div id="kits" class="chips"></div>
+      <input id="search" type="search" placeholder="Search assets">
+    </div>
+    <div id="grid" class="grid"></div>
+  </section>
+
+  <section id="edit" class="tab">
+    <aside id="panel">
+      <div id="source"></div>
+      <div id="controls"></div>
+      <div id="recipe"></div>
+    </aside>
+    <div id="view">
+      <canvas id="canvas"></canvas>
+      <div class="toolbar">
+        <select id="clip" title="Animation"></select>
+        <button id="play" title="Play or pause">Pause</button>
+        <select id="style" title="Texture style"></select>
+        <label><input type="checkbox" id="wire"> Wireframe</label>
+        <label><input type="checkbox" id="sockets" checked> Sockets</label>
+        <button id="fit" title="Frame the model">Frame</button>
+        <button id="variations">Variations</button>
+        <button id="add-pack">Add to pack</button>
+        <button id="download">Download .glb</button>
+      </div>
+      <div id="info"></div>
+      <div id="busy" hidden>Building…</div>
+    </div>
+  </section>
+
+  <section id="pack" class="tab">
+    <div class="pack-wrap">
+      <h2>Asset pack</h2>
+      <p class="hint">Add models from the Edit tab, or whole kits here. Seeds take lists and ranges like <code>0-3,7</code>.</p>
+      <div class="row">
+        <select id="pack-kit"></select>
+        <button id="pack-add-kit">Add every asset of this kit</button>
+      </div>
+      <table id="pack-items"><thead><tr><th>Model</th><th>Variants</th><th>Seeds</th><th></th></tr></thead><tbody></tbody></table>
+      <fieldset>
+        <legend>Output</legend>
+        <label><input type="checkbox" name="fmt" value="glb" checked> .glb</label>
+        <label><input type="checkbox" name="fmt" value="obj"> .obj</label>
+        <label><input type="checkbox" name="fmt" value="vox"> .vox</label>
+        <label>Style <select id="pack-style"></select></label>
+        <label>Tile <select id="pack-tile"><option>32</option><option selected>64</option><option>128</option></select> px</label>
+        <label>Voxels per metre <input id="pack-vpm" type="number" value="16" min="2" max="64"></label>
+        <label><input type="checkbox" id="pack-clips" checked> Animations</label>
+      </fieldset>
+      <button id="pack-build" class="primary">Build pack</button>
+      <progress id="pack-progress" value="0" max="1" hidden></progress>
+      <span id="pack-state"></span>
+      <a id="pack-link" hidden download="procibattle_pack.zip">Download the pack</a>
+    </div>
+  </section>
+</main>
+
+<dialog id="var-dialog">
+  <h3>Variations <small>(click one to use its seed)</small></h3>
+  <div id="var-grid" class="var-grid"></div>
+  <div class="row"><button id="var-more">More seeds</button><button id="var-close">Close</button></div>
+</dialog>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

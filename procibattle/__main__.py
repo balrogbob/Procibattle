@@ -24,6 +24,8 @@
             voxels: MagicaVoxel .vox and voxel .glb (--formats vox,voxglb)
   recipe    custom assets from recipes (a pack asset plus added parts and
             edits, see procibattle/recipe.py): new, info and build
+  gui       a local web page to browse kits, tweak seeds and params with a 3D
+            preview and its animations, build recipes and download packs
   export    engine-ready bundles: --target gltf | godot | raylib | pygame |
             tiled | phaser | libgdx | sheets (comma list or all): animated
             glTF/GLB, side / iso / top-down sprite sheets in each engine's
@@ -603,6 +605,12 @@ def _recipe(args):
                 print(f"  {base}.glb  ({m.triangle_count()} triangles)")
 
 
+def cmd_gui(args):
+    _need_numpy("gui")
+    from .gui import server
+    server.serve(args.port, not args.no_browser, args.recipes)
+
+
 def cmd_export(args):
     _need_numpy("export")
     from . import bundle
@@ -803,6 +811,12 @@ def main(argv=None):
     sp.add_argument("--style", default="textured", choices=["textured", "flat", "clay"])
     sp.add_argument("--tile", type=int, default=64, help="atlas tile size in pixels")
     sp.set_defaults(func=cmd_recipe)
+
+    sp = sub.add_parser("gui", help="a local web GUI: browse, edit with a 3D preview, recipes, packs")
+    sp.add_argument("--port", type=int, default=8765)
+    sp.add_argument("--no-browser", action="store_true", help="do not open a browser tab")
+    sp.add_argument("--recipes", default="recipes", help="where recipes are saved (default %(default)s)")
+    sp.set_defaults(func=cmd_gui)
 
     sp = sub.add_parser("export", help="engine-ready bundles (glTF, Godot, raylib, pygame, Tiled, Phaser, libGDX)")
     sp.add_argument("--target", default="all", help="gltf, godot, raylib, pygame, tiled, phaser, libgdx, sheets "
