@@ -137,6 +137,7 @@ def main():
     construction_docs()
     towns_docs()
     wilds_docs()
+    cyber_docs()
     recipes_docs()
     voxel_docs()
 
@@ -482,6 +483,21 @@ def wilds_docs():
     save("wilds_flat.png", grid([render.render(sc, wilds_flat, 600, 35, 40) for sc in (swamp, dunes)], 2, 0))
 
 
+def cyber_docs():
+    neon = texgen.atlas_image(layout="neon", tile=64)
+    save("neon_atlas.png", grid([texgen.atlas_image(layout="neon", tile=32, style=st)
+                                 for st in ("textured", "flat")], 2, 8))
+    shots = [render.render(a.build(v, 0), neon, 160, 35, 28, shadow="under")
+             for a in registry.assets("cyber") if a.name not in ("block", "tower") for v in a.variants]
+    save("cyber.png", render.contact_sheet(shots, 10))
+    towers = [render.render(registry.build("cyber/tower", v, 1, floors=14), neon, 220, 35, 22, shadow="under")
+              for v in registry.get("cyber/tower").variants]
+    save("cyber_towers.png", render.contact_sheet(towers, 6))
+    blocks = [render.render(registry.build("cyber/block", v, s, size=sz), neon, 480, 35, 35)
+              for v, s, sz in (("downtown", 0, 32), ("market", 1, 40), ("industrial", 3, 48))]
+    save("cyber_blocks.png", grid(blocks, 3, 0))
+
+
 def recipes_docs():
     """Each example recipe in recipes/ (one row) at four seeds."""
     atlases, shots = {}, []
@@ -574,12 +590,15 @@ if __name__ == "__main__":
         construction_docs()
         towns_docs()
         wilds_docs()
+        cyber_docs()
         recipes_docs()
         voxel_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:
         wilds_docs()
+    elif sys.argv[1:] == ["cyber"]:
+        cyber_docs()
     elif sys.argv[1:] == ["recipes"]:
         recipes_docs()
     else:

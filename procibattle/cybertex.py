@@ -438,9 +438,9 @@ def wet_asphalt(n, rng):
     """Dark wet asphalt with puddles that reflect neon smears."""
     out = shade(_fill(n, C["wet_asphalt"]), 0.8 + 0.35 * fbm(n, rng, 8, 4))
     puddle = fbm(n, rng, 3, 4) > 0.56
-    colour = rgb(NEONS[int(rng.integers(len(NEONS)))])[0, 0]
+    colour = rgb([NEONS[0], NEONS[1], NEONS[4]][int(rng.integers(3))])[0, 0]  # pink, cyan or purple light
     smear = value_noise_aniso(n, 2, 12, rng)
-    t = smear[puddle][:, None] * 0.45
+    t = smear[puddle][:, None] * 0.3
     out[puddle] = rgb((20, 22, 28))[0, 0] * (1 - t) + colour * t
     return out + speckle(n, rng, 8)[:, :, None]
 

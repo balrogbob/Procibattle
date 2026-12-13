@@ -1,0 +1,12 @@
+{"format": "procibattle.recipe/1", "name": "neon_tower", "seed": 0,
+ "doc": "a residential tower with a rooftop billboard, a drone on its pad, a big side screen and a holo kiosk by the door",
+ "params": {"floors": {"default": 12, "lo": 6, "hi": 40, "doc": "storeys"}},
+ "base": {"asset": "cyber/tower", "variant": "residential", "params": {"floors": "$floors", "width": 6, "depth": 5}},
+ "steps": [
+  {"id": "board", "add": "cyber/sign", "variant": "billboard", "params": {"width": 2.0, "height": 2.0},
+   "at": {"socket": "roof_bl"}},
+  {"id": "pad", "add": "cyber/prop", "variant": "drone_pad", "at": {"socket": "roof_fr"}},
+  {"id": "drone", "add": "cyber/vehicle", "variant": "delivery_drone", "params": {"hover": 0.4}, "at": {"socket": "pad/top"}},
+  {"id": "side_ad", "add": "cyber/sign", "variant": "screen", "params": {"width": 4.0, "height": 6.0},
+   "at": {"socket": "wall_r_high"}},
+  {"id": "kiosk", "add": "cyber/prop", "variant": "holo_kiosk", "at": {"anchor": [0.5, 0, 1], "offset": [2.5, 0, 1.2]}}]}

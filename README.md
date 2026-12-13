@@ -23,12 +23,13 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, stingers, MIDI | numpy (MIDI: stdlib) |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
-| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert` | stdlib |
+| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber` | stdlib |
 | [Roads](#roads) | `kits.roads`, `signs` | modular 8 m road tiles, signs, traffic lights, street lights, barriers | stdlib |
 | [City](#city) | `kits.city` | shops, apartments, offices, towers, cars, buses, street furniture | stdlib |
 | [Construction](#construction) | `kits.construction`, `sitetex` | site machines with working arms, tower cranes, scaffolding, buildings going up, cabins, fences, stacks, piles, site ground tiles | stdlib |
 | [Suburbs and small towns](#suburbs-and-small-towns) | `kits.suburbs`, `kits.town`, `kits.western`, `kits.medieval`, `kits.houses`, `towntex` | houses, yards and lots; a modern rural town with farms; an old west main street; a walled medieval village; in three eras | stdlib |
 | [Forest, desert and scatter](#forest-desert-and-scatter) | `kits.forest`, `kits.desert`, `kits.nature`, `scatter`, `naturetex` | trees in four seasons, bushes, plants, rocks, deadwood, camps, ponds and streams; cacti, palms, desert plants, red-rock formations, dunes, ruins, oases; scattered patches of either | stdlib |
+| [Cyber city](#cyber-city) | `kits.cyber`, `cybertex` | neon towers and low-rise shops with sockets for recipes, glyph signs, holograms, street props, hover vehicles, wet streets, skybridges, whole blocks | stdlib |
 | [Recipes](#recipes) | `recipe` | your own assets: a pack asset plus added assets, primitives and edits, saved as JSON in `recipes/`; a new seed varies every part | stdlib |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
 | [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
@@ -119,6 +120,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `medieval` | `rustic` (8x16) | building, town_wall, cart, prop, fence, ground |
 | `forest` | `wilds` (8x16) | tree, bush, plant, rock, debris, camp, water, ground, patch |
 | `desert` | `wilds` (8x16) | cactus, plant, tree, rock, dune, ruin, camp, water, ground, patch |
+| `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -165,6 +167,17 @@ desert cactus, agave, sage, dry grass, twigs, palm trunks, rippled dunes, cracke
 red rock, red sand, salt, flowers and a woven rug. Fire is unlit.
 
 ![the wilds atlas, textured and flat](docs/wilds_atlas.png)
+
+The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
+materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
+code walls, glowing lane lines, thrusters and vending machines (all unlit); night windows,
+curtain and mirror glass, megablock and glowing composite panels, rain-streaked concrete, wall
+tiles, roll shutters, capsule pods, graffiti, menu boards and cable bundles; wet asphalt and
+paving, grates, drone pads and taxi paint. Signs use an invented script. Like the town signs,
+every glyph and word is drawn large enough to stay crisp on a 64 px tile: glyphs are at least
+14 px with 2 px strokes, and words use the 5 x 7 font at full size.
+
+![the neon atlas, textured and flat](docs/neon_atlas.png)
 
 **Flat style.** `--style flat` (or `texgen.atlas_image(..., style="flat")`) gives the same atlas
 with plain colours: one colour per material tile, and two to four colours for the tiles that
@@ -410,6 +423,45 @@ python -m procibattle kit --kits forest --assets patch --variants clearing --par
 ```
 
 ![a swamp and a dune field in the flat style](docs/wilds_flat.png)
+
+### Cyber city
+
+`cyber` is a neon night city on the 2 m grid. Floors are 3 m, over a 4.5 m street floor:
+
+- `tower`: megablock, residential (balconies), corp_spire (glass, light strips, a drone pad),
+  arcology (stepped tiers), stacked (offset blocks, wall AC units), pagoda (tiers with neon
+  eaves). Params are `floors`, `width` and `depth` (in 2 m modules) and `signs`.
+- `building`: shop_row, noodle_bar, capsule_hotel, clinic, arcade, garage, with `floors`,
+  `width` and `signs`.
+- `sign`: blade, bar, screen, holo (it spins), arrow, cross, billboard; `prop`: vending
+  machines, holo kiosks, steam vents, AC units (the fan turns), antennas, dishes, bollards,
+  barriers, trash, food carts, benches, street lamps, cameras (they pan), drone pads, water
+  tanks, generators, cable poles.
+- `vehicle`: hover car, taxi, bike, cargo van and delivery drone. The hull bobs (a `hover`
+  clip), the drone's rotors spin, and `hover` sets the height.
+- `street`: 8 m tiles (straight, crossing, t_junction, plaza, alley) of wet asphalt with
+  glowing lane lines, raised sidewalks and drains; `meta["connects"]` lists their open sides.
+- `walkway`: skybridge, maglev rail, pipe run (all chain on `end_a`/`end_b` over `length`),
+  stairs.
+- `block`: downtown, market, residential and industrial blocks as prefabs, with buildings on
+  non-overlapping lots facing the streets, props on the sidewalks and hover traffic.
+
+Every tower and building carries sockets for recipes: `roof`, `roof_fl/fr/bl/br`,
+`wall_<f|b|l|r>_low/high`, `corner_fl/fr/bl/br` and `door`. Signs mount on their back, so a
+recipe hangs one on any wall socket. Signs are a separate `signs` part and rooftop gear a
+`roof` part, so a recipe can remove them. `recipes/neon_tower.json` adds a rooftop
+billboard, a drone on its pad, a side screen and a kiosk to a residential tower.
+
+```sh
+python -m procibattle kit --kits cyber --assets tower --param floors=30 --seeds 0-3
+python -m procibattle kit --kits cyber --assets block --variants downtown --param size=48 --formats glb,vox --vpm 8
+```
+
+![cyber city assets](docs/cyber.png)
+
+![the six towers](docs/cyber_towers.png)
+
+![downtown, market and industrial blocks](docs/cyber_blocks.png)
 
 ### Recipes
 
@@ -1018,6 +1070,7 @@ python tools/make_docs.py             # regenerate the images in docs/
 python tools/make_docs.py kits        # only the kit images
 python tools/make_docs.py towns       # only the suburbs, town, western and medieval images
 python tools/make_docs.py wilds       # only the forest, desert and scatter images
+python tools/make_docs.py cyber       # only the cyber city images
 python tools/make_docs.py recipes     # only the recipe image
 ```
 
@@ -1040,6 +1093,9 @@ The tests check that:
 - the forest and desert kits stand on the ground in every season, trees drop their leaves and
   carry snow in winter, crowns sway gently about their pivots, and scatters keep their spacing,
   their clearances, their paths and keep-outs, and their items inside the patch
+- the cyber kit builds in the neon atlas and stands on the ground; floors set tower heights;
+  wall sockets sit on their faces and a recipe hangs a sign on one; block lots never overlap;
+  hover vehicles bob and rotors spin; glyphs and words stay crisp at 64 px
 - recipes build the same model from the same seed, and a new seed changes both the base and the
   added parts; pieces stand on sockets and drop onto surfaces, scaling keeps joints working,
   added parts ride the base's animations, and recipes in a folder load as the custom kit, in
