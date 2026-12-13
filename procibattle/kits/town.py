@@ -469,15 +469,7 @@ def vehicle(variant="tractor", seed=0):
 
 def vehicle_clips(variant, seed):
     """idle, and drive: the wheels turn (12-sided, so 30 degrees loops)."""
-    clips = H.idle(lambda: vehicle(variant, seed))
-    frames = []
-    for k in range(4):
-        v = vehicle(variant, seed)
-        for w in v.meta["wheels"]:
-            v.parts[w].rot = (k * (TAU / 12) / 4, 0.0, 0.0)
-        frames.append(v)
-    clips["drive"] = {"models": frames, "fps": 12, "loop": True, "rigid": True}
-    return clips
+    return H.drive_clips(lambda: vehicle(variant, seed))
 
 
 PROPS = ["hay_round", "hay_square", "hay_stack", "trough", "fuel_tank", "pump_jack", "picnic_table", "scarecrow",

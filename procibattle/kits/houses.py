@@ -455,6 +455,20 @@ def idle(build):
     return {"idle": {"models": [build()], "fps": 1, "loop": True, "rigid": True}}
 
 
+def drive_clips(build, step=math.pi / 6):
+    """idle, and drive: every part in meta["wheels"] turns about its axle (x).
+    step is the wheel's symmetry angle (30 degrees for 12 sides), so 4 frames loop."""
+    clips = idle(build)
+    frames = []
+    for k in range(4):
+        v = build()
+        for w in v.meta["wheels"]:
+            v.parts[w].rot = (k * step / 4, 0.0, 0.0)
+        frames.append(v)
+    clips["drive"] = {"models": frames, "fps": 12, "loop": True, "rigid": True}
+    return clips
+
+
 def sheet(a, b, y0, y1, mat, cell=1.0, m=None):
     """A thin vertical sheet from ground point a to b ((x, z)) seen from both sides."""
     m = m if m is not None else Mesh()
