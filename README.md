@@ -26,6 +26,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city` | stdlib |
 | [Roads](#roads) | `kits.roads`, `signs` | modular 8 m road tiles, signs, traffic lights, street lights, barriers | stdlib |
 | [City](#city) | `kits.city` | shops, apartments, offices, towers, cars, buses, street furniture | stdlib |
+| [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
 
 Everything is deterministic: the same seed always gives the same result.
@@ -99,6 +100,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `rts` | `rts` (8x8 tiles) | tank, plane, boat, soldier, building, prop: everything in the sections below |
 | `roads` | `urban` (8x16) | road, sign, traffic_light, street_light, guardrail, bollard, speed_bump, cone |
 | `city` | `urban` (8x16) | building, car, bench, bin, hydrant, bus_stop, kiosk, planter, billboard, street_box, rooftop, fountain |
+| `kitbash` | `kitbash` (8x16) | 29 part families, about 160 variants: see [Kitbash](#kitbash) |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -127,6 +129,10 @@ brightness) in rendered sprites, and exported as emissive (see [Conventions](#co
 with plain colours: one colour per material tile, and two to four colours for the tiles that
 carry a design (signs, windows, shopfronts, billboards), so the text and symbols stay readable.
 The models are unchanged, so you can swap atlases at run time.
+
+**Clay style.** `--style clay` makes every tile a light grey that keeps a faint relief of its
+detail (panel seams, bricks, bolts), like an untextured sculpt. It is meant for blocking out
+levels and for judging shapes; the file is `atlas_<layout>_clay.png`.
 
 **Grid.** The kits use the same square grid as the maps, seen top-down or as a diamond in
 isometric views. Road tiles are 8 m (two map cells), and building footprints are whole multiples
@@ -169,6 +175,101 @@ of 4 m, so everything snaps together.
   tanks, stair huts, antennas, dishes). Their `meta` has `footprint_radius` and `blocks_movement`.
 
 Shop and billboard names are made up by the generator, so the kit carries no real brands.
+
+### Kitbash
+
+![every kitbash part](docs/kitbash.png)
+
+Parts for building your own models and props, in the same low-poly style. Each is a small model
+with its own seed-driven colour scheme, standing on y = 0 (or lying in the plane it mounts to),
+with **sockets** where other parts fit and **joints** on the parts that move.
+
+- **Mechanical:** `joint` (clevis, hinge, knuckle, universal, ball, turntable), `piston`
+  (hydraulic, pneumatic, telescopic), `link` (arms, link plates, dogbone, gusset, cam, L bracket),
+  `gear` (spur, sprocket, pulley, ring, bevel, hand wheel), `rotor` (propeller, fan, turbine,
+  impeller), `fastener` (bolts, nuts, rivets, screws, washers, stud rows), `cap` (discs, domes,
+  hubs, vent caps, lenses, ports, a dish), `tool` (gripper, claw, drill, welder, magnet).
+- **Surfaces and machinery:** `panel` (inset, armour, hex, vent, grille, screen, tread, louvre,
+  hatch, crate), `housing` (motor, power cell, capsule, tank, junction box, servo, sensor, lamp,
+  thruster, radiator, battery, generator), `pipe` (straight, elbows, tee, cross, reducer, valve,
+  coupling, hose, cable, bundle).
+- **Structure:** `beam` (I, H, C, angle, T, box, tube and round sections), `truss` (flat, box, triangle),
+  `rail` (ladders, handrails, grab handles), `pylon` (stacked sci-fi pylon with fins, lattice
+  mast, obelisk).
+- **Architecture:** `column` (plain, fluted, square, clustered, twisted, broken), `arch` (round,
+  pointed, segmental), `trim` (cornice, step, plinth, dentil, crenellation, chevron, bead, rope),
+  `ornament` (finial, corbel, keystone, rosette, crest, spike, urn), `balustrade`,
+  `window_frame` (gothic with stained glass, round, arrow slit, square), `buttress` (stepped,
+  flying).
+- **Fantasy:** `crystal`, `light` (brazier, lantern, torch, candles, sconce), `chain`,
+  `rune_stone` (with glowing runes), `banner`.
+- **Assemblies** (`assembly`): robot arm, saw arm, turret mount, mech leg, crane arm and sensor
+  mast, snapped together from the parts above. They keep every joint, so their `work` clip moves
+  the whole rig.
+- **Greebles** (`greeble`): a plate packed with small parts that never overlap, in sci-fi,
+  industrial, ornate or pipe styles. `kitbash.greeble_surface(width, depth, style, seed, density)`
+  returns just the mesh, to merge onto any flat face of your own models.
+
+![the kitbash assemblies](docs/kitbash_assemblies.png)
+
+The `kitbash` atlas layout (8x16) has the shared materials plus painted and bare metals (chrome,
+brass, copper, gold, bronze, iron), panels, vents, tread plate, hex mesh, carbon, screens, light
+strips, hoses and cables, and stone, wood and fantasy materials (marble, sandstone, ashlar,
+carved stone, moss, terracotta, runes, crystal, fire, stained glass, leather, cloth, bone,
+obsidian). Screens, lamps, light strips, runes, fire, crystal and stained glass are emissive.
+
+![the kitbash atlas: textured, flat and clay](docs/kitbash_atlas.png)
+
+**Parameters.** Most parts take sizes as well as a variant and seed: a piston's `length`,
+`radius` and `extend`, a gear's `radius` and `teeth`, a beam's `length`, a greeble's `width`,
+`depth` and `density`, and so on. `python -m procibattle kits` lists them with their ranges.
+Values outside the range are clamped, unknown names are an error, and the values used are kept
+in `meta["params"]`.
+
+```sh
+python -m procibattle kit --kits kitbash --preview                   # everything, with a contact sheet
+python -m procibattle kit --kits kitbash --assets piston --param length=3 --param extend=1
+python -m procibattle kit --kits kitbash --assets greeble --param width=4 --param depth=1 --style clay
+```
+
+**Sockets.** A socket is a named frame on a part: a position, a `normal` pointing out of the
+surface and an `up` direction, stored in `meta["sockets"]`. `assembly.attach` snaps one model's
+socket onto another's, face to face with their `up` directions matching, and an optional `spin`
+about the normal. The other model's parts are added under the socket's part (so they follow its
+joint), the two sockets are used up, and the rest are added with a prefix so you can keep going.
+GLB files carry each remaining socket as an empty node called `socket_<name>`, for attaching
+things in the engine.
+
+```python
+from procibattle import assembly as asm
+from procibattle.kits import kitbash as K
+
+def make_arm():
+    arm = K.joint("turntable", seed=0, size=0.9)
+    asm.attach(arm, "arm", K.beam("box", 0, length=1.2), "end_a", prefix="upper/")
+    asm.attach(arm, "upper/end_b", K.joint("clevis", 1, 0.4), "base", prefix="elbow/")
+    asm.attach(arm, "elbow/arm", K.tool("gripper", 0), "base", spin=1.57, prefix="hand/")
+    return arm
+
+arm = make_arm()
+asm.pose(arm, {"arm": 0.5, "elbow/arm": 1.1})     # radians, or metres for sliding joints
+clips = asm.joint_clips(make_arm, frames=8)       # idle + a looping "work" clip (a fresh arm per frame)
+```
+
+**Prefabs.** `asm.scene(name, layout)` is an empty model; `asm.place(scene, model, pos, turn)`
+puts a copy of a model into it under a group node. Placing the same model several times shares
+its meshes, and the GLB exporters write a shared mesh once. A model from another atlas layout
+is retargeted to the scene's layout (each missing material is replaced by its closest stand-in,
+see `assembly.FALLBACK`), so a city bench can sit in a kitbash scene. Sockets and joints come
+along, and `meta["instances"]` lists what was placed where.
+
+![a prefab built from kitbash parts: textured, flat and clay](docs/kitbash_yard.png)
+
+**Colliders.** Every model's `.json` has a `colliders` list: boxes in part space, one per part
+unless you add your own with `asm.box_collider(model, part, lo, hi)`. The Godot export also adds
+them to the GLB as `-convcolonly` nodes, which Godot imports as static collision shapes. It does
+this only for assets that don't move (not units, vehicles or characters), whose colliders would
+not follow the animation.
 
 ## Units
 
@@ -552,7 +653,23 @@ clips = registry.get("car").clips("bus", 4)         # {"idle": ..., "drive": ...
 
 To add a kit, write `procibattle/kits/<name>.py` with builder functions `(variant, seed)` that
 return a `Model`, call `registry.register(kit, name, builder, variants, tags, layout)` for each
-asset, and add the module name to `registry.KIT_MODULES`.
+asset, and add the module name to `registry.KIT_MODULES`. Pass
+`params={"length": registry.Param(2.0, 0.1, 30.0, "doc")}` for keyword arguments the builder
+takes, and `clips=` for a function `(variant, seed)` that returns its animation clips.
+
+`shapes.py` has the solids the kitbash parts are made from, all closed and facing outward:
+
+- 2D outlines: `circle`, `ngon`, `rect`, `rounded_rect`, `stadium`, `gear`, `star`, `lobes`,
+  `hull2d`, `offset` and `transform2d`.
+- `plate(outline, thickness, holes=..., bevel=...)` extrudes an outline (with holes) along z.
+- `lathe(profile, sides)` turns a `(radius, y)` profile around y. With `follow=True` it also
+  makes hollow shells such as bowls and tubes.
+- `sweep(path, profile, closed=...)` runs a profile along a 3D path with mitred joints, for
+  pipes, cables, rails and mouldings.
+- `bevel_box(sx, sy, sz, bevel)` is a box with chamfered edges.
+
+Wrap building code in `with mesh.uv_density(0.5):` to tile textures every half metre instead of
+stretching one tile over each face.
 
 ## Development
 

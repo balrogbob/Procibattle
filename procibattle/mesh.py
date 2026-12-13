@@ -176,6 +176,51 @@ def planar_uv(points, normal):
     return [((u - u0) / extent + du, (v - v0) / extent + dv) for u, v in zip(us, vs)]
 
 
+_UV_CELL = []  # stack of texel-density cell sizes (see uv_density)
+
+
+class uv_density:
+    """Inside `with uv_density(cell):` faces built without explicit UVs get the
+    texture at a fixed scale (one tile per `cell` metres, anchored to world
+    coordinates where the face fits in one cell) instead of one tile stretched
+    over the whole face. Hard-surface parts use it so a bolt and a hull plate
+    show panel lines at the same size."""
+
+    def __init__(self, cell):
+        self.cell = cell
+
+    def __enter__(self):
+        _UV_CELL.append(self.cell)
+        return self
+
+    def __exit__(self, *exc):
+        _UV_CELL.pop()
+        return False
+
+
+def density_uv(points, normal, cell):
+    """UVs at one tile per `cell` metres (see uv_density)."""
+    if abs(normal[1]) > 0.7:
+        u_axis, v_axis = (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)
+    else:
+        u_axis = normalize(cross((0.0, 1.0, 0.0), normal))
+        v_axis = normalize(cross(normal, u_axis))
+        if v_axis[1] > 0:
+            v_axis = mul(v_axis, -1.0)
+    us = [dot(p, u_axis) / cell for p in points]
+    vs = [dot(p, v_axis) / cell for p in points]
+    lo_u, lo_v = min(us), min(vs)
+    span = max(max(us) - lo_u, max(vs) - lo_v)
+    if span > 1.0:  # bigger than a cell: fit it, keeping the aspect
+        return [((u - lo_u) / span, (v - lo_v) / span) for u, v in zip(us, vs)]
+    fu, fv = math.floor(lo_u + 1e-9), math.floor(lo_v + 1e-9)
+    if max(us) - fu > 1.0 + 1e-9:
+        fu = lo_u
+    if max(vs) - fv > 1.0 + 1e-9:
+        fv = lo_v
+    return [(min(max(u - fu, 0.0), 1.0), min(max(v - fv, 0.0), 1.0)) for u, v in zip(us, vs)]
+
+
 class Mesh:
     """A bag of flat-shaded triangles: (p0, p1, p2, uv0, uv1, uv2, material)."""
 
@@ -198,7 +243,7 @@ class Mesh:
                 uvs = list(reversed(uvs))
             n = mul(n, -1.0)
         if uvs is None:
-            uvs = planar_uv(points, normalize(n))
+            uvs = density_uv(points, normalize(n), _UV_CELL[-1]) if _UV_CELL else planar_uv(points, normalize(n))
         for i in range(1, len(points) - 1):
             a, b, c = points[0], points[i], points[i + 1]
             if length(cross(sub(b, a), sub(c, a))) > 1e-10:
@@ -659,6 +704,16 @@ class Model:
 
 # --------------------------------------------------------------------------- exporters
 
+def extra_gltf_nodes(model, first_index):
+    """{node index: (parent part, node)} for the empty socket nodes."""
+    from . import assembly
+    out = {}
+    for k, (part, name, pos, quat) in enumerate(assembly.socket_nodes(model)):
+        if part in model.parts:
+            out[first_index + k] = (part, {"name": name, "translation": list(pos), "rotation": list(quat)})
+    return out
+
+
 def split_emissive(tris, layout):
     """(lit, emissive) triangle lists: emissive are the layout's unlit
     materials (glow strips, lamps, neon)."""
@@ -743,10 +798,12 @@ def export_meta(model, path):
             "local_bounds": [[round(x, 4) for x in lo], [round(x, 4) for x in hi]],
             "triangles": len(part.mesh),
         })
+    from . import assembly
+
     lo, hi = model.world_mesh().bounds()
     data = {"name": model.name, "meta": model.meta, "units": "metres, +Y up, facing +Z",
             "bounds": [[round(x, 4) for x in lo], [round(x, 4) for x in hi]],
-            "triangles": model.triangle_count(), "parts": parts}
+            "triangles": model.triangle_count(), "parts": parts, "colliders": assembly.colliders(model)}
     with open(path, "w") as f:
         json.dump(data, f, indent=2)
 
@@ -770,6 +827,8 @@ def export_glb(model, path, texture_png=None, texture_uri="atlas.png"):
 
     lay = atlas.layout(model)
     index = {name: i for i, name in enumerate(model.parts)}
+    extra_nodes = extra_gltf_nodes(model, len(index))
+    shared = {}
     for name, part in model.parts.items():
         node = {"name": name}
         if any(part.offset):
@@ -777,8 +836,13 @@ def export_glb(model, path, texture_png=None, texture_uri="atlas.png"):
         if any(part.rot):
             node["rotation"] = list(euler_to_quat(*part.rot))
         children = [index[n] for n, p in model.parts.items() if p.parent == name]
+        children += [i for i, (parent, _) in extra_nodes.items() if parent == name]
         if children:
             node["children"] = children
+        if id(part.mesh) in shared:  # placed again: reuse the mesh written before
+            node["mesh"] = shared[id(part.mesh)]
+            nodes.append(node)
+            continue
         prims = []
         for k, tris in enumerate(split_emissive(part.mesh.tris, lay)):
             if not tris:
@@ -805,7 +869,9 @@ def export_glb(model, path, texture_png=None, texture_uri="atlas.png"):
         if prims:
             meshes.append({"name": name, "primitives": prims})
             node["mesh"] = len(meshes) - 1
+            shared[id(part.mesh)] = node["mesh"]
         nodes.append(node)
+    nodes.extend(node for _, (_, node) in sorted(extra_nodes.items()))
 
     if texture_png is not None:
         image = {"bufferView": push(bytes(texture_png)), "mimeType": "image/png"}

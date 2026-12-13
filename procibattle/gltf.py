@@ -133,10 +133,14 @@ def _vertices(tris, matrix=None, layout=None):
     return pos, nor, tex
 
 
-def export(model, path, texture_png=None, texture_uri="atlas.png", clips=None, skinned=False, extras=None):
+def export(model, path, texture_png=None, texture_uri="atlas.png", clips=None, skinned=False, extras=None,
+           godot_colliders=False):
     """Write `model` (its bind pose) with the rigid `clips` as animations.
     texture_png: PNG bytes (embedded in .glb, written beside a .gltf); without
-    it the material points at texture_uri."""
+    it the material points at texture_uri. Sockets become empty nodes named
+    socket_<name>. godot_colliders adds a box mesh per collider named
+    "<part>_col<k>-convcolonly", which Godot's importer turns into a static
+    collision shape (other engines would draw it, so it is off by default)."""
     binary = path.lower().endswith(".glb")
     buf = _Buffer()
     names = list(model.parts)
@@ -167,13 +171,19 @@ def export(model, path, texture_png=None, texture_uri="atlas.png", clips=None, s
     roots = [index[n] for n, p in model.parts.items() if p.parent is None]
     skins = []
     if not skinned:
+        shared = {}
         for n, p in model.parts.items():
             node = part_node(n, p)
+            if id(p.mesh) in shared:  # the same mesh placed again (prefabs): write it once
+                node["mesh"] = shared[id(p.mesh)]
+                nodes.append(node)
+                continue
             prims = [add_primitive(*_vertices(tris, None, model), material=k)
                      for k, tris in enumerate(split_emissive(p.mesh.tris, lay)) if tris]
             if prims:
                 meshes.append({"name": n, "primitives": prims})
                 node["mesh"] = len(meshes) - 1
+                shared[id(p.mesh)] = node["mesh"]
             nodes.append(node)
         scene_nodes = roots
     else:
@@ -206,6 +216,23 @@ def export(model, path, texture_png=None, texture_uri="atlas.png", clips=None, s
                       "inverseBindMatrices": buf.accessor(ibm, 5126, len(names), "MAT4")})
         nodes.append({"name": model.name, "mesh": 0, "skin": 0})
         scene_nodes = roots + [len(nodes) - 1]
+
+    from . import assembly
+
+    def child(part, node):
+        nodes.append(node)
+        nodes[index[part]].setdefault("children", []).append(len(nodes) - 1)
+
+    for part, name, pos, quat in assembly.socket_nodes(model):
+        if part in index:
+            child(part, {"name": name, "translation": list(pos), "rotation": list(quat)})
+    if godot_colliders:
+        for k, c in enumerate(assembly.colliders(model)):
+            if c["part"] not in index:
+                continue
+            cpos, cnor, ctex = _vertices(assembly.collider_mesh(c).tris, None, model)
+            meshes.append({"name": f"{c['part']}_col{k}", "primitives": [add_primitive(cpos, cnor, ctex)]})
+            child(c["part"], {"name": f"{c['part']}_col{k}-convcolonly", "mesh": len(meshes) - 1})
 
     animations = []
     for clip_name, clip in (clips or {}).items():

@@ -27,9 +27,12 @@ import shutil
 
 from . import export, pngio, views
 
+# assets that move get no static collision shapes in the Godot bundle
+MOVING = {"unit", "vehicle", "character", "infantry", "creature"}
+
 TARGETS = {
     "gltf": {"models": ("gltf", "skinned"), "sheets": [], "tilesets": [], "maps": [], "views": []},
-    "godot": {"models": ("glb",), "sheets": ["godot", "json"], "tilesets": ["godot", "json"],
+    "godot": {"models": ("glb",), "colliders": True, "sheets": ["godot", "json"], "tilesets": ["godot", "json"],
               "maps": ["json", "tiled"], "extras": ["procibattle_map.gd"], "audio": True, "res": True},
     "raylib": {"models": ("skinned",), "sheets": ["raylib", "json"], "tilesets": ["raylib", "json"],
                "maps": ["raylib", "json"], "extras": ["raylib_demo.py"], "audio": True},
@@ -117,7 +120,8 @@ def build(target, out, views_=("side", "iso", "topdown"), kinds=None, seed=0, sc
             os.makedirs(mdir, exist_ok=True)
             stem = f"{asset.name}_{v}"
             if "glb" in cfg["models"]:
-                gltf.export(base, os.path.join(mdir, f"{stem}.glb"), png, clips=clips)
+                gltf.export(base, os.path.join(mdir, f"{stem}.glb"), png, clips=clips,
+                            godot_colliders=bool(cfg.get("colliders")) and not asset.tags & MOVING)
             if "gltf" in cfg["models"]:
                 gltf.export(base, os.path.join(mdir, f"{stem}.gltf"), png, clips=clips)
             if "skinned" in cfg["models"]:

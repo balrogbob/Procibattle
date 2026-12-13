@@ -229,12 +229,13 @@ def layout_tiles(layout="rts", scheme="woodland", team="blue", tile=128, seed=0,
     lay = atlas.layout(layout)
     if lay.name == "rts":
         return atlas_tiles(scheme, team, tile, seed, skin, camo_style)
-    from . import urbantex
+    from . import kittex, urbantex
     shared = atlas_tiles(scheme, team, tile, seed, skin, camo_style)
     out = {}
     for name in lay.slots:
-        if name in urbantex.PAINTERS:
-            out[name] = urbantex.PAINTERS[name](tile, _rng("atlas", lay.name, seed, name))
+        painter = kittex.PAINTERS.get(name) or urbantex.PAINTERS.get(name)
+        if painter is not None:
+            out[name] = painter(tile, _rng("atlas", lay.name, seed, name))
         elif name in shared:
             out[name] = shared[name]
         else:
@@ -278,16 +279,25 @@ def flatten_tile(img, graphic=False, levels=4):
     return centres[lab]
 
 
+def clay_tile(img, base=176.0, relief=0.45):
+    """The clay style: one light grey for every material, keeping a faint
+    version of the texture's detail (panel lines, bricks, bolts) as relief."""
+    lum = img[..., :3] @ np.array([0.3, 0.59, 0.11])
+    grey = np.clip(base + (lum - lum.mean()) * relief, 0, 255)
+    return np.repeat(grey[..., None], 3, -1)
+
+
 def atlas_image(scheme="woodland", team="blue", tile=128, seed=0, skin=None, camo_style="auto", layout="rts",
                 style="textured"):
     """A full atlas as an RGB uint8 array, ready for pngio.write_png.
 
     layout: "rts" (8x8 tiles, the default) or another registered layout such as
-    "urban" (8x16). style: "textured" (the default) or "flat", which fills each
+    "urban" (8x16). style: "textured" (the default), "flat", which fills each
     material with one colour and keeps designs (signs, windows) as crisp
-    shapes. Reserved (unused) slots are left mid-grey."""
-    if style not in ("textured", "flat"):
-        raise ValueError("style must be 'textured' or 'flat'")
+    shapes, or "clay", one light grey with a faint relief of the detail (for
+    kitbashing and blockouts). Reserved (unused) slots are left mid-grey."""
+    if style not in ("textured", "flat", "clay"):
+        raise ValueError("style must be 'textured', 'flat' or 'clay'")
     lay = atlas.layout(layout)
     tiles = layout_tiles(lay, scheme, team, tile, seed, skin, camo_style)
     w, h = lay.image_size(tile)
@@ -295,6 +305,8 @@ def atlas_image(scheme="woodland", team="blue", tile=128, seed=0, skin=None, cam
     for name, img in tiles.items():
         if style == "flat":
             img = flatten_tile(img, name in lay.graphic)
+        elif style == "clay":
+            img = clay_tile(img)
         c, r = lay.cell(name)
         out[r * tile:(r + 1) * tile, c * tile:(c + 1) * tile] = img
     return finish(out)

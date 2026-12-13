@@ -461,6 +461,8 @@ def cmd_kits(args):
         for a in assets:
             tags = ", ".join(sorted(a.tags))
             print(f"  {a.name:<16} {', '.join(a.variants)}" + (f"   [{tags}]" if tags else ""))
+            for k, prm in a.params.items():
+                print(f"  {'':<16}   --param {k}={prm.describe()}" + (f"  {prm.doc}" if prm.doc else ""))
 
 
 def cmd_kit(args):
@@ -473,12 +475,21 @@ def cmd_kit(args):
         sys.exit("nothing to generate: check --kits/--assets")
     formats = _list(args.formats, ["glb", "obj"], "format")
     seeds = _seeds(args.seeds)
+    user_params = {}
+    for item in args.param or []:
+        if "=" not in item:
+            sys.exit(f"--param takes name=value, not {item!r}")
+        k, v = item.split("=", 1)
+        user_params[k.strip()] = v.strip()
+    unused = sorted(set(user_params) - {k for a in chosen for k in a.params})
+    if unused:
+        sys.exit(f"no chosen asset takes --param {', '.join(unused)} (the kits command lists each asset's params)")
     textures, previews, count = {}, [], 0
     for asset in chosen:
         variants = asset.variants if args.variants == "all" else \
             [v for v in args.variants.split(",") if v in asset.variants]
         folder = os.path.join(args.out, "kits", asset.kit)
-        tex_name = f"atlas_{asset.layout}" + ("_flat" if args.style == "flat" else "") + ".png"
+        tex_name = f"atlas_{asset.layout}" + ("" if args.style == "textured" else f"_{args.style}") + ".png"
         key = (asset.kit, asset.layout)
         if key not in textures:
             try:
@@ -495,10 +506,12 @@ def cmd_kit(args):
         img, png = textures[key]
         mdir = os.path.join(folder, "models")
         os.makedirs(mdir, exist_ok=True)
+        params = {k: v for k, v in user_params.items() if k in asset.params}
+        tag = "".join(f"_{k}{v}" for k, v in sorted(params.items()))
         for v in variants:
             for seed in seeds:
-                model = asset.build(v, seed)
-                base = os.path.join(mdir, f"{asset.name}_{v}_{seed}")
+                model = asset.build(v, seed, **params)
+                base = os.path.join(mdir, f"{asset.name}_{v}_{seed}{tag}")
                 rel = f"../textures/{tex_name}"
                 if "glb" in formats:
                     mesh.export_glb(model, base + ".glb", texture_png=png if args.embed else None, texture_uri=rel)
@@ -687,7 +700,9 @@ def main(argv=None):
     sp.add_argument("--out", default="assets")
     sp.add_argument("--formats", default="glb", help="glb, obj or both (default %(default)s)")
     sp.add_argument("--embed", action="store_true", help="embed the atlas in every .glb (default: point at it)")
-    sp.add_argument("--style", default="textured", choices=["textured", "flat"])
+    sp.add_argument("--style", default="textured", choices=["textured", "flat", "clay"])
+    sp.add_argument("--param", action="append", metavar="NAME=VALUE",
+                    help="asset parameter, e.g. --param length=6 (repeatable; see the kits command)")
     sp.add_argument("--tile", type=int, default=64, help="atlas tile size in pixels")
     sp.add_argument("--scheme", default="woodland", choices=sorted(atlas.SCHEMES), help="camo (rts kit)")
     sp.add_argument("--team", default="blue")
@@ -703,7 +718,7 @@ def main(argv=None):
     sp.add_argument("--kits", default="rts", help="kits to include: rts, roads, city (comma list or all; default rts)")
     sp.add_argument("--kinds", default="all", help="only these assets, e.g. tank,soldier,road,sign (default all)")
     sp.add_argument("--variants", default="all", help="only these variants, e.g. rifle,medium,factory,pine")
-    sp.add_argument("--style", default="textured", choices=["textured", "flat"], help="atlas style")
+    sp.add_argument("--style", default="textured", choices=["textured", "flat", "clay"], help="atlas style")
     sp.add_argument("--seed", type=int, default=0)
     sp.add_argument("--scheme", default="woodland", choices=sorted(atlas.SCHEMES))
     sp.add_argument("--team", default="blue")

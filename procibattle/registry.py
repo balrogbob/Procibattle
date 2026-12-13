@@ -17,18 +17,49 @@ Standard library only.
 
 import importlib
 
-KIT_MODULES = ["rts", "roads", "city"]  # procibattle.kits.<name>; each registers its assets on import
+KIT_MODULES = ["rts", "roads", "city", "kitbash"]  # procibattle.kits.<name>; each registers its assets on import
 
 _ASSETS = {}
 _LOADED = False
 
 
-class Asset:
-    """One generator. builder(variant, seed, **kwargs) -> Model.
-    clips(variant, seed) -> anim clips dict (default: a single "idle" frame)."""
+class Param:
+    """A number (or choice) an asset can be built with, besides its variant."""
 
-    def __init__(self, kit, name, builder, variants, tags=(), layout="rts", clips=None, doc="", footprint=None):
+    def __init__(self, default, lo=None, hi=None, doc="", choices=None):
+        self.default, self.lo, self.hi, self.doc, self.choices = default, lo, hi, doc, choices
+
+    def check(self, name, value):
+        if self.choices is not None:
+            if value not in self.choices:
+                raise ValueError(f"{name} must be one of {self.choices}, not {value!r}")
+            return value
+        if isinstance(self.default, bool):
+            return value if isinstance(value, bool) else str(value).lower() in ("1", "true", "yes", "on")
+        value = type(self.default)(value)
+        if self.lo is not None:
+            value = max(self.lo, value)
+        if self.hi is not None:
+            value = min(self.hi, value)
+        return value
+
+    def describe(self):
+        if self.choices is not None:
+            return f"{self.default} ({'|'.join(map(str, self.choices))})"
+        rng = f" [{self.lo}..{self.hi}]" if self.lo is not None or self.hi is not None else ""
+        return f"{self.default}{rng}"
+
+
+class Asset:
+    """One generator. builder(variant, seed, **params) -> Model.
+    clips(variant, seed) -> anim clips dict (default: a single "idle" frame).
+    params: {name: Param} the builder accepts; build() fills in defaults,
+    clamps values to their range and records them in model.meta["params"]."""
+
+    def __init__(self, kit, name, builder, variants, tags=(), layout="rts", clips=None, doc="", footprint=None,
+                 params=None):
         self.kit, self.name, self.builder = kit, name, builder
+        self.params = dict(params or {})
         self.variants = list(variants)
         self.tags = set(tags)
         self.layout = layout
@@ -47,7 +78,15 @@ class Asset:
         variant = variant or self.variants[0]
         if variant not in self.variants:
             raise ValueError(f"unknown variant {variant!r} of {self.id}: use one of {self.variants}")
-        model = self.builder(variant, seed, **kwargs)
+        if self.params:
+            unknown = set(kwargs) - set(self.params)
+            if unknown:
+                raise ValueError(f"{self.id} has no parameter {sorted(unknown)}: use {sorted(self.params)}")
+            values = {k: p.check(k, kwargs.get(k, p.default)) for k, p in self.params.items()}
+            model = self.builder(variant, seed, **values)
+            model.meta.setdefault("params", values)
+        else:
+            model = self.builder(variant, seed, **kwargs)
         model.meta.setdefault("atlas", self.layout)
         model.meta.setdefault("kit", self.kit)
         model.meta.setdefault("asset", self.name)
@@ -67,8 +106,8 @@ class Asset:
         return {"idle": {"models": [self.build(variant, seed)], "fps": 1, "loop": True, "rigid": True}}
 
 
-def register(kit, name, builder, variants, tags=(), layout="rts", clips=None, doc="", footprint=None):
-    asset = Asset(kit, name, builder, variants, tags, layout, clips, doc, footprint)
+def register(kit, name, builder, variants, tags=(), layout="rts", clips=None, doc="", footprint=None, params=None):
+    asset = Asset(kit, name, builder, variants, tags, layout, clips, doc, footprint, params)
     _ASSETS[asset.id] = asset
     return asset
 

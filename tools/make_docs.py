@@ -131,6 +131,7 @@ def main():
 
     engine_docs(land)
     kit_docs()
+    kitbash_docs()
 
 
 def frame(img, info, clip, column=0, index=0):
@@ -268,5 +269,50 @@ def kit_docs():
         save(f"{kit}.png", render.contact_sheet(shots, 10))
 
 
+def kitbash_yard():
+    """A prefab built from kitbash parts: a shrine courtyard beside a workshop."""
+    from procibattle import assembly as asm
+    from procibattle.kits import kitbash as K
+
+    yard = asm.scene("yard", "kitbash")
+    asm.place(yard, K.greeble("industrial", 2, 6.0, 4.0, 0.25), (-3.0, 0.0, -1.0), name="floor")
+    asm.place(yard, K.assembly("robot_arm", 0, 1.3), (-4.0, 0.04, -2.0), turn=0.6, name="arm")
+    asm.place(yard, K.assembly("saw_arm", 1), (-1.5, 0.04, -2.2), turn=-0.4, name="saw")
+    asm.place(yard, K.housing("generator", 0, 1.2), (-4.5, 0.04, 0.8), turn=1.57, name="gen")
+    asm.place(yard, K.pipe("bundle", 0, 4.0), (-5.6, 0.3, -2.0), rot=(math.pi / 2, 0.0, 0.0), name="pipes")
+    asm.place(yard, K.housing("tank", 1, 1.0), (-1.0, 0.04, 0.6), name="tank")
+    col = K.column("fluted", 0, 3.0)
+    for k, x in enumerate((1.5, 7.5)):
+        asm.place(yard, col, (x, 0.0, -2.5), name=f"col{k}")
+    asm.place(yard, K.column("broken", 0, 3.0), (9.5, 0.0, -2.5), name="ruin")
+    asm.place(yard, K.arch("pointed", 0, 2.0), (4.5, 0.0, -2.5), name="arch")
+    asm.place(yard, K.balustrade("railing", 0, 6.0), (1.5, 0.0, -3.6), name="rail")
+    asm.place(yard, K.rune_stone("circle", 0, 1.2), (4.5, 0.0, 0.3), name="runes")
+    asm.place(yard, K.crystal("floating", 0), (4.5, 0.0, 0.3), name="crystal")
+    for k, x in enumerate((2.0, 7.0)):
+        asm.place(yard, K.light("brazier", k), (x, 0.0, 1.5), name=f"fire{k}")
+    asm.place(yard, K.banner("pole", 0), (8.6, 0.0, 0.5), name="banner")
+    return yard
+
+
+def kitbash_docs():
+    textured = texgen.atlas_image(layout="kitbash", tile=64)
+    shots = [render.render(a.build(v, 0), textured, 112, 35, 30, shadow="under")
+             for a in registry.assets("kitbash") if a.name not in ("assembly",) for v in a.variants]
+    save("kitbash.png", render.contact_sheet(shots, 14))
+    from procibattle.kits import kitbash as K
+    save("kitbash_assemblies.png", render.contact_sheet(
+        [render.render(K.assembly(v, 0), textured, 220, 50, 22, shadow="under") for v in K.ASSEMBLIES], 6))
+    yard = kitbash_yard()
+    styles = [texgen.atlas_image(layout="kitbash", tile=64, style=st) for st in ("textured", "flat", "clay")]
+    save("kitbash_yard.png", grid([render.render(yard, a, 520, 40, 34) for a in styles], 3, 0))
+    save("kitbash_atlas.png", grid([texgen.atlas_image(layout="kitbash", tile=32, style=st)
+                                    for st in ("textured", "flat", "clay")], 3, 8))
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["kits"]:
+        kit_docs()
+        kitbash_docs()
+    else:
+        main()

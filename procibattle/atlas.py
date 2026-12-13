@@ -334,3 +334,56 @@ URBAN = register_layout(Layout(
     graphic={"grille", "window", "door", "hazard", "crate", "drum", "manhole", "shopfront", "billboard",
              "awning_red", "awning_green", "awning_blue", "office_glass", "shop_sign", "poster", "siding",
              "brick"} | {s for s in URBAN_SLOTS if s.startswith("sign_")}))
+
+
+KITBASH_SLOTS = [
+    # shared with the rts and urban atlases
+    "metal", "gunmetal", "rubber", "glass", "glow", "grille", "concrete", "brick",
+    "plaster", "stone", "planks", "window", "door", "hazard", "canvas", "rust",
+    "crate", "drum", "rock", "bark", "leaves", "cobble", "water", "orange",
+    "lamp_red", "lamp_amber", "lamp_green", "lamp_white", "neon_pink", "neon_cyan", "white_paint", "roof_tile",
+    # hard surface
+    "panel_light", "panel_dark", "panel_lines", "plate_bolted", "tread_plate", "vent", "louvre", "hex_mesh",
+    "carbon", "chrome", "brass", "copper", "gold", "bronze", "iron", "heat",
+    "paint_red", "paint_yellow", "paint_blue", "paint_white", "paint_green", "paint_orange", "paint_black",
+    "decal_marks", "screen", "light_strip", "hose", "cable",
+    # stone and wood
+    "marble", "sandstone", "ashlar", "carved", "slate", "moss_stone", "terracotta", "dark_wood", "oak",
+    # fantasy
+    "rune_glow", "crystal", "fire", "stained_glass", "leather", "cloth_red", "cloth_blue", "cloth_purple",
+    "bone", "obsidian",
+]
+
+
+def _kitbash_colours():
+    from_urban = {k: URBAN_COLOURS[k] for k in KITBASH_SLOTS if k in URBAN_COLOURS}
+    from_fixed = {k: FIXED_COLOURS[k] for k in KITBASH_SLOTS if k in FIXED_COLOURS}
+    out = dict(from_fixed)
+    out.update(from_urban)
+    out.update(KITBASH_COLOURS)
+    return out
+
+
+KITBASH_COLOURS = {
+    "panel_light": (178, 182, 184), "panel_dark": (72, 76, 82), "panel_lines": (148, 152, 156),
+    "plate_bolted": (120, 124, 128), "tread_plate": (140, 142, 144), "vent": (64, 66, 70),
+    "louvre": (110, 114, 118), "hex_mesh": (60, 62, 66), "carbon": (40, 42, 46), "chrome": (196, 200, 206),
+    "brass": (196, 160, 82), "copper": (184, 104, 64), "gold": (230, 184, 60), "bronze": (150, 104, 56),
+    "iron": (58, 58, 60), "heat": (150, 120, 120), "paint_red": (170, 40, 34), "paint_yellow": (226, 178, 30),
+    "paint_blue": (40, 76, 150), "paint_white": (222, 222, 216), "paint_green": (58, 100, 62),
+    "paint_orange": (226, 110, 30), "paint_black": (34, 34, 38), "decal_marks": (150, 154, 158),
+    "screen": (40, 200, 190), "light_strip": (140, 230, 255), "hose": (40, 40, 42), "cable": (30, 30, 32),
+    "marble": (226, 224, 218), "sandstone": (204, 170, 120), "ashlar": (156, 150, 140), "carved": (150, 144, 134),
+    "slate": (70, 74, 82), "moss_stone": (110, 118, 92), "terracotta": (180, 96, 64), "dark_wood": (70, 46, 30),
+    "oak": (150, 110, 66), "rune_glow": (70, 210, 255), "crystal": (150, 110, 240), "fire": (255, 150, 40),
+    "stained_glass": (120, 60, 140), "leather": (104, 70, 44), "cloth_red": (150, 30, 36),
+    "cloth_blue": (36, 60, 130), "cloth_purple": (90, 40, 110), "bone": (222, 210, 182), "obsidian": (24, 20, 30),
+}
+
+KITBASH = register_layout(Layout(
+    "kitbash", KITBASH_SLOTS, 8, 16, _kitbash_colours(),
+    unlit={"glow", "lamp_red", "lamp_amber", "lamp_green", "lamp_white", "neon_pink", "neon_cyan", "screen",
+           "light_strip", "rune_glow", "fire", "crystal", "stained_glass"},
+    graphic={"grille", "window", "door", "hazard", "crate", "drum", "brick", "panel_light", "panel_dark",
+             "panel_lines", "plate_bolted", "tread_plate", "vent", "louvre", "hex_mesh", "carbon", "decal_marks",
+             "screen", "light_strip", "ashlar", "carved", "slate", "rune_glow", "stained_glass", "moss_stone"}))
