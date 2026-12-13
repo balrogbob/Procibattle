@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from procibattle import (buildings, damage, effects, emblems, faction, lod, pngio, props, recipe,  # noqa: E402
+from procibattle import (buildings, figure, damage, effects, emblems, faction, lod, pngio, props, recipe,  # noqa: E402
                          registry, render, terrain, texgen, ui, units)
 from procibattle.mesh import Mesh, Model, compose, rot_y, translate  # noqa: E402
 
@@ -138,6 +138,7 @@ def main():
     towns_docs()
     wilds_docs()
     cyber_docs()
+    folk_docs()
     recipes_docs()
     voxel_docs()
 
@@ -583,6 +584,32 @@ def _png_image(png):
         return pngio.read_png(path)
 
 
+def folk_docs():
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    save("folk_atlas.png", grid([texgen.atlas_image(layout="folk", tile=32, style=st)
+                                 for st in ("textured", "flat")], 2, 8))
+    shots = [render.render(a.build(v, 0), folk, 120, 35, 28, shadow="under")
+             for a in registry.assets("items") for v in a.variants]
+    save("items.png", render.contact_sheet(shots, 16))
+    # every archetype, stylized
+    shots = [render.render(a.build(v, 0), folk, 180, 35, 22, shadow="under")
+             for a in registry.assets("characters") if a.name != "body" for v in a.variants]
+    save("characters.png", render.contact_sheet(shots, 10))
+    # each style (rows) with each body (columns): framed alike, so the sizes compare
+    shots = []
+    for style in figure.STYLES:
+        for k, body in enumerate(figure.BODIES):
+            m = registry.build("characters/modern", "civilian", k + 1, style=style, body=body)
+            shots.append(render.render(m, folk, 160, 30, 15, centre=(0, 0.9, 0), radius=1.05, shadow="under"))
+    save("character_styles.png", render.contact_sheet(shots, 5))
+    # clips: walk, attack and die of a knight
+    knight = registry.build("characters/fantasy", "knight", 0)
+    clips = figure.clips(knight, ["walk", "attack", "die"])
+    shots = [render.render(f, folk, 120, 70, 15, centre=(0, 0.85, 0), radius=1.2, shadow="under")
+             for name in ("walk", "attack", "die") for f in clips[name]["models"][:10]]
+    save("character_clips.png", render.contact_sheet(shots, 10))
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kits"]:
         kit_docs()
@@ -591,6 +618,7 @@ if __name__ == "__main__":
         towns_docs()
         wilds_docs()
         cyber_docs()
+        folk_docs()
         recipes_docs()
         voxel_docs()
     elif sys.argv[1:] == ["towns"]:
@@ -599,6 +627,8 @@ if __name__ == "__main__":
         wilds_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
+    elif sys.argv[1:] == ["folk"]:
+        folk_docs()
     elif sys.argv[1:] == ["recipes"]:
         recipes_docs()
     else:

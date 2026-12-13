@@ -574,3 +574,85 @@ NEON = register_layout(Layout(
              "data_wall", "vending", "night_windows", "tower_glass", "megablock", "panel_cyber", "wall_tile",
              "roll_shutter", "capsule", "graffiti", "menu_board", "cable_bundle", "grate", "drone_pad", "taxi"},
     cutout={"chainlink"}))
+
+
+# --------------------------------------------------------------------------- characters and items ("folk")
+
+FOLK_SLOTS = [
+    # shared with the other layouts (painted the same way)
+    "metal", "gunmetal", "rubber", "glass", "glow", "canvas", "leather", "bone",
+    "brass", "bronze", "chrome", "copper", "crystal", "dark_wood", "oak", "fire",
+    "gold", "iron", "rope", "sacks", "hay", "cloth_red", "cloth_blue", "cloth_green",
+    "cloth_purple", "rune_glow", "neon_cyan", "neon_pink", "light_strip", "screen", "carbon", "panel_dark",
+    "plastic_grey", "rust", "paint_black", "paint_white", "paint_red", "paint_yellow",
+    # skin, faces (see-through decals over the skin) and hair
+    "skin_pale", "skin_light", "skin_tan", "skin_olive", "skin_brown", "skin_deep", "skin_green", "skin_grey",
+    "face_real", "face_real_stern", "face_stylized", "face_stylized_smile", "face_chibi", "face_chibi_happy",
+    "hair_black", "hair_brown", "hair_auburn", "hair_blonde", "hair_red", "hair_grey", "hair_white", "hair_blue",
+    "hair_pink",
+    # cloth and leather
+    "cloth_white", "cloth_black", "cloth_grey", "cloth_brown", "cloth_tan", "cloth_yellow", "cloth_orange",
+    "cloth_teal", "cloth_navy", "cloth_maroon", "cloth_olive", "denim", "plaid", "pinstripe", "camo_cloth", "knit",
+    "linen", "hi_vis", "tech_suit", "trim_gold", "trim_silver", "leather_dark", "leather_red", "fur", "suede",
+    # armour, metal and wood
+    "chainmail", "plate", "plate_dark", "plate_gold", "steel", "silver", "blade", "blade_glow", "wood_light",
+    # gems, magic and potions
+    "gem_red", "gem_blue", "gem_green", "gem_purple", "gem_yellow", "magic_blue", "magic_purple", "magic_green",
+    "potion_red", "potion_blue", "potion_green", "potion_purple",
+    # paper, food, coins and insignia
+    "parchment", "pages", "book_red", "book_blue", "book_brown", "bread", "cheese", "apple", "meat", "coin",
+    "crest_red", "crest_blue", "badge", "star_badge", "medic_cross", "visor", "polymer",
+]
+
+SKINS = ["skin_pale", "skin_light", "skin_tan", "skin_olive", "skin_brown", "skin_deep"]
+HAIRS = ["hair_black", "hair_brown", "hair_auburn", "hair_blonde", "hair_red", "hair_grey", "hair_white",
+         "hair_blue", "hair_pink"]
+FACES = ["face_real", "face_real_stern", "face_stylized", "face_stylized_smile", "face_chibi", "face_chibi_happy"]
+
+FOLK_COLOURS = {
+    "skin_pale": (240, 206, 186), "skin_light": (226, 180, 146), "skin_tan": (200, 150, 110),
+    "skin_olive": (176, 130, 90), "skin_brown": (132, 88, 58), "skin_deep": (84, 54, 38),
+    "skin_green": (110, 150, 80), "skin_grey": (150, 156, 160),
+    "face_real": (60, 40, 32), "face_real_stern": (60, 40, 32), "face_stylized": (50, 34, 30),
+    "face_stylized_smile": (50, 34, 30), "face_chibi": (40, 30, 40), "face_chibi_happy": (40, 30, 40),
+    "hair_black": (30, 26, 26), "hair_brown": (90, 58, 34), "hair_auburn": (130, 60, 34),
+    "hair_blonde": (214, 176, 100), "hair_red": (180, 70, 36), "hair_grey": (140, 138, 134),
+    "hair_white": (226, 224, 218), "hair_blue": (60, 110, 210), "hair_pink": (236, 120, 180),
+    "cloth_white": (226, 222, 210), "cloth_black": (34, 34, 38), "cloth_grey": (120, 120, 120),
+    "cloth_brown": (110, 76, 48), "cloth_tan": (184, 156, 112), "cloth_yellow": (214, 176, 50),
+    "cloth_orange": (210, 110, 40), "cloth_teal": (40, 140, 140), "cloth_navy": (30, 40, 76),
+    "cloth_maroon": (110, 30, 40), "cloth_olive": (92, 98, 52), "denim": (60, 84, 130), "plaid": (150, 50, 46),
+    "pinstripe": (50, 52, 60), "camo_cloth": (96, 100, 70), "knit": (150, 140, 126), "linen": (206, 194, 168),
+    "hi_vis": (230, 220, 40), "tech_suit": (40, 44, 54), "trim_gold": (200, 160, 60), "trim_silver": (180, 184, 190),
+    "leather_dark": (60, 40, 28), "leather_red": (120, 46, 36), "fur": (130, 104, 80), "suede": (160, 120, 84),
+    "chainmail": (120, 122, 126), "plate": (176, 180, 186), "plate_dark": (70, 72, 78), "plate_gold": (210, 170, 70),
+    "steel": (190, 194, 200), "silver": (200, 202, 208), "blade": (196, 200, 206), "blade_glow": (90, 230, 255),
+    "wood_light": (186, 146, 96),
+    "gem_red": (200, 30, 50), "gem_blue": (40, 90, 220), "gem_green": (30, 180, 90), "gem_purple": (150, 60, 200),
+    "gem_yellow": (240, 200, 40), "magic_blue": (80, 170, 255), "magic_purple": (190, 90, 255),
+    "magic_green": (90, 255, 140), "potion_red": (200, 30, 40), "potion_blue": (40, 80, 220),
+    "potion_green": (60, 190, 70), "potion_purple": (140, 50, 190),
+    "parchment": (222, 200, 150), "pages": (230, 222, 196), "book_red": (130, 36, 36), "book_blue": (36, 56, 120),
+    "book_brown": (100, 66, 40), "bread": (200, 140, 70), "cheese": (236, 196, 80), "apple": (190, 40, 40),
+    "meat": (170, 80, 60), "coin": (220, 176, 60), "crest_red": (160, 40, 40), "crest_blue": (40, 70, 150),
+    "badge": (210, 176, 70), "star_badge": (210, 176, 70), "medic_cross": (226, 226, 226), "visor": (60, 220, 255),
+    "polymer": (40, 40, 44),
+}
+
+
+def _folk_colours():
+    out = {}
+    for src in (FIXED_COLOURS, URBAN_COLOURS, KITBASH_COLOURS, RUSTIC_COLOURS, WILDS_COLOURS, NEON_COLOURS,
+                FOLK_COLOURS):
+        out.update({k: v for k, v in src.items() if k in FOLK_SLOTS})
+    return out
+
+
+FOLK = register_layout(Layout(
+    "folk", FOLK_SLOTS, 8, 16, _folk_colours(),
+    unlit={"glow", "fire", "rune_glow", "neon_cyan", "neon_pink", "light_strip", "screen", "blade_glow",
+           "magic_blue", "magic_purple", "magic_green", "visor"},
+    graphic={"screen", "plaid", "pinstripe", "camo_cloth", "hi_vis", "tech_suit", "trim_gold", "trim_silver",
+             "chainmail", "blade", "pages", "book_red", "book_blue", "book_brown", "coin", "crest_red", "crest_blue",
+             "badge", "star_badge", "medic_cross", "parchment", "panel_dark"} | set(FACES),
+    cutout=set(FACES)))

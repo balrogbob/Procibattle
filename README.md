@@ -122,6 +122,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `forest` | `wilds` (8x16) | tree, bush, plant, rock, debris, camp, water, ground, patch |
 | `desert` | `wilds` (8x16) | cactus, plant, tree, rock, dune, ruin, camp, water, ground, patch |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
+| `items` | `folk` (8x16) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
+| `characters` | `folk` (8x16) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -179,6 +181,15 @@ every glyph and word is drawn large enough to stay crisp on a 64 px tile: glyphs
 14 px with 2 px strokes, and words use the 5 x 7 font at full size.
 
 ![the neon atlas, textured and flat](docs/neon_atlas.png)
+
+The `folk` layout (8x16) is for characters and items: six skin tones (plus green and grey),
+nine hair colours, six faces (realistic, stylized and chibi, each calm and expressive), cloth in
+sixteen colours, denim, plaid, pinstripe, camo, knit, linen, hi-vis, tech suits, leathers and
+fur, chainmail and plate, blades and glowing blades, gems, magic, potions, books, food, coins,
+crests and badges. The faces are cut-out decals (alpha-masked) laid over the skin, so one face
+tile works on every skin tone; magic, fire, glowing blades and visors are unlit.
+
+![the folk atlas, textured and flat](docs/folk_atlas.png)
 
 **Flat style.** `--style flat` (or `texgen.atlas_image(..., style="flat")`) gives the same atlas
 with plain colours: one colour per material tile, and two to four colours for the tiles that
@@ -463,6 +474,85 @@ python -m procibattle kit --kits cyber --assets block --variants downtown --para
 ![the six towers](docs/cyber_towers.png)
 
 ![downtown, market and industrial blocks](docs/cyber_blocks.png)
+
+### Characters and items
+
+`items` holds what characters carry and wear, each with sockets to hang it by:
+
+- `melee`: sword, longsword, greatsword, dagger, katana, scimitar, axe, battleaxe, mace,
+  warhammer, spear, halberd, club, baton, energy blade; `ranged`: short and long bows, crossbow,
+  revolver, pistol, rifle, shotgun, smg, smart pistol; `shield`: round, kite, heater, tower,
+  buckler, riot, energy; `magic`: staffs, wand, orb, tome; `tool`: pickaxe, shovel, hammers,
+  wrench, saw, pitchfork, lantern, torch, fishing rod, frying pan, broom.
+- `consumable`: potions, food, scrolls, books, bottles, medkits, stims and rations;
+  `treasure`: coins, piles, gems, gold bars, a ring, a crown, a goblet, a key, an idol, a
+  chest (its lid has an `open` clip) and a data chip.
+- `gear`: backpack, quiver and bedroll (on the back), pouch, satchel, canteen, holster and
+  sheath (on the hip); `headwear`: hats, hoods, caps, helmets, a circlet, a headset, a visor and
+  goggles, with a `size` param (the head's width) so they fit any head.
+
+Held items have a `grip` socket (their +Y runs from the hand toward the blade or head) and a
+`hold` in their meta that tells a figure how to hold them; shields also have an `arm` socket,
+worn items `back`, `hip`, `head` or `eyes`, and everything a `base` to stand on.
+
+`characters` builds people from `procibattle.figure`: a rig of 17 rigid, pivoted parts (hips,
+spine, chest, neck, head, and the arms and legs in three parts each), dressed and holding things.
+
+- **Styles** (`style`): `realistic` (7.5 heads, 1.75 m), `stylized` (5.5 heads, 1.7 m, a bigger
+  head, hands and feet) and `chibi` (2.4 heads, 1 m, a huge head with big eyes and mitten
+  hands). `size` scales any of them; `body` is average, slender, broad, heavy or curvy.
+- **Archetypes** (the variants): `fantasy` knight, guard, archer, mage, rogue, cleric,
+  barbarian, peasant, merchant, blacksmith; `modern` civilian, worker, police, medic, chef,
+  office, athlete, soldier; `western` cowboy, sheriff, outlaw, rancher, prospector, townsfolk;
+  `cyber` netrunner, street samurai, corpo, punk, medtech, enforcer; `body` mannequin and
+  underwear (bases to dress with recipes).
+- The seed picks the details: colours, hair style and colour, beards, which hat, which weapon,
+  extras (belts, capes, tabards, coats, aprons, pauldrons, ties, scarves, badges, pads and
+  more). `skin`, `hair`, `hair_colour` and `face` (calm or expressive) fix them, and
+  `armed=false` leaves the weapons and shield behind.
+- **Sockets**: `hand_r`, `hand_l` (an item's `grip`), `arm_l`, `arm_r` (a shield's `arm`),
+  `head` and `eyes` (headwear), `back`, `hip_l`, `hip_r` (gear), `overhead` (a marker or name
+  tag) and `base`. A hand's hold follows its item: one-handed weapons at the ready, staffs, torches
+  and tools upright, guns at a low ready, a shield across the body.
+- **Clips**: idle, walk, run, attack (a swing, a shot or a cast, by the right hand's hold), hit
+  and die, plus wave, cast or work where the archetype suits it. Frames share the model's meshes
+  and only move parts, so they are cheap; the feet stay on the ground.
+- `meta["rig"]` names each bone with its parent and its Mixamo and Unity humanoid names, for
+  retargeting. Characters export to glTF with their clips like any other asset.
+
+Parameters reach the clips too (`asset.clips(variant, seed, **params)`), so a chibi knight
+walks as a chibi in the GUI and in exports. A recipe can put more in the free sockets: for
+example a dagger in a knight's empty left hand, which then swings with the hand in every clip:
+
+```json
+{"format": "procibattle.recipe/1", "name": "duelist",
+ "base": {"asset": "characters/fantasy", "variant": "knight", "params": {"style": "chibi"}},
+ "steps": [{"id": "off", "add": "items/melee", "variant": "dagger",
+            "at": {"socket": "hand_l", "socket_of": "grip"}, "scale": 0.6}]}
+```
+
+```sh
+python -m procibattle kit --kits characters --assets fantasy --param style=chibi --seeds 0-3
+python -m procibattle kit --kits characters --assets cyber --variants punk --param body=heavy --param hair=mohawk
+python -m procibattle kit --kits items --assets melee,shield --formats glb,vox
+```
+
+```python
+from procibattle import figure
+spec = figure.Spec("realistic", size=1.0, body="broad", seed=3)
+look = figure.Look(skin="skin_tan", top="cloth_green", extras=[("cape", "cloth_red")],
+                   headwear="hood", carry={"hand_r": ("items/melee", "sword")})
+model = figure.build(spec, look)
+clips = figure.clips(model, figure.BASE_CLIPS + ["wave"])
+```
+
+![every archetype, stylized](docs/characters.png)
+
+![realistic, stylized and chibi (rows) with each body shape (columns)](docs/character_styles.png)
+
+![a knight's walk, attack and death](docs/character_clips.png)
+
+![items](docs/items.png)
 
 ### Recipes
 

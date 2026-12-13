@@ -508,8 +508,8 @@ def clips(recipe, seed=None, variant=None, **params):
     asset = registry.get(base["asset"])
     bseed = base.get("seed", rest.meta["seed"])
     out = {}
-    if not base.get("params"):  # clips are made with the asset's default params
-        for cname, clip in asset.clips(rest.meta["base"]["variant"], bseed).items():
+    if not base.get("params") or asset.clips_take_params:  # other clips are made with the default params
+        for cname, clip in asset.clips(rest.meta["base"]["variant"], bseed, **base.get("params", {})).items():
             frames = [build(recipe, seed, variant, placements, True, f, **params) for f in clip["models"]]
             out[cname] = dict(clip, models=frames)
     base_parts = {n for n in asset.build(rest.meta["base"]["variant"], bseed, **base.get("params", {})).parts}

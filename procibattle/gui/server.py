@@ -78,7 +78,9 @@ def build(spec):
         asset = registry.get(spec["asset"])
         model = asset.build(variant, seed, **params)
         defaults = {k: p.default for k, p in asset.params.items()}
-        if all(model.meta.get("params", {}).get(k) == v for k, v in defaults.items()):
+        if asset.clips_take_params:
+            clips = asset.clips(model.meta["variant"], seed, **params)
+        elif all(model.meta.get("params", {}).get(k) == v for k, v in defaults.items()):
             clips = asset.clips(model.meta["variant"], seed)
         elif model.meta.get("joints"):  # other params: move the joints of this build, under the usual clip name
             name = next((k for k in asset.clips(model.meta["variant"], seed) if k != "idle"), "work")

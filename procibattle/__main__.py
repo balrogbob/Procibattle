@@ -529,8 +529,8 @@ def cmd_kit(args):
                     from . import voxel
                     frames = [model]
                     names = [base + ".vox"]
-                    if args.vox_clips and not params:  # clips are built with the default params
-                        for cname, clip in asset.clips(v, seed).items():
+                    if args.vox_clips and (asset.clips_take_params or not params):  # or the default params
+                        for cname, clip in asset.clips(v, seed, **params).items():
                             for i, fm in enumerate(clip["models"]):
                                 frames.append(fm)
                                 names.append(f"{base}_{cname}_{i}.vox")
@@ -541,7 +541,8 @@ def cmd_kit(args):
                     from . import gltf, voxel
                     vmodel, pal_png = voxel.voxel_model(model, img, args.vpm, args.vox_fill)
                     gltf.export(vmodel, base + "_vox.glb", texture_png=pal_png,
-                                clips=None if params else asset.clips(v, seed))
+                                clips=asset.clips(v, seed, **params) if asset.clips_take_params or not params
+                                else None)
                 mesh.export_meta(model, base + ".json")
                 count += 1
                 if args.preview and img is not None:

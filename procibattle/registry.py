@@ -16,8 +16,9 @@ Standard library only.
 """
 
 import importlib
+import inspect
 
-KIT_MODULES = ["rts", "roads", "city", "kitbash", "construction", "suburbs", "town", "western", "medieval", "forest", "desert", "cyber"]  # procibattle.kits.<name>; each registers its assets on import
+KIT_MODULES = ["rts", "roads", "city", "kitbash", "construction", "suburbs", "town", "western", "medieval", "forest", "desert", "cyber", "items", "characters"]  # procibattle.kits.<name>; each registers its assets on import
 
 _ASSETS = {}
 _LOADED = False
@@ -52,7 +53,7 @@ class Param:
 
 class Asset:
     """One generator. builder(variant, seed, **params) -> Model.
-    clips(variant, seed) -> anim clips dict (default: a single "idle" frame).
+    clips(variant, seed, **params) -> anim clips dict (default: a single "idle" frame).
     params: {name: Param} the builder accepts; build() fills in defaults,
     clamps values to their range and records them in model.meta["params"]."""
 
@@ -64,6 +65,10 @@ class Asset:
         self.tags = set(tags)
         self.layout = layout
         self._clips = clips
+        # a clips function that takes keyword arguments gets the asset's parameters too
+        self._clips_take_params = clips is not None and any(
+            p.kind in (p.KEYWORD_ONLY, p.VAR_KEYWORD) or p.name in self.params
+            for p in inspect.signature(clips).parameters.values())
         self.doc = doc
         self.footprint = footprint
 
@@ -79,10 +84,7 @@ class Asset:
         if variant not in self.variants:
             raise ValueError(f"unknown variant {variant!r} of {self.id}: use one of {self.variants}")
         if self.params:
-            unknown = set(kwargs) - set(self.params)
-            if unknown:
-                raise ValueError(f"{self.id} has no parameter {sorted(unknown)}: use {sorted(self.params)}")
-            values = {k: p.check(k, kwargs.get(k, p.default)) for k, p in self.params.items()}
+            values = self.values(kwargs)
             model = self.builder(variant, seed, **values)
             model.meta.setdefault("params", values)
         else:
@@ -96,14 +98,31 @@ class Asset:
             model.meta.setdefault("tags", sorted(self.tags))
         return model
 
-    def clips(self, variant=None, seed=0):
+    def values(self, kwargs):
+        """Every parameter's value: those given, checked, and the defaults."""
+        unknown = set(kwargs) - set(self.params)
+        if unknown:
+            raise ValueError(f"{self.id} has no parameter {sorted(unknown)}: use {sorted(self.params)}")
+        return {k: p.check(k, kwargs.get(k, p.default)) for k, p in self.params.items()}
+
+    def clips(self, variant=None, seed=0, **params):
+        """Animation clips. Parameters reach clips functions that take them
+        (see clips_take_params); the others animate the default build."""
         if self._clips is not None:
-            clips = self._clips(variant or self.variants[0], seed)
+            if self._clips_take_params:
+                clips = self._clips(variant or self.variants[0], seed, **self.values(params))
+            else:
+                clips = self._clips(variant or self.variants[0], seed)
             for c in clips.values():
                 for m in c["models"]:
                     m.meta.setdefault("atlas", self.layout)
             return clips
-        return {"idle": {"models": [self.build(variant, seed)], "fps": 1, "loop": True, "rigid": True}}
+        return {"idle": {"models": [self.build(variant, seed, **params)], "fps": 1, "loop": True, "rigid": True}}
+
+    @property
+    def clips_take_params(self):
+        """Whether clips() follows the parameters (or animates the default build)."""
+        return self._clips is None or self._clips_take_params
 
 
 def register(kit, name, builder, variants, tags=(), layout="rts", clips=None, doc="", footprint=None, params=None):
