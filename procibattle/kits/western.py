@@ -280,21 +280,6 @@ def _woodpile(n=12):
     return m
 
 
-def _cover(length, r, y, flare=0.25, sides=8, mat="canvas"):
-    """A wagon's canvas cover: a half-round tunnel along z, its ends flaring out."""
-    m = Mesh()
-    hl = length / 2
-    for i in range(sides):
-        a0, a1 = math.pi * i / sides, math.pi * (i + 1) / sides
-        p = []
-        for a, zl in ((a0, -1), (a1, -1), (a1, 1), (a0, 1)):
-            lift = math.sin(a)
-            p.append((r * math.cos(a), y + r * lift, zl * (hl + flare * lift)))
-        m.poly(p, mat, outward=(0.0, y, 0.0))
-        m.poly(p, mat, outward=(p[0][0] * 3, y + r * 3, 0.0))   # the inside, seen through the ends
-    return m
-
-
 WAGONS = ["covered_wagon", "buckboard", "stagecoach", "mine_cart"]
 
 
@@ -322,7 +307,7 @@ def wagon(variant="covered_wagon", seed=0):
         if variant == "covered_wagon":
             L, W, bed, r_back, r_front = 4.0, 1.4, 1.0, 0.75, 0.55
             H.floor_slab(body, -W / 2, -L / 2, W / 2, L / 2, bed, bed + 0.6, paint, "planks", 1.0)
-            body.merge(_cover(L - 0.2, 0.95, bed + 0.6))
+            body.merge(H.cover(L - 0.2, 0.95, bed + 0.6))
             body.merge(box(1.4, 0.1, 0.4, "planks", center=(0.0, bed + 0.9, L / 2 + 0.1)))      # seat
         elif variant == "buckboard":
             L, W, bed, r_back, r_front = 3.2, 1.3, 0.9, 0.65, 0.5

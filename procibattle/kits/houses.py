@@ -391,6 +391,21 @@ def awning(m, x0, x1, z, y, depth, drop, mat, valance=0.25):
     return m
 
 
+def cover(length, r, y, flare=0.25, sides=8, mat="canvas"):
+    """A wagon's cloth cover: a half-round tunnel along z, its ends flaring out."""
+    m = Mesh()
+    hl = length / 2
+    for i in range(sides):
+        a0, a1 = math.pi * i / sides, math.pi * (i + 1) / sides
+        p = []
+        for a, zl in ((a0, -1), (a1, -1), (a1, 1), (a0, 1)):
+            lift = math.sin(a)
+            p.append((r * math.cos(a), y + r * lift, zl * (hl + flare * lift)))
+        m.poly(p, mat, outward=(0.0, y, 0.0))
+        m.poly(p, mat, outward=(p[0][0] * 3, y + r * 3, 0.0))   # the inside, seen through the ends
+    return m
+
+
 def lattice_tower(h, w0, w1, mat, bays=4, leg=0.12, lace=0.05):
     """A square tapering tower of four legs from w0 wide at y = 0 to w1 at y = h,
     with a ring of bars and a cross brace on every face of every bay."""
