@@ -516,3 +516,61 @@ WILDS = register_layout(Layout(
     graphic={"crate", "barrel", "flowers", "thatch", "logs", "log_end", "weathered", "stripes_red", "stripes_blue",
              "ashlar", "carved", "moss_stone", "bark_birch", "blossom", "mushroom_red", "lily_pad", "berries",
              "cactus", "palm_trunk", "cracked_earth", "red_rock", "bloom", "rug"}))
+
+
+# --------------------------------------------------------------------------- neon (cyber city kit)
+
+NEON_SLOTS = [
+    # shared with the other layouts (painted the same way)
+    "metal", "gunmetal", "rubber", "glass", "glow", "grille", "concrete", "brick",
+    "plaster", "window", "door", "hazard", "rust", "crate", "drum", "water",
+    "asphalt", "paving", "kerb", "road_white", "road_yellow", "manhole", "gravel", "roof_tar",
+    "lamp_red", "lamp_amber", "lamp_green", "lamp_white", "neon_pink", "neon_cyan", "light_strip", "screen",
+    "billboard", "poster", "shopfront", "office_glass", "office_band", "garage_door", "chainlink", "galvanised",
+    "panel_light", "panel_dark", "panel_lines", "plate_bolted", "tread_plate", "vent", "louvre", "hex_mesh",
+    "carbon", "chrome", "cable", "hose", "decal_marks", "tyre", "plastic_grey", "white_paint",
+    "paint_red", "paint_yellow", "paint_blue", "paint_white", "paint_black", "paint_orange", "leaves", "bark",
+    "car_red", "car_blue", "car_white", "car_black", "car_silver", "car_yellow",
+    # neon and signs (lit)
+    "neon_green", "neon_yellow", "neon_purple", "neon_orange", "glyph_sign", "glyph_bar", "arrow_sign",
+    "cross_sign", "holo", "holo_ad", "led_ad", "ad_screen", "data_wall", "lane_glow", "thruster", "vending",
+    # facades
+    "night_windows", "tower_glass", "mirror_glass", "megablock", "panel_cyber", "streaked_concrete", "wall_tile",
+    "roll_shutter", "capsule", "graffiti", "menu_board", "cable_bundle",
+    # ground and vehicles
+    "wet_asphalt", "wet_paving", "grate", "drone_pad", "taxi",
+]
+
+NEON_COLOURS = {
+    "neon_green": (80, 255, 140), "neon_yellow": (255, 230, 70), "neon_purple": (170, 90, 255),
+    "neon_orange": (255, 140, 40), "glyph_sign": (60, 30, 60), "glyph_bar": (40, 30, 70), "arrow_sign": (40, 40, 50),
+    "cross_sign": (40, 200, 120), "holo": (90, 200, 255), "holo_ad": (120, 160, 255), "led_ad": (180, 60, 160),
+    "ad_screen": (200, 80, 140), "data_wall": (20, 120, 60), "lane_glow": (80, 230, 255), "thruster": (120, 200, 255),
+    "vending": (200, 210, 230), "night_windows": (70, 70, 80), "tower_glass": (40, 56, 80),
+    "mirror_glass": (34, 40, 52), "megablock": (120, 118, 112), "panel_cyber": (44, 48, 58),
+    "streaked_concrete": (110, 108, 104), "wall_tile": (190, 190, 180), "roll_shutter": (130, 134, 138),
+    "capsule": (200, 200, 196), "graffiti": (120, 110, 120), "menu_board": (60, 40, 30), "cable_bundle": (50, 50, 56),
+    "wet_asphalt": (40, 42, 48), "wet_paving": (84, 84, 90), "grate": (70, 72, 76), "drone_pad": (60, 62, 66),
+    "taxi": (236, 190, 40),
+}
+
+
+def _neon_colours():
+    out = {}
+    for src in (FIXED_COLOURS, URBAN_COLOURS, KITBASH_COLOURS, RUSTIC_COLOURS, WILDS_COLOURS, NEON_COLOURS):
+        out.update({k: v for k, v in src.items() if k in NEON_SLOTS})
+    return out
+
+
+NEON = register_layout(Layout(
+    "neon", NEON_SLOTS, 8, 16, _neon_colours(),
+    unlit={"glow", "lamp_red", "lamp_amber", "lamp_green", "lamp_white", "neon_pink", "neon_cyan", "light_strip",
+           "screen", "neon_green", "neon_yellow", "neon_purple", "neon_orange", "glyph_sign", "glyph_bar",
+           "arrow_sign", "cross_sign", "holo", "holo_ad", "led_ad", "ad_screen", "data_wall", "lane_glow", "thruster",
+           "vending"},
+    graphic={"window", "door", "hazard", "crate", "drum", "manhole", "billboard", "poster", "shopfront",
+             "office_glass", "office_band", "garage_door", "screen", "decal_marks", "vent", "louvre", "hex_mesh",
+             "tread_plate", "glyph_sign", "glyph_bar", "arrow_sign", "cross_sign", "holo_ad", "led_ad", "ad_screen",
+             "data_wall", "vending", "night_windows", "tower_glass", "megablock", "panel_cyber", "wall_tile",
+             "roll_shutter", "capsule", "graffiti", "menu_board", "cable_bundle", "grate", "drone_pad", "taxi"},
+    cutout={"chainlink"}))

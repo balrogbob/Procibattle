@@ -338,7 +338,7 @@ def billboard(n, rng):
         _paint(out, fg, _cov(blob, n) * region)
         _paint(out, bg, _cov(sd_circle(x, y, 0.8, cy, 0.09), n) * region)
         _text(out, _brand(rng), fg, 0.34, cy - 0.06, 0.56, 0.17)
-        _text(out, ["NEW!", "SALE", "BUY NOW", "TRY IT"][int(rng.integers(4))], fg, 0.34, cy + 0.12, 0.4, 0.08)
+        _text(out, ["NEW!", "SALE", "HOT!", "WOW!"][int(rng.integers(4))], fg, 0.34, cy + 0.13, 0.4, 0.12)
         out[region & ((np.abs(y - v0) < 0.012) | (np.abs(y - v1) < 0.012) | (x < 0.012) | (x > 0.988))] = 245
     return _grain(out, rng, 0.03)
 
@@ -356,7 +356,7 @@ def poster(n, rng):
         cx = (u0 + u1) / 2
         from .ui import sd_circle
         _paint(out, (250, 240, 220), _cov(sd_circle(x, y, cx, 0.38, 0.12), n) * region)
-        _text(out, _brand(rng), (250, 250, 250), cx, 0.72, 0.4, 0.08)
+        _text(out, _SYL[int(rng.integers(len(_SYL)))], (250, 250, 250), cx, 0.72, 0.44, 0.12)
     return _grain(out, rng, 0.03)
 
 
