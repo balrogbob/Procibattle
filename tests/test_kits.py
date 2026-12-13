@@ -200,5 +200,53 @@ class CityTests(unittest.TestCase):
             self.assertEqual(len(clips["drive"]["models"]), 4)
 
 
+class EmissiveTests(unittest.TestCase):
+    @staticmethod
+    def _doc(path):
+        import json
+        import struct
+
+        with open(path, "rb") as f:
+            data = f.read()
+        n = struct.unpack_from("<I", data, 12)[0]
+        return json.loads(data[20:20 + n])
+
+    def test_lamps_get_an_emissive_material(self):
+        import os
+        import tempfile
+
+        from procibattle import gltf
+
+        lamp = registry.build("roads/traffic_light", "pole")
+        bench = registry.build("city/bench", "park")
+        lay = atlas.layout(lamp)
+        glow = sum(1 for t in lamp.world_mesh().tris if t[6] in lay.unlit)
+        self.assertGreater(glow, 0)
+        with tempfile.TemporaryDirectory() as d:
+            for name, write in (("mesh", lambda m, p: mesh.export_glb(m, p)),
+                                ("nodes", lambda m, p: gltf.export(m, p)),
+                                ("skinned", lambda m, p: gltf.export(m, p, skinned=True))):
+                path = os.path.join(d, name + ".glb")
+                write(lamp, path)
+                doc = self._doc(path)
+                self.assertEqual([m["name"] for m in doc["materials"]], ["atlas", "atlas_emissive"], name)
+                self.assertEqual(doc["materials"][1]["emissiveFactor"], [1.0, 1.0, 1.0])
+                self.assertEqual(doc["materials"][1]["emissiveTexture"], {"index": 0})
+                counts = {0: 0, 1: 0}
+                for m in doc["meshes"]:
+                    for pr in m["primitives"]:
+                        counts[pr["material"]] += doc["accessors"][pr["attributes"]["POSITION"]]["count"] // 3
+                self.assertEqual(counts[1], glow, name)
+                self.assertEqual(counts[0] + counts[1], lamp.triangle_count(), name)
+                write(bench, path)  # nothing glows: one material
+                self.assertEqual(len(self._doc(path)["materials"]), 1, name)
+            obj = os.path.join(d, "lamp.obj")
+            mesh.export_obj(lamp, obj)
+            with open(obj) as f:
+                self.assertIn("usemtl atlas_emissive", f.read())
+            with open(os.path.join(d, "lamp.mtl")) as f:
+                self.assertIn("map_Ke atlas.png", f.read())
+
+
 if __name__ == "__main__":
     unittest.main()

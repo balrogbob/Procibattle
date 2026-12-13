@@ -30,7 +30,7 @@ import struct
 from array import array
 
 from . import atlas
-from .mesh import cross, euler_to_quat, normalize, sub
+from .mesh import cross, euler_to_quat, gltf_materials, normalize, split_emissive, sub, used_materials
 
 # --------------------------------------------------------------------------- small matrix helpers (4x4 row-major)
 
@@ -154,43 +154,54 @@ def export(model, path, texture_png=None, texture_uri="atlas.png", clips=None, s
             node["children"] = children
         return node
 
-    def add_primitive(pos, nor, tex, extra_attrs=None):
+    lay = atlas.layout(model)
+
+    def add_primitive(pos, nor, tex, extra_attrs=None, material=0):
         count = len(pos) // 3
         attrs = {"POSITION": buf.accessor(pos, 5126, count, "VEC3", 34962, minmax=True, comps=3),
                  "NORMAL": buf.accessor(nor, 5126, count, "VEC3", 34962),
                  "TEXCOORD_0": buf.accessor(tex, 5126, count, "VEC2", 34962)}
         attrs.update(extra_attrs or {})
-        return {"attributes": attrs, "material": 0, "mode": 4}
+        return {"attributes": attrs, "material": material, "mode": 4}
 
     roots = [index[n] for n, p in model.parts.items() if p.parent is None]
     skins = []
     if not skinned:
         for n, p in model.parts.items():
             node = part_node(n, p)
-            if p.mesh.tris:
-                meshes.append({"name": n, "primitives": [add_primitive(*_vertices(p.mesh.tris, None, model))]})
+            prims = [add_primitive(*_vertices(tris, None, model), material=k)
+                     for k, tris in enumerate(split_emissive(p.mesh.tris, lay)) if tris]
+            if prims:
+                meshes.append({"name": n, "primitives": prims})
                 node["mesh"] = len(meshes) - 1
             nodes.append(node)
         scene_nodes = roots
     else:
         for n, p in model.parts.items():
             nodes.append(part_node(n, p))
-        pos, nor, tex, joints = array("f"), array("f"), array("f"), array("H")
+        # one primitive per material (lit, emissive), each skinned to every part
+        groups = [[array("f"), array("f"), array("f"), array("H")] for _ in range(2)]
         ibm = array("f")
         for n, p in model.parts.items():
             w = _m4(model.world_matrix(n))
-            ppos, pnor, ptex = _vertices(p.mesh.tris, w, model)
-            pos.extend(ppos)
-            nor.extend(pnor)
-            tex.extend(ptex)
-            joints.extend([index[n], 0, 0, 0] * (len(ppos) // 3))
+            for g, tris in zip(groups, split_emissive(p.mesh.tris, lay)):
+                ppos, pnor, ptex = _vertices(tris, w, model)
+                g[0].extend(ppos)
+                g[1].extend(pnor)
+                g[2].extend(ptex)
+                g[3].extend([index[n], 0, 0, 0] * (len(ppos) // 3))
             inv = _inv_rigid(w)
             ibm.extend([inv[r][c] for c in range(4) for r in range(4)])  # column-major
-        count = len(pos) // 3
-        weights = array("f", [1.0, 0.0, 0.0, 0.0] * count)
-        extra = {"JOINTS_0": buf.accessor(joints, 5123, count, "VEC4", 34962),
-                 "WEIGHTS_0": buf.accessor(weights, 5126, count, "VEC4", 34962)}
-        meshes.append({"name": model.name, "primitives": [add_primitive(pos, nor, tex, extra)]})
+        prims = []
+        for k, (pos, nor, tex, joints) in enumerate(groups):
+            count = len(pos) // 3
+            if not count:
+                continue
+            weights = array("f", [1.0, 0.0, 0.0, 0.0] * count)
+            extra = {"JOINTS_0": buf.accessor(joints, 5123, count, "VEC4", 34962),
+                     "WEIGHTS_0": buf.accessor(weights, 5126, count, "VEC4", 34962)}
+            prims.append(add_primitive(pos, nor, tex, extra, material=k))
+        meshes.append({"name": model.name, "primitives": prims})
         skins.append({"name": "skeleton", "joints": list(range(len(names))), "skeleton": roots[0],
                       "inverseBindMatrices": buf.accessor(ibm, 5126, len(names), "MAT4")})
         nodes.append({"name": model.name, "mesh": 0, "skin": 0})
@@ -252,14 +263,14 @@ def export(model, path, texture_png=None, texture_uri="atlas.png", clips=None, s
         "scene": 0,
         "scenes": [{"name": model.name, "nodes": scene_nodes, "extras": dict(model.meta, **(extras or {}))}],
         "nodes": nodes, "meshes": meshes,
-        "materials": [{"name": "atlas", "pbrMetallicRoughness": {
-            "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.85}}],
+        "materials": gltf_materials(),
         "textures": [{"sampler": 0, "source": 0}],
         "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
         "images": [image],
         "buffers": [{"byteLength": len(buf.blob)}],
         "bufferViews": buf.views, "accessors": buf.accessors,
     }
+    used_materials(doc)
     if skins:
         doc["skins"] = skins
     if animations:

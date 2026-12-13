@@ -659,6 +659,31 @@ class Model:
 
 # --------------------------------------------------------------------------- exporters
 
+def split_emissive(tris, layout):
+    """(lit, emissive) triangle lists: emissive are the layout's unlit
+    materials (glow strips, lamps, neon)."""
+    lit, glow = [], []
+    for t in tris:
+        (glow if t[6] in layout.unlit else lit).append(t)
+    return lit, glow
+
+
+def gltf_materials():
+    """Material 0 is the lit atlas; material 1 shows the same atlas at full
+    brightness through emissiveTexture, for the unlit tiles."""
+    pbr = {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.85}
+    return [{"name": "atlas", "pbrMetallicRoughness": dict(pbr)},
+            {"name": "atlas_emissive", "pbrMetallicRoughness": dict(pbr),
+             "emissiveTexture": {"index": 0}, "emissiveFactor": [1.0, 1.0, 1.0]}]
+
+
+def used_materials(doc):
+    """Drop material 1 from a glTF document when no primitive uses it."""
+    if not any(pr.get("material") == 1 for m in doc["meshes"] for pr in m["primitives"]):
+        doc["materials"] = doc["materials"][:1]
+    return doc
+
+
 def export_obj(model, path, texture="atlas.png", scheme="woodland", team="blue"):
     """Write model.obj + model.mtl. Each part is an `o` group placed in world
     space; vertices also carry colours (`v x y z r g b`) for untextured use.
@@ -671,29 +696,37 @@ def export_obj(model, path, texture="atlas.png", scheme="woodland", team="blue")
     colours = atlas.slot_colours(scheme, team, lay)
     lines = [f"# {model.name} - procibattle", f"mtllib {mtl_name}"]
     vi = 1
+    any_glow = False
     for name, part in model.parts.items():
         if not part.mesh.tris:
             continue
         lines.append(f"o {name}")
-        lines.append("usemtl atlas")
         world = Mesh().merge(part.mesh, model.world_matrix(name))
-        for a, b, c, ua, ub, uc, mat in world.tris:
-            n = normalize(cross(sub(b, a), sub(c, a)))
-            r, g, bl = (x / 255.0 for x in colours[mat])
-            for p in (a, b, c):
-                lines.append(f"v {p[0]:.5f} {p[1]:.5f} {p[2]:.5f} {r:.3f} {g:.3f} {bl:.3f}")
-            for uv in (ua, ub, uc):
-                u, v = lay.to_atlas(mat, *uv)
-                lines.append(f"vt {u:.5f} {1.0 - v:.5f}")
-            lines.append(f"vn {n[0]:.4f} {n[1]:.4f} {n[2]:.4f}")
-            vn = (vi + 2) // 3
-            lines.append(f"f {vi}/{vi}/{vn} {vi + 1}/{vi + 1}/{vn} {vi + 2}/{vi + 2}/{vn}")
-            vi += 3
+        lit, glow = split_emissive(world.tris, lay)
+        any_glow = any_glow or bool(glow)
+        for mtl, tris in (("atlas", lit), ("atlas_emissive", glow)):
+            if tris:
+                lines.append(f"usemtl {mtl}")
+            for a, b, c, ua, ub, uc, mat in tris:
+                n = normalize(cross(sub(b, a), sub(c, a)))
+                r, g, bl = (x / 255.0 for x in colours[mat])
+                for p in (a, b, c):
+                    lines.append(f"v {p[0]:.5f} {p[1]:.5f} {p[2]:.5f} {r:.3f} {g:.3f} {bl:.3f}")
+                for uv in (ua, ub, uc):
+                    u, v = lay.to_atlas(mat, *uv)
+                    lines.append(f"vt {u:.5f} {1.0 - v:.5f}")
+                lines.append(f"vn {n[0]:.4f} {n[1]:.4f} {n[2]:.4f}")
+                vn = (vi + 2) // 3
+                lines.append(f"f {vi}/{vi}/{vn} {vi + 1}/{vi + 1}/{vn} {vi + 2}/{vi + 2}/{vn}")
+                vi += 3
     with open(path, "w") as f:
         f.write("\n".join(lines) + "\n")
     with open(base + ".mtl", "w") as f:
         f.write("newmtl atlas\nKa 1 1 1\nKd 1 1 1\nKs 0 0 0\nd 1\nillum 1\n"
                 f"map_Kd {texture}\n")
+        if any_glow:  # lamps, neon and glow strips light themselves
+            f.write("\nnewmtl atlas_emissive\nKa 1 1 1\nKd 1 1 1\nKs 0 0 0\nKe 1 1 1\nd 1\nillum 1\n"
+                    f"map_Kd {texture}\nmap_Ke {texture}\n")
 
 
 def export_meta(model, path):
@@ -746,9 +779,12 @@ def export_glb(model, path, texture_png=None, texture_uri="atlas.png"):
         children = [index[n] for n, p in model.parts.items() if p.parent == name]
         if children:
             node["children"] = children
-        if part.mesh.tris:
+        prims = []
+        for k, tris in enumerate(split_emissive(part.mesh.tris, lay)):
+            if not tris:
+                continue
             pos, nor, tex = array("f"), array("f"), array("f")
-            for a, b, c, ua, ub, uc, mat in part.mesh.tris:
+            for a, b, c, ua, ub, uc, mat in tris:
                 n = normalize(cross(sub(b, a), sub(c, a)))
                 for p, uv in ((a, ua), (b, ub), (c, uc)):
                     pos.extend(p)
@@ -765,7 +801,9 @@ def export_glb(model, path, texture_png=None, texture_uri="atlas.png"):
                 acc.update(extra)
                 accessors.append(acc)
                 attrs[key] = len(accessors) - 1
-            meshes.append({"name": name, "primitives": [{"attributes": attrs, "material": 0, "mode": 4}]})
+            prims.append({"attributes": attrs, "material": k, "mode": 4})
+        if prims:
+            meshes.append({"name": name, "primitives": prims})
             node["mesh"] = len(meshes) - 1
         nodes.append(node)
 
@@ -782,14 +820,14 @@ def export_glb(model, path, texture_png=None, texture_uri="atlas.png"):
         "scenes": [{"name": model.name, "nodes": [index[n] for n, p in model.parts.items() if p.parent is None],
                     "extras": model.meta}],
         "nodes": nodes, "meshes": meshes,
-        "materials": [{"name": "atlas", "pbrMetallicRoughness": {
-            "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.85}}],
+        "materials": gltf_materials(),
         "textures": [{"sampler": 0, "source": 0}],
         "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
         "images": [image],
         "buffers": [{"byteLength": len(blob)}],
         "bufferViews": views, "accessors": accessors,
     }
+    used_materials(gltf)
     js = json.dumps(gltf, separators=(",", ":")).encode()
     js += b" " * ((4 - len(js) % 4) % 4)
     total = 12 + 8 + len(js) + 8 + len(blob)

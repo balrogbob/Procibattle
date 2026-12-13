@@ -75,6 +75,13 @@ python -m procibattle export --target godot      # or raylib, pygame, gltf, tile
   float with the waterline at y = 0, and planes are centred on the fuselage.
 - **Meshes:** low poly with flat shading. Each model is one mesh with one texture. Moving parts
   (turrets, guns, propellers, limbs, radar dishes) are separate pivoted nodes in the GLB.
+- **Emissive:** materials that light themselves (the RTS glow strips; lamps, traffic lights,
+  headlights and neon in the urban kits) go into a second primitive with the material
+  `atlas_emissive`. It uses the same atlas as both base colour and `emissiveTexture`, with
+  `emissiveFactor` 1, so engines show those tiles at full brightness and can feed them to bloom.
+  To switch a lamp off, swap that primitive's material or scale its emissive. Models with nothing
+  emissive have only the `atlas` material. In OBJ files the same triangles use an
+  `atlas_emissive` MTL material with `Ke 1 1 1` and `map_Ke`.
 - **Maps:** grids of 4 m cells, the same size as one building tile. Cell (x, y) has x east and
   y south, from the top-left corner.
 - **Audio:** 22050 Hz, 16-bit WAV. Music is stereo and sound effects are mono.
@@ -112,7 +119,7 @@ materials (metal, glass, concrete, brick, windows, doors, foliage…) and adds a
 kerbs, road paint, sign faces, traffic-light lamps, shopfronts, awnings, billboards, neon, office
 glass, siding, shingles and seven car paints. A model names its layout in `model.meta["atlas"]`,
 and every exporter and the renderer look it up there. Lamps and neon are drawn unlit (full
-brightness) in rendered sprites.
+brightness) in rendered sprites, and exported as emissive (see [Conventions](#conventions)).
 
 ![the urban atlas, textured and flat](docs/urban_atlas.png)
 
