@@ -457,6 +457,25 @@ def cmd_map(args):
               f"fields, {len(m.props)} props -> {folder}")
 
 
+def cmd_dungeon(args):
+    from . import dungeon
+
+    folder = os.path.join(args.out, "dungeons")
+    os.makedirs(folder, exist_ok=True)
+    for variant in args.variants.split(","):
+        for seed in _seeds(args.seeds):
+            d = dungeon.generate(variant, seed, args.size, args.rooms or None, args.density, args.traps, args.loops)
+            base = os.path.join(folder, f"{variant}_{seed}")
+            with open(base + ".json", "w", encoding="utf-8") as f:
+                json.dump(d.to_dict(), f)
+            with open(base + ".txt", "w", encoding="utf-8") as f:
+                f.write(d.ascii() + "\n")
+            if args.print:
+                print(d.ascii())
+            print(f"  {variant} {seed}: {args.size}x{args.size} cells, {len(d.rooms)} rooms, {len(d.doors)} doors, "
+                  f"{len(d.features)} features -> {base}.json")
+
+
 def cmd_kits(args):
     from . import registry
 
@@ -757,6 +776,18 @@ def main(argv=None):
     sp.add_argument("--glb", action="store_true", help="also export the terrain as a textured mesh")
     sp.add_argument("--glb-step", type=int, default=1, help="cells per terrain mesh vertex")
     sp.set_defaults(func=cmd_map)
+
+    sp = sub.add_parser("dungeon", help="dungeon layouts as JSON and text (build them with the dungeon kit)")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--variants", default="dungeon", help="dungeon, crypt, prison, sewer, cave, mine (comma list)")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--size", type=int, default=32, help="cells across (each 2 m)")
+    sp.add_argument("--rooms", type=int, default=0, help="rooms to aim for (0: from the size)")
+    sp.add_argument("--density", type=float, default=1.0, help="prop density multiplier")
+    sp.add_argument("--traps", type=float, default=0.04, help="chance of a trap on a corridor cell")
+    sp.add_argument("--loops", type=float, default=0.3, help="share of extra corridors")
+    sp.add_argument("--print", action="store_true", help="print the maps")
+    sp.set_defaults(func=cmd_dungeon)
 
     sp = sub.add_parser("faction", help="generate complete factions")
     sp.add_argument("--out", default="assets")

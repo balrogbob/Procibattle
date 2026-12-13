@@ -656,3 +656,65 @@ FOLK = register_layout(Layout(
              "chainmail", "blade", "pages", "book_red", "book_blue", "book_brown", "coin", "crest_red", "crest_blue",
              "badge", "star_badge", "medic_cross", "parchment", "panel_dark"} | set(FACES),
     cutout=set(FACES)))
+
+
+# --------------------------------------------------------------------------- dungeons
+
+DUNGEON_SLOTS = [
+    # shared with the other layouts (painted the same way)
+    "metal", "iron", "rust", "glow", "fire", "brass", "gold", "silver",
+    "bronze", "steel", "stone", "ashlar", "moss_stone", "carved", "cobble", "slate",
+    "marble", "obsidian", "brick", "rock", "rubble", "dirt", "mud", "gravel",
+    "sand", "water", "ice", "planks", "dark_wood", "oak", "wood_light", "logs",
+    "door_plank", "barrel", "crate", "sacks", "rope", "hay", "leather", "canvas",
+    "cloth_red", "cloth_blue", "cloth_green", "cloth_purple", "rug", "parchment", "pages", "book_red",
+    "book_blue", "book_brown", "bone", "crystal", "ore", "rune_glow", "magic_blue", "magic_purple",
+    "magic_green", "gem_red", "gem_blue", "gem_green", "coin", "potion_red", "potion_blue", "potion_green",
+    "chainmail", "blade", "crest_red", "crest_blue", "stained_glass", "moss", "lichen", "fungus",
+    "mushroom_red", "mushroom_brown", "char", "ash", "trim_gold", "glass",
+    # walls (dungeontex.py)
+    "dungeon_wall", "dungeon_wall_mossy", "dungeon_wall_cracked", "dungeon_brick", "crypt_wall", "ossuary",
+    "cave_wall", "mine_wall", "sewer_brick", "wall_carving",
+    # floors
+    "flagstone", "flagstone_dark", "floor_cracked", "floor_mossy", "floor_checker", "cave_floor", "wet_stone",
+    "sludge", "lava", "lava_crust", "pit", "rune_floor", "grate_floor", "pressure_plate",
+    # fittings, cloth and clutter
+    "iron_bars", "cobweb", "portcullis", "door_iron", "door_dungeon", "trapdoor", "bones_decal", "blood_decal",
+    "banner_red", "banner_blue", "banner_green", "tapestry", "candle_wax", "slime", "glowshroom", "gold_pile",
+]
+
+DUNGEON_COLOURS = {
+    "dungeon_wall": (88, 90, 96), "dungeon_wall_mossy": (80, 92, 76), "dungeon_wall_cracked": (86, 86, 90),
+    "dungeon_brick": (96, 66, 56), "crypt_wall": (168, 156, 132), "ossuary": (150, 136, 110),
+    "cave_wall": (92, 82, 72), "mine_wall": (100, 88, 74), "sewer_brick": (84, 88, 66), "wall_carving": (130, 124, 112),
+    "flagstone": (112, 110, 106), "flagstone_dark": (72, 74, 80), "floor_cracked": (104, 102, 98),
+    "floor_mossy": (92, 102, 84), "floor_checker": (130, 128, 126), "cave_floor": (98, 86, 72),
+    "wet_stone": (66, 70, 76), "sludge": (70, 86, 44), "lava": (255, 120, 30), "lava_crust": (52, 40, 36),
+    "pit": (14, 12, 12), "rune_floor": (60, 70, 90), "grate_floor": (40, 40, 42), "pressure_plate": (110, 106, 100),
+    "iron_bars": (52, 50, 50), "cobweb": (220, 220, 216), "portcullis": (48, 46, 46), "door_iron": (74, 74, 78),
+    "door_dungeon": (82, 58, 40), "trapdoor": (96, 70, 46), "bones_decal": (214, 204, 180),
+    "blood_decal": (110, 20, 20), "banner_red": (150, 30, 34), "banner_blue": (36, 56, 130),
+    "banner_green": (34, 96, 52), "tapestry": (130, 70, 50), "candle_wax": (236, 228, 204),
+    "slime": (110, 190, 60), "glowshroom": (80, 220, 230), "gold_pile": (220, 170, 60),
+}
+
+
+def _dungeon_colours():
+    out = {}
+    for src in (FIXED_COLOURS, URBAN_COLOURS, KITBASH_COLOURS, RUSTIC_COLOURS, WILDS_COLOURS, NEON_COLOURS,
+                FOLK_COLOURS, DUNGEON_COLOURS):
+        out.update({k: v for k, v in src.items() if k in DUNGEON_SLOTS})
+    return out
+
+
+DUNGEON = register_layout(Layout(
+    "dungeon", DUNGEON_SLOTS, 8, 16, _dungeon_colours(),
+    unlit={"glow", "fire", "rune_glow", "magic_blue", "magic_purple", "magic_green", "lava", "rune_floor",
+           "glowshroom"},
+    graphic={"brick", "ashlar", "carved", "moss_stone", "slate", "crate", "barrel", "door_plank", "stained_glass",
+             "pages", "book_red", "book_blue", "book_brown", "coin", "crest_red", "crest_blue", "chainmail", "blade",
+             "dungeon_wall", "dungeon_wall_mossy", "dungeon_wall_cracked", "dungeon_brick", "crypt_wall", "ossuary",
+             "sewer_brick", "wall_carving", "flagstone", "flagstone_dark", "floor_cracked", "floor_mossy",
+             "floor_checker", "rune_floor", "grate_floor", "pressure_plate", "door_iron", "door_dungeon", "trapdoor",
+             "banner_red", "banner_blue", "banner_green", "tapestry", "gold_pile", "rug"},
+    cutout={"iron_bars", "cobweb", "portcullis", "bones_decal", "blood_decal"}))

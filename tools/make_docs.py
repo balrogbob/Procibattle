@@ -610,6 +610,31 @@ def folk_docs():
     save("character_clips.png", render.contact_sheet(shots, 10))
 
 
+def dungeon_docs():
+    from procibattle import dungeon
+
+    atl = texgen.atlas_image(layout="dungeon", tile=64)
+    save("dungeon_atlas.png", grid([texgen.atlas_image(layout="dungeon", tile=32, style=st)
+                                    for st in ("textured", "flat")], 2, 8))
+    save("dungeon_props.png", render.contact_sheet(
+        [render.render(registry.build("dungeon/prop", v, 0), atl, 120, 35, 28, shadow="under")
+         for v in registry.get("dungeon/prop").variants], 10))
+    shots = [render.render(registry.build(f"dungeon/{a}", v, 0), atl, 120, 30, 28, shadow="under")
+             for a in ("wall", "floor", "door", "stairs", "corner") for v in registry.get(f"dungeon/{a}").variants]
+    save("dungeon_pieces.png", render.contact_sheet(shots, 11))
+    # every variant, cut away at the front for the iso camera
+    shots = [render.render(registry.build("dungeon/dungeon", v, 1, size=24, cutaway="front"), atl, 400, 45, 40)
+             for v in dungeon.VARIANTS]
+    save("dungeons.png", render.contact_sheet(shots, 3))
+    # one crypt three ways: walls up, front cut away, all low
+    shots = [render.render(registry.build("dungeon/dungeon", "crypt", 3, size=20, cutaway=c), atl, 400, 45, 45)
+             for c in ("none", "front", "low")]
+    save("dungeon_cutaway.png", render.contact_sheet(shots, 3))
+    shots = [render.render(registry.build("dungeon/room", t, 1, width=5, depth=4), atl, 200, 45, 40)
+             for t in registry.get("dungeon/room").variants]
+    save("dungeon_rooms.png", render.contact_sheet(shots, 8))
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kits"]:
         kit_docs()
@@ -619,6 +644,7 @@ if __name__ == "__main__":
         wilds_docs()
         cyber_docs()
         folk_docs()
+        dungeon_docs()
         recipes_docs()
         voxel_docs()
     elif sys.argv[1:] == ["towns"]:
@@ -629,6 +655,8 @@ if __name__ == "__main__":
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:
         folk_docs()
+    elif sys.argv[1:] == ["dungeon"]:
+        dungeon_docs()
     elif sys.argv[1:] == ["recipes"]:
         recipes_docs()
     else:

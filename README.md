@@ -124,6 +124,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x16) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x16) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
+| `dungeon` | `dungeon` (8x16) | floor, wall, corner, door, stairs, prop, room, dungeon (generated layouts) |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -553,6 +554,73 @@ clips = figure.clips(model, figure.BASE_CLIPS + ["wave"])
 ![a knight's walk, attack and death](docs/character_clips.png)
 
 ![items](docs/items.png)
+
+### Dungeons
+
+`procibattle.dungeon` makes layouts on a grid of 2 m cells, and the `dungeon` kit builds them.
+
+- **Layouts** (the variants): `dungeon`, `crypt` and `prison` are rooms joined by 1-wide
+  corridors (a spanning tree plus `loops`), with doors where a corridor meets a room: wood, iron,
+  bars, a portcullis, an arch, or a secret door on a looped room. `sewer` has 3-wide tunnels
+  with a sludge channel down the middle, bridged where it would cut the map. `cave` comes from
+  cellular automata, with pools and chasms. `mine` has winding tunnels with rails, timber
+  supports and side chambers.
+- Every room gets a **theme**: throne, guard, storage, armory, barracks, prison, treasury,
+  shrine, library, well, tomb, catacomb, ossuary, chapel, cells, interrogation, warden, cistern,
+  junction, lair, grove, grotto, pool, camp, hoard, chamber, vein, depot or collapse. The theme
+  decides the props and where they go: against a wall, in a corner, in the centre, in rows, or on
+  the wall (torches, banners, chains). Corridors get torches and traps. Blocking props are only
+  placed where every walkable cell stays reachable from the stairs, and never in a doorway.
+- `Dungeon.to_dict()` is plain JSON: the grid (`#` rock, `.` floor, `~` water, `=` channel,
+  ` ` chasm, `%` lava), each cell's room, the rooms, doors, features, start and exit. `ascii()`
+  draws it, and `python -m procibattle dungeon` writes both, for 2D games or your own builder.
+
+The kit, in the `dungeon` atlas (118 materials: dungeon and crypt walls, an ossuary, cave and mine
+rock, sewer brick, flagstones, a checker, lava, runes, grates, bars, cobwebs, banners and more;
+bars, cobwebs, portcullises and the bone and blood decals are cut-outs):
+
+- Modular 2 m pieces: `floor` (tiles, and water, sludge, lava and chasm cells sunk with their
+  sides), `wall` (stone, mossy, cracked, brick, crypt, ossuary, carving, alcove, cave, mine,
+  sewer; `height`), `corner` pillars, `door` (its `open` clip swings, slides up or turns the
+  wall) and `stairs` up and down.
+- `prop`: 49 props, from barrels, beds and bookshelves to sarcophagi, cages, braziers, crystals,
+  minecarts and spike traps. Props that give light have a `light` socket at the flame. Lids,
+  cage doors, levers, spikes and plates move in a `work` clip.
+- `room`: one furnished room of a theme, with a doorway and a corridor stub on its south
+  side (`width`, `depth`, `density`, `style`).
+- `dungeon`: a whole layout as a prefab. Its floors, walls and wall tops are merged meshes,
+  with doors, stairs and props placed as instances. The rock between rooms is capped and
+  skirted, so it reads as a solid block. Its meta has the layout under `map` and a socket at
+  `start`, `exit` and each `room_<id>`.
+- `cutaway` lowers walls to 1.2 m for top-down and iso cameras: `low` lowers every wall,
+  `front` only the south and east walls of each room, the ones between you and the room in the
+  iso view (azimuth 45). Doors in lowered walls are left open.
+
+```sh
+python -m procibattle dungeon --variants crypt,cave --seeds 0-3 --size 40 --print
+python -m procibattle kit --kits dungeon --assets dungeon --variants prison --param size=32 --param cutaway=front
+python -m procibattle kit --kits dungeon --assets room --variants armory,tomb --param width=6 --formats glb,vox
+```
+
+```python
+from procibattle import dungeon
+from procibattle.kits import dungeon as kit
+d = dungeon.generate("crypt", seed=3, size=32, traps=0.1)
+print(d.ascii())
+model = kit.build(d, "crypt_3", cutaway="front")   # or registry.build("dungeon/dungeon", "crypt", 3)
+```
+
+![every layout, front walls cut away](docs/dungeons.png)
+
+![a crypt with its walls up, the front cut away, and all walls low](docs/dungeon_cutaway.png)
+
+![rooms by theme](docs/dungeon_rooms.png)
+
+![walls, floors, doors, stairs and pillars](docs/dungeon_pieces.png)
+
+![props](docs/dungeon_props.png)
+
+![the dungeon atlas, textured and flat](docs/dungeon_atlas.png)
 
 ### Recipes
 
