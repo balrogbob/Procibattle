@@ -44,11 +44,13 @@ def _components(mesh):
     return list(groups.values())
 
 
-def _cluster_tris(tris, cell, out, seen):
+def _cluster_tris(tris, cells, out, seen):
+    """Snap the vertices of `tris` to a grid with cell size cells[axis] per axis."""
     origin = tuple(min(p[i] for t in tris for p in t[:3]) for i in range(3))
+    cx, cy, cz = cells
 
     def key(p):
-        return (int((p[0] - origin[0]) // cell), int((p[1] - origin[1]) // cell), int((p[2] - origin[2]) // cell))
+        return (int((p[0] - origin[0]) // cx), int((p[1] - origin[1]) // cy), int((p[2] - origin[2]) // cz))
 
     sums = {}
     for tri in tris:
@@ -78,9 +80,10 @@ def cluster(mesh, cell, keep=0.0):
 
     Each connected piece is simplified on its own: pieces smaller than about
     half a cell are dropped (they would be invisible at this distance), and
-    the cell is capped by the piece's second-largest dimension, so a barrel or
-    a head turns into a coarse box instead of vanishing. Pieces at least
-    `keep` long are never dropped.
+    along each axis the cell is capped at half the piece's size on that axis,
+    so a barrel or a head turns into a coarse box, and a wide flat piece such
+    as a turret keeps its top and bottom instead of collapsing flat and
+    vanishing. Pieces at least `keep` long are never dropped.
     """
     if cell <= 0 or not mesh.tris:
         return mesh
@@ -88,10 +91,13 @@ def cluster(mesh, cell, keep=0.0):
     seen = set()
     for tris in _components(mesh):
         pts = [p for t in tris for p in t[:3]]
-        dims = sorted(max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3))
-        if dims[2] < cell * 0.6 and dims[2] < keep:
+        extent = [max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3)]
+        largest = max(extent)
+        if largest < cell * 0.6 and largest < keep:
             continue
-        _cluster_tris(tris, min(cell, max(dims[1], 1e-4) / 2.0), out, seen)
+        # a flat axis (a plate or a single quad) has nothing to keep apart
+        floor = largest * 1e-3
+        _cluster_tris(tris, [min(cell, e / 2.0) if e > floor else cell for e in extent], out, seen)
     return out
 
 

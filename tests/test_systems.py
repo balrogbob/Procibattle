@@ -58,6 +58,19 @@ class LodTests(unittest.TestCase):
         self.assertEqual(list(far.parts), list(tank.parts))
         self.assertGreater(len(far.parts["gun"].mesh), 0)  # the barrel is big enough to survive
 
+    def test_flat_pieces_keep_their_volume(self):
+        # a wide, low turret used to collapse flat at coarse levels and vanish
+        def volume(m):
+            return sum(mesh.dot(a, mesh.cross(b, c)) for a, b, c, *_ in m.tris) / 6.0
+
+        for variant in ("heavy", "medium", "light"):
+            for seed in range(3):
+                tank = units.tank(variant, seed)
+                full = volume(tank.parts["turret"].mesh)
+                for ratio in (0.25, 0.1):
+                    kept = volume(lod.simplify(tank, ratio).parts["turret"].mesh)
+                    self.assertGreater(kept, 0.75 * full, (variant, seed, ratio))
+
 
 class DamageTests(unittest.TestCase):
     def test_wrecks(self):

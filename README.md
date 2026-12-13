@@ -273,7 +273,9 @@ export.write_tilemap("out/maps", "river", m, ts, "../tiles/terrain.tsx", formats
 ![lod chain and wreck](docs/lod_wreck.png)
 
 - `lod.lod_chain(model, (1, 0.5, 0.25))` simplifies each part separately, so small parts survive
-  until they are too small to see. `models --lods 0.5,0.25` exports them.
+  until they are too small to see, and wide flat pieces such as turrets keep their height instead
+  of collapsing. Small models stop above the target ratio once every visible piece is a coarse box.
+  `models --lods 0.5,0.25` exports them.
 - `damage.wreck(model, seed)` makes a wreck: tank turrets knocked askew, planes crashed, boats
   listing and sunk, soldiers fallen. `damage.damaged_atlas()` adds soot, scorch marks, rust and
   bullet holes to any atlas.
