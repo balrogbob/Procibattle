@@ -151,6 +151,8 @@ def sheet(clips, atlas_image, view="side", ppm=32.0, directions=None, static=Non
     if shadow:
         reach *= 1.6
     S = int(math.ceil(reach * ppm)) * 2 + 8
+    if S > 1600:  # huge cells (cranes, towers): 2x supersampling is plenty and much faster
+        supersample = min(supersample, 2)
     radius = (S / 2 - 2) / ppm  # render(): pixels per metre = (size/2 - 2) / radius
     cells = []
     for arr in arrays:

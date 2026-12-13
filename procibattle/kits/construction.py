@@ -665,7 +665,9 @@ def tower_crane(variant="hammerhead", seed=0, height=30.0, jib=30.0):
 
 
 def tower_crane_clips(variant, seed):
-    return asm.joint_clips(lambda: tower_crane(variant, seed), 12, 6, "work")
+    # few frames: a 50 m crane makes very large sprite cells, and the sheet
+    # (one row per frame) has to stay under the 16384 px texture limit
+    return asm.joint_clips(lambda: tower_crane(variant, seed), 6, 3, "work")
 
 
 # --------------------------------------------------------------------------- scaffolding
