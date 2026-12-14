@@ -930,6 +930,50 @@ def sports_docs():
     save("sports_furniture.png", render.contact_sheet(shots, 8))
 
 
+def emergency_docs():
+    """Hospitals, stations and the emergency vehicles of every kit."""
+    from procibattle.kits import emergency, walkable
+    atl = texgen.atlas_image(layout="emergency", tile=64)
+    save("emergency_atlas.png", grid([texgen.atlas_image(layout="emergency", tile=32, style=st)
+                                      for st in ("textured", "flat")], 2, 8))
+
+    def plan_of(aid, v):
+        return (emergency.hospital_plan if aid.endswith("hospital") else emergency.station_plan)(v, 0, -1.0)
+
+    def outside(aid, v, az=25, el=26, zoom=1.0):
+        m = registry.build(aid, v, 0)
+        x0, z0, x1, z1 = plan_of(aid, v).extent
+        return render.render(m, atl, 560, az, el, centre=((x0 + x1) / 2, 2.0, (z0 + z1) / 2 + 4.0),
+                             radius=max(x1 - x0, z1 - z0) * 0.62 / zoom)
+
+    def inside(aid, v, level, at=0.5, radius=16.0):
+        m = registry.build(aid, v, 0)
+        x0, z0, x1, z1 = plan_of(aid, v).extent
+        return render.render(walkable.cutaway(m, level), atl, 560, 15, 58,
+                             centre=(x0 + (x1 - x0) * at, 1.0, (z0 + z1) / 2), radius=radius)
+    save("hospital.png", render.contact_sheet([
+        outside("walkable/hospital", "general", zoom=1.1), outside("walkable/hospital", "community", 300, 24, 1.4),
+        inside("walkable/hospital", "community", 0, 0.25), inside("walkable/hospital", "general", 1, 0.3)], 2))
+    save("stations.png", render.contact_sheet([
+        outside("walkable/station", "fire_station", zoom=1.2), outside("walkable/station", "police_station", zoom=1.1),
+        inside("walkable/station", "fire_station", 0, 0.45), inside("walkable/station", "fire_station", 1, 0.45),
+        inside("walkable/station", "police_station", 0, 0.4), outside("walkable/hospital", "abandoned", zoom=1.2)], 2))
+    shots = []
+    cars = ["ambulance", "fire_engine", "ladder_truck", "police_car", "police_van"]
+    for aid, vs, lay in (("city/car", cars, "urban"),
+                         ("western/wagon", ["fire_wagon", "prison_wagon", "doctor_buggy"], "rustic"),
+                         ("medieval/cart", ["water_cart", "cage_cart"], "rustic"),
+                         ("cyber/vehicle", ["med_hover", "police_hover", "fire_hover"], "neon")):
+        va = texgen.atlas_image(layout=lay, tile=64)
+        shots += [render.render(registry.build(aid, v, 0), va, 240, 35, 25) for v in vs]
+    from procibattle.kits import city
+    raised = city.car_clips("ladder_truck", 0)["raise"]["models"][-1]
+    shots.append(render.render(raised, texgen.atlas_image(layout="urban", tile=64), 240, 60, 20, radius=9.0))
+    save("emergency_vehicles.png", render.contact_sheet(shots, 7))
+    shots = [render.render(registry.build("emergency/furniture", v, 0), atl, 128, 35, 25) for v in emergency.PIECES]
+    save("emergency_furniture.png", render.contact_sheet(shots, 8))
+
+
 def levels_docs():
     import numpy as np
     from procibattle import levelpack
@@ -1028,6 +1072,7 @@ if __name__ == "__main__":
         mall_docs()
         school_docs()
         sports_docs()
+        emergency_docs()
         encounters_docs()
         levels_docs()
         arena_docs()
@@ -1045,6 +1090,8 @@ if __name__ == "__main__":
         school_docs()
     elif sys.argv[1:] == ["sports"]:
         sports_docs()
+    elif sys.argv[1:] == ["emergency"]:
+        emergency_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:

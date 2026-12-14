@@ -1312,6 +1312,59 @@ python -m procibattle kit --kits sports --assets field --variants soccer,track -
 
 ![sports furniture](docs/sports_furniture.png)
 
+### Hospitals, fire, ambulance and police stations
+
+`walkable/hospital` and `walkable/station` are walkable buildings (procibattle.civicplan
+plans, the `emergency` atlas), furnished, with their grounds and their vehicles. Like a
+school, each is a long block round a corridor two cells wide with the way in on the south.
+
+| Variant | What |
+|---|---|
+| hospital `clinic` | one storey: a lobby and waiting room, exam and consulting rooms, a treatment room, a lab, a pharmacy, a staff room |
+| hospital `community` | two storeys: the emergency department at the west end (an ambulance bay under an EMERGENCY canopy, curtained treatment bays, resus, triage), imaging (a scanner, an X-ray table, light boxes), a lab, the lobby with reception, a waiting room, a pharmacy; upstairs operating theatres with recovery, wards, single rooms, intensive care, a nurse station |
+| hospital `general` | three storeys (a surgical floor and a ward floor over the same ground floor), a lift, a helipad on the roof |
+| hospital `abandoned` | the community hospital gone to ruin: dead lights, stained ceilings, broken glass, overturned gurneys, debris, graffiti outside |
+| station `fire_volunteer`, `fire_station`, `fire_hq` | two, three or four apparatus bays (fire engines and a ladder truck parked inside, the doors rolled up; at the HQ the bays drive through), a turnout room of gear racks, hose stores, a watch office with the dispatch screen, a lobby; upstairs bunk rooms, a day room, a kitchen, a fitness room, the captain's office and a fire pole down into the bays |
+| station `ambulance_station` | two bays of ambulances, a supply room, a crew room, a decontamination room |
+| station `police_post`, `police_station` | a lobby with the front counter, holding cells behind bars, interview rooms, evidence shelves, the duty office, records; at a station a sally port with the van inside, booking (a height chart) and upstairs the squad room, a briefing room and the chief's office; police cars out front |
+
+- `decay` (0 to 1) runs any of them down; `furnished` and `outside` leave out the furniture and
+  the grounds.
+- `meta["hospital"]` has the wards, theatres, nurse stations and the helipad;
+  `meta["station"]` the bays, cells, vehicles (`[part, variant]`), bay doors and the pole.
+  `meta["spots"]["beds"]` are where patients (or firefighters) lie.
+- An abandoned hospital's encounters come from the `dead_hospital` pool.
+- Names on the signs are invented and the badges made up (a heart and a pulse line, a flame on
+  a shield, a star on a shield, a double chevron): no red cross, red crescent, Star of Life or
+  real service's badge. Every piece is an asset of its own: `emergency/furniture`.
+
+The vehicles are in their kits, each with livery and a lightbar:
+
+| Kit | Vehicles |
+|---|---|
+| `city/car` | `ambulance`, `fire_engine`, `ladder_truck` (its ladder a part; the `raise` clip lifts and swings it), `police_car`, `police_van`; clips `lights` (flashing, parked) and `respond` (flashing, driving) |
+| `western/wagon` | `fire_wagon` (a hand pumper), `prison_wagon`, `doctor_buggy` |
+| `medieval/cart` | `water_cart` (a cask, a pump and buckets), `cage_cart` |
+| `cyber/vehicle` | `med_hover`, `police_hover`, `fire_hover` (a water cannon on a turret) |
+
+```python
+from procibattle import registry
+
+h = registry.build("walkable/hospital", "general", 2)
+h.meta["hospital"]["helipad"]        # [x, y, z] of the pad's middle
+s = registry.build("walkable/station", "fire_station", 1)
+s.meta["station"]["vehicles"]        # [["fire_engine_1", "fire_engine"], ["ladder_truck_2", "ladder_truck"], ...]
+truck = registry.build("city/car", "ladder_truck", 0)
+```
+
+![a general hospital with its helipad, a community hospital's ambulance bay, the emergency department and a surgical floor](docs/hospital.png)
+
+![a fire station and a police station, the bays and the bunk rooms, the cells, an abandoned hospital](docs/stations.png)
+
+![emergency vehicles: city, western, medieval and cyber](docs/emergency_vehicles.png)
+
+![hospital and station furniture](docs/emergency_furniture.png)
+
 ### Arenas: interior battlefields for RTS games
 
 `procibattle.arena` lays out a battlefield inside: one storey, no roof, seen from above. It has

@@ -186,7 +186,7 @@ class CityTests(unittest.TestCase):
     def test_cars_have_wheels_and_a_drive_loop(self):
         for variant in registry.get("city/car").variants:
             m = registry.build("city/car", variant, 1)
-            self.assertEqual(len(m.meta["wheels"]), 4)
+            self.assertEqual(len(m.meta["wheels"]), 6 if variant == "ladder_truck" else 4)
             for w in m.meta["wheels"]:
                 self.assertEqual(m.parts[w].parent, "body")
                 # wheels touch the ground
@@ -196,7 +196,8 @@ class CityTests(unittest.TestCase):
             zs = [p[2] for p in pts]
             self.assertAlmostEqual(max(zs) - min(zs), m.meta["length"], delta=0.35)  # faces +z
             clips = registry.get("city/car").clips(variant, 1)
-            self.assertEqual(set(clips), {"idle", "drive"})
+            self.assertLessEqual({"idle", "drive"}, set(clips))
+            self.assertLessEqual(set(clips) - {"idle", "drive"}, {"lights", "respond", "raise"})
             self.assertEqual(len(clips["drive"]["models"]), 4)
 
 
