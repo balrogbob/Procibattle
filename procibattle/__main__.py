@@ -17,6 +17,12 @@
             icons, rank badges, pixel font) and unit portraits / build icons
   map       RTS maps: heightmap, colour map, minimap, walk/build grids,
             starts, resources and scenery (.json), optional terrain .glb
+  landscape 3D landscapes (plains, hills, mountains, island, canyon, dunes,
+            swamp, tundra): heightmap, splat texture, layer weights, walk
+            grid and scatter points (.json), the wilds-textured .glb and a
+            looping water texture
+  sky       skies (day, dawn, dusk, night, overcast, storm): cubemap faces,
+            a panorama and the matching lighting (.json)
   faction   complete factions: name, colours, emblem, doctrine, named roster
             with stats, models, portraits, icons, UI kit, voice and music
   kits      list every kit, its assets, variants and tags
@@ -482,6 +488,60 @@ def cmd_dungeon(args):
                   f"{len(d.features)} features -> {base}.json")
 
 
+def cmd_landscape(args):
+    _need_numpy("landscape")
+    import numpy as np
+
+    from . import gltf, landscape, pngio, texgen
+
+    for style in args.styles.split(","):
+        for seed in _seeds(args.seeds):
+            land = landscape.generate(style, seed, args.size, args.cell)
+            folder = os.path.join(args.out, "landscapes", f"{style}_{seed}")
+            os.makedirs(folder, exist_ok=True)
+            span = float(land.heights.max() - land.heights.min()) or 1.0
+            pngio.write_png16(os.path.join(folder, "height.png"),
+                              ((land.heights - land.heights.min()) / span * 65535).round().astype("uint16"))
+            pngio.write_png(os.path.join(folder, "texture.png"), land.texture(args.px))
+            spots = {layer: land.scatter(args.scatter, layer, seed=seed) for layer in ("grass", "rock", "sand")}
+            info = {"style": style, "seed": seed, "size": land.n, "cell": land.cell, "extent": land.extent,
+                    "height_min": float(land.heights.min()), "height_max": float(land.heights.max()),
+                    "water": land.water, "palette": land.palette, "layers": landscape.LAYERS,
+                    "materials": [land.material(k) for k in landscape.LAYERS],
+                    "walkable": land.walkable().astype(int).tolist(),
+                    "scatter": {k: [[round(c, 3) for c in p] for p in v] for k, v in spots.items()}}
+            with open(os.path.join(folder, "landscape.json"), "w", encoding="utf-8") as f:
+                json.dump(info, f)
+            if args.glb:
+                atlas_png = pngio.encode_png(texgen.atlas_image(layout="wilds", tile=args.tile))
+                gltf.export(land.model(args.chunks), os.path.join(folder, "landscape.glb"), texture_png=atlas_png)
+            if args.water and land.water is not None:
+                frames = landscape.water_frames(args.water, seed=seed)
+                pngio.write_png(os.path.join(folder, "water.png"), np.concatenate(frames, 1))
+                pngio.write_png(os.path.join(folder, "water_normals.png"),
+                                np.concatenate(landscape.water_frames(args.water, seed=seed, normals=True), 1))
+            print(f"  {style} {seed}: {land.extent:g} m across, {span:.1f} m relief, water "
+                  f"{'none' if land.water is None else f'{land.water:.1f} m'} -> {folder}")
+
+
+def cmd_sky(args):
+    _need_numpy("sky")
+    from . import pngio, sky
+
+    for preset in args.presets.split(","):
+        for seed in _seeds(args.seeds):
+            s = sky.make(preset, seed)
+            folder = os.path.join(args.out, "skies", f"{preset}_{seed}")
+            os.makedirs(folder, exist_ok=True)
+            for name, img in s.cubemap(args.size).items():
+                pngio.write_png(os.path.join(folder, f"{name}.png"), img)
+            if args.panorama:
+                pngio.write_png(os.path.join(folder, "panorama.png"), s.panorama(args.panorama))
+            with open(os.path.join(folder, "lighting.json"), "w", encoding="utf-8") as f:
+                json.dump(s.lighting(), f, indent=1)
+            print(f"  {preset} {seed}: 6 x {args.size}px faces -> {folder}")
+
+
 def cmd_kits(args):
     from . import registry
 
@@ -796,6 +856,28 @@ def main(argv=None):
     sp.add_argument("--loops", type=float, default=0.3, help="share of extra corridors")
     sp.add_argument("--print", action="store_true", help="print the maps")
     sp.set_defaults(func=cmd_dungeon)
+
+    sp = sub.add_parser("landscape", help="3D landscapes: heightmap, texture, walk grid, .glb, water")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--styles", default="hills", help="plains, hills, mountains, island, canyon, dunes, swamp, tundra")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--size", type=int, default=64, help="cells across")
+    sp.add_argument("--cell", type=float, default=2.0, help="metres per cell")
+    sp.add_argument("--px", type=int, default=8, help="texture pixels per cell")
+    sp.add_argument("--scatter", type=int, default=40, help="scatter points per layer")
+    sp.add_argument("--glb", action="store_true", help="also export the wilds-textured model")
+    sp.add_argument("--chunks", type=int, default=4, help="model parts across")
+    sp.add_argument("--tile", type=int, default=64, help="atlas tile size for the .glb")
+    sp.add_argument("--water", type=int, default=128, help="water texture size (0: none)")
+    sp.set_defaults(func=cmd_landscape)
+
+    sp = sub.add_parser("sky", help="skies: cubemap faces, panorama and lighting")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--presets", default="day", help="day, dawn, dusk, night, overcast, storm")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--size", type=int, default=256, help="pixels per cubemap face")
+    sp.add_argument("--panorama", type=int, default=1024, help="panorama width (0: none)")
+    sp.set_defaults(func=cmd_sky)
 
     sp = sub.add_parser("faction", help="generate complete factions")
     sp.add_argument("--out", default="assets")

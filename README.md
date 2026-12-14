@@ -16,6 +16,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Sprites](#sprite-sheets) | `render` | sprite sheets in N directions, drop or separate shadows | numpy |
 | [LOD and wrecks](#lod-and-damage) | `lod`, `damage` | simplified meshes, wrecks, battle-damaged atlases | stdlib / numpy |
 | [Maps](#maps) | `terrain` | heightmaps, biomes, rivers, fair starts and resources | numpy |
+| [Landscapes, skies and water](#landscapes-skies-and-water) | `landscape`, `sky` | 3D heightfields with splat layers, walk grids and scatter; cubemap skies with lighting; looping water | numpy |
 | [Effects](#effects) | `effects` | explosion, smoke, fire, muzzle flash… sprite sheets | numpy |
 | [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
@@ -1127,6 +1128,73 @@ m = terrain.generate(size=128, players=4, style="highlands", seed=7)
 m.walkable[y, x], m.starts, m.resources, m.props       # numpy grids and plain lists
 ```
 
+## Landscapes, skies and water
+
+3D ground to walk about on, for first- and third-person games (the RTS maps above are the
+top-down kind). `procibattle.landscape` and `procibattle.sky` need numpy.
+
+![eight landscape styles](docs/landscapes.png)
+
+Above, left to right: `plains`, `hills`, `mountains`, `island`, then `canyon`, `dunes`, `swamp`,
+`tundra`. Each style sets the shape, the relief in metres, the share of the land under water and
+the snowline. Streams erode hills and mountains. Five splat layers (sand, grass, dirt, rock,
+snow) come from height, slope and noise. A palette maps them to wilds-atlas materials:
+`temperate`, `autumn`, `desert`, `dunes`, `swamp` and `arctic`.
+
+```python
+from procibattle import landscape
+land = landscape.generate("hills", seed=3, size=64, cell=2.0)   # 128 m across, centred on 0
+y = land.height_at(10.0, -4.5)                 # bilinear; takes arrays too
+land.normal_at(x, z), land.slope()             # ground normal, rise over run per vertex
+ok = land.walkable()                           # n x n cells: gentle and not under deep water
+trees = land.scatter(40, "grass", spacing=4)   # (x, y, z) spots; "rock" for boulders
+pos, nor, uv, weights, idx = land.arrays()     # one grid for a GL mesh, per-vertex layer weights
+img = land.texture(px=8)                       # the layers blended into one texture (uv 0..1)
+m = land.model(chunks=4)                       # flat-shaded parts in the wilds atlas, plus "water"
+frames = landscape.water_frames(128, 16)       # looping, tileable water (RGBA)
+normals = landscape.water_frames(128, 16, normals=True)   # matching normal maps for a shader
+```
+
+There are two ways to draw the land:
+
+- `arrays()` with `texture()` gives one smooth mesh. Stretch the texture over it, or splat your
+  own tiling textures in a shader with the weights.
+- `model()` is a `Model` like every kit's, so any exporter or renderer takes it.
+
+![blended textures](docs/landscape_textures.png)
+
+![water and its normal maps](docs/water.png)
+
+![skies](docs/skies.png)
+
+Skies come in six presets: `day`, `dawn`, `dusk`, `night` (stars and a moon), `overcast` and
+`storm`. Each has a gradient, a sun disc and glow, and fbm clouds on a flat layer overhead.
+`cover`, `sun=(elevation, azimuth)` and `drift` (to move the clouds) override the preset.
+
+```python
+from procibattle import sky
+s = sky.make("dusk", seed=2)
+faces = s.cubemap(256)      # px nx py ny pz nz, in OpenGL's cubemap orientation
+pano = s.panorama(1024)     # equirectangular, 1024 x 512
+s.lighting()                # sun_dir, sun_colour, sun_intensity, ambient, ground, fog, fog_density
+```
+
+```sh
+python -m procibattle landscape --styles hills,island --seeds 0-1 --glb
+python -m procibattle sky --presets day,dusk,night --size 256
+```
+
+A landscape folder holds:
+
+- `height.png` (16-bit)
+- `texture.png`
+- `landscape.json`, with the extent, height range, water level, materials, walk grid and scatter
+  points
+- `landscape.glb`, with `--glb`
+- `water.png` and `water_normals.png`, with the frames side by side, when the style has water
+
+A sky folder holds the six faces, `panorama.png` and `lighting.json`.
+
 ## Effects
 
 ![effects](docs/effects.png)
@@ -1344,6 +1412,7 @@ python tools/make_docs.py cyber       # only the cyber city images
 python tools/make_docs.py recipes     # only the recipe image
 python tools/make_docs.py folk        # only the folk atlas, items and characters
 python tools/make_docs.py creatures   # only the creature images
+python tools/make_docs.py landscape   # only the landscape, sky and water images
 ```
 
 `docs/gui.png` is a browser screenshot of `python -m procibattle gui`.
@@ -1373,6 +1442,9 @@ The tests check that:
 - every creature builds in the folk atlas and stands on the ground (flyers hover); its clips keep
   the walking feet down, nothing sinks below the ground, and a dying body ends lying on it;
   `size` and `coat` work, and every voice names a real sound
+- landscapes have their style's relief and water share, queries match the vertices, scatter
+  spots keep their spacing above the water, meshes face up in the wilds atlas, water tiles and
+  loops; sky faces meet at their edges and the sun is where the lighting says
 - recipes build the same model from the same seed, and a new seed changes both the base and the
   added parts; pieces stand on sockets and drop onto surfaces, scaling keeps joints working,
   added parts ride the base's animations, and recipes in a folder load as the custom kit, in

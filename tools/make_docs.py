@@ -139,6 +139,8 @@ def main():
     wilds_docs()
     cyber_docs()
     folk_docs()
+    creature_docs()
+    landscape_docs()
     recipes_docs()
     voxel_docs()
 
@@ -643,7 +645,8 @@ def creature_docs():
     # six frames of a clip from each body plan, framed on the first frame
     rows = [("creatures/beast", "wolf", "walk"), ("creatures/beast", "bear", "die"),
             ("creatures/bug", "spider", "walk"), ("creatures/bug", "scorpion", "attack"),
-            ("creatures/flyer", "bat", "idle"), ("creatures/slime", "slime", "walk"), ("creatures/undead", "skeleton_warrior", "attack"),
+            ("creatures/flyer", "bat", "idle"), ("creatures/slime", "slime", "walk"),
+            ("creatures/undead", "skeleton_warrior", "attack"),
             ("creatures/golem", "stone", "walk")]
     shots = []
     for aid, v, clip in rows:
@@ -653,6 +656,25 @@ def creature_docs():
                                 radius=radius * 1.25, shadow="under") for i in range(6)]
     save("creature_clips.png", render.contact_sheet(shots, 12))
 
+
+
+def landscape_docs():
+    from procibattle import landscape, sky
+
+    wilds = texgen.atlas_image(layout="wilds", tile=64)
+    styles = list(landscape.STYLES)
+    shots = [render.render(landscape.generate(st, 1, size=48).model(), wilds, 300, 35, 35, outline=False)
+             for st in styles]
+    save("landscapes.png", render.contact_sheet(shots, 4, labels=styles))
+    texs = [np.dstack([landscape.generate(st, 1, size=48).texture(px=4), np.full((192, 192), 255, np.uint8)])
+            for st in styles]
+    save("landscape_textures.png", render.contact_sheet(texs, 8, labels=styles))
+    panos = [sky.make(p, 1).panorama(512)[:200] for p in sky.PRESETS]  # the upper half and a little horizon
+    save("skies.png", np.concatenate(panos, 0))
+    water = landscape.water_frames(128, 16, seed=1)
+    normals = landscape.water_frames(128, 16, seed=1, normals=True)
+    save("water.png", np.concatenate([np.concatenate([on_bg(water[i]) for i in (0, 4, 8)], 1),
+                                      np.concatenate([normals[i] for i in (0, 4, 8)], 1)], 0))
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["kits"]:
@@ -679,6 +701,8 @@ if __name__ == "__main__":
         dungeon_docs()
     elif sys.argv[1:] == ["creatures"]:
         creature_docs()
+    elif sys.argv[1:] == ["landscape"]:
+        landscape_docs()
     elif sys.argv[1:] == ["recipes"]:
         recipes_docs()
     else:
