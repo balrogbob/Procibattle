@@ -852,6 +852,31 @@ def encounters_docs():
                                            for i in imgs], 1))
 
 
+def mall_docs():
+    from procibattle.kits import mall, walkable
+    atl = texgen.atlas_image(layout="mall", tile=64)
+    save("mall_atlas.png", grid([texgen.atlas_image(layout="mall", tile=32, style=st)
+                                 for st in ("textured", "flat")], 2, 8))
+    shots = []
+    for v, s, yaw in (("strip", 1, 20), ("indoor", 1, 25), ("abandoned", 2, 25), ("dead_strip", 2, 20)):
+        m = registry.build("walkable/mall", v, s)
+        x0, z0, x1, z1 = mall.plan_for(v, s).extent
+        shots.append(render.render(m, atl, 520, yaw, 22, centre=(0.0, 2.0, (z0 + z1) / 2 + 8.0),
+                                   radius=max(x1 - x0, z1 - z0) * 0.55))
+    save("mall.png", render.contact_sheet(shots, 2))
+    shots = []
+    for v, lv, yaw, focus in (("indoor", 0, 20, 0), ("indoor", 1, 200, 0), ("abandoned", 0, 20, 0),
+                              ("strip", 0, 20, 0)):
+        m = registry.build("walkable/mall", v, 1, outside=False)
+        lo, hi = m.world_mesh().bounds()
+        cx = (lo[0] + hi[0]) / 2
+        shots.append(render.render(walkable.cutaway(m, lv), atl, 560, yaw, 50, centre=(cx, lv * 5.0, 0.0),
+                                   radius=20 if v != "strip" else 16))
+    save("mall_inside.png", render.contact_sheet(shots, 2))
+    shots = [render.render(registry.build("mall/furniture", v, 0), atl, 128, 35, 25) for v in mall.PIECES]
+    save("mall_furniture.png", render.contact_sheet(shots, 8))
+
+
 def levels_docs():
     import numpy as np
     from procibattle import levelpack
@@ -947,6 +972,7 @@ if __name__ == "__main__":
         modern_docs()
         megablock_docs()
         tomb_docs()
+        mall_docs()
         encounters_docs()
         levels_docs()
         arena_docs()
@@ -958,6 +984,8 @@ if __name__ == "__main__":
         levels_docs()
     elif sys.argv[1:] == ["tomb"]:
         tomb_docs()
+    elif sys.argv[1:] == ["mall"]:
+        mall_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:

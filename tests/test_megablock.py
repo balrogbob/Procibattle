@@ -96,6 +96,11 @@ class BuildTest(unittest.TestCase):
         self.assertTrue(mats <= set(lay.slots), mats - set(lay.slots))
         stairs = [n for n in m.parts if "stairs" in n]
         self.assertGreaterEqual(len(stairs), 5)   # two switchbacks a storey and an escalator
+        g = nav.from_model(m)    # the escalator is walkable (not too steep), straight up
+        k = next(k for k in m.meta["links"] if k["kind"] == "straight" and k["floor"] == 0)
+        got = g.path(k["bottom"][0], k["top"][0])
+        self.assertIsNotNone(got)
+        self.assertLess(sum(((a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5 for a, b in zip(got, got[1:])), 12.0)
         rooms = Counter(r["kind"] for r in m.meta["rooms"])
         for kind in ("entrance_hall", "loading_dock", "concourse", "mall_gallery"):
             self.assertIn(kind, rooms)

@@ -1107,6 +1107,71 @@ python -m procibattle kit --kits tomb --assets tomb --param cutaway_floor=0 --fo
 
 ![tomb furniture](docs/tomb_furniture.png)
 
+### Shopping malls
+
+`walkable/mall` builds shopping malls you can walk through, furnished, with their car parks,
+in their own `mall` atlas. The plans are on the same 2 m grid as every walkable building:
+
+| Variant | Storeys | What |
+|---|---|---|
+| `strip` | 1 | a row of 5 to 8 shops along a covered walkway on posts, an anchor store (a supermarket or a discount hall) at one end and maybe a smaller one at the other, a service corridor behind, a fascia of lit signs |
+| `indoor` | 2 | about 80 x 34 m: a concourse under skylights, a centre court with a fountain and a void over it, shops either side with service corridors behind, anchor stores at both ends, a cinema upstairs, a food court, escalators, fire stairs, lifts, toilets, a security office |
+| `abandoned` | 2 | the indoor mall gone to ruin |
+| `dead_strip` | 1 | the strip gone the same way |
+
+- **Shops:** fashion, shoes, electronics, phones, toys, books, a jeweller, sports, gifts, a
+  salon, an amusement arcade and a cafe indoors; takeaways, a laundromat, a salon, a nail
+  bar, a bargain shop, a pharmacy, a pet shop and a video rental on the strip. Each is
+  furnished for its trade, often with a stockroom behind, and its front is a glazed
+  storefront (or an open one) with a lit sign on the fascia.
+- **Anchors:** a supermarket (checkouts by the doors, aisles of gondolas, produce stands,
+  chillers), a department store (rails, cases, mannequins), a discount hall, and a cinema
+  upstairs (a lobby with a box office and snacks, two screens with rows of seats). Each has
+  its own doors to the car park and a dock at the back.
+- **Getting about:** the escalators take four cells to climb a storey (about 30 degrees), so
+  `procgen.nav` and the level export walk straight up them. The two fire stairs are
+  switchbacks, and the lifts work as in modern buildings (`meta["lifts"]`).
+- **Outside:** a car park in front with marked bays, lamps, trolley bays and a pylon sign; an
+  entrance canopy and the anchors' signs on the indoor mall; a service apron with dumpsters
+  behind; a flat roof with plant and glazed lanterns over the skylit rooms. Pass
+  `outside=False` to leave it all off.
+- **Decay:** `decay` (0 to 1; -1 takes the variant's own) runs any mall down. Shops close:
+  the indoor ones behind roller shutters and the strip's behind boards, and the rest stand
+  empty. An anchor is gutted. The glass is broken (a cut-out material), the floors are grimy,
+  the ceiling tiles are stained or gone, the lights are dead, the walls are stained, and the
+  outside walls may be covered in graffiti. Rooms are thinned out and littered with debris,
+  fallen tiles, puddles, weeds and dumped trolleys. Encounters in a dead mall come from the
+  `dead_mall` pool (zombies, rats, spiders, slimes, thugs), and the level export gives it wind
+  and dungeon music.
+
+Brand names on the signs are invented from syllables. `meta["mall"]` gives the `shops` and
+`anchors` (room id, kind, storey), the centre `court`, the `void`, the `food_court`, the
+`escalators` and the `decay`. `procibattle.mallplan` makes the plans. Every piece of
+furniture is also an asset of its own: `mall/furniture` (gondolas, checkouts, chillers,
+clothes rails, a fountain, food counters, cinema seats, kiosks, trolleys, a pylon sign,
+debris...).
+
+```python
+from procibattle import levelpack, mallplan, registry
+
+p = mallplan.generate("indoor", seed=2)
+print(p.ascii(1))                                        # the upper storey
+m = registry.build("walkable/mall", "abandoned", 2)      # a dead mall
+m = registry.build("walkable/mall", "strip", 5, decay=0.4, outside=False)
+levelpack.write(registry.build("walkable/mall", "indoor", 3), "out/mall", engine="godot", level=4)
+```
+
+```sh
+python -m procibattle kit --kits walkable --assets mall --variants indoor,abandoned --seeds 0-2 --formats glb
+python -m procibattle level walkable/mall dead_strip --seed 3 --engine web --out out/dead_strip
+```
+
+![a strip mall, an indoor mall, an abandoned mall and a dead strip](docs/mall.png)
+
+![inside: both storeys of an indoor mall, an abandoned one and a strip](docs/mall_inside.png)
+
+![mall furniture](docs/mall_furniture.png)
+
 ### Arenas: interior battlefields for RTS games
 
 `procibattle.arena` lays out a battlefield inside: one storey, no roof, seen from above. It has
