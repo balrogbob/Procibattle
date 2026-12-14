@@ -72,8 +72,9 @@ assets/
 ```
 
 Run `python -m procibattle <command> -h` for the options of each command: `models`, `textures`,
-`sprites`, `preview`, `names`, `sfx`, `music`, `effects`, `emblems`, `ui`, `map`, `faction`,
-`export`, `kits`, `kit`, `recipe`, `gui` and `all`.
+`sprites`, `preview`, `names`, `sfx`, `music`, `effects`, `decals`, `weather`, `emblems`, `ui`,
+`map`, `dungeon`, `landscape`, `sky`, `rpg`, `faction`, `export`, `kits`, `kit`, `recipe`, `gui` and
+`all`.
 
 For a ready-to-use bundle for one engine, see [Engine exports](#engine-exports):
 
@@ -1293,6 +1294,65 @@ The effects are `explosion`, `smoke`, `dust`, `fire` (loops), `muzzle_flash`, `s
 transparent sheet of frames, and `effects.json` gives its frame count, fps, looping and blend
 mode (alpha or additive).
 
+## Decals
+
+![decals, with their normal maps under them](docs/decals.png)
+
+`procibattle.decals` draws 18 marks to lay on the ground or a wall: `blood_splat`, `blood_pool`,
+`bullet_hole`, `crack`, `scorch`, `puddle`, `oil_stain`, `moss`, `leaves`, `dirt`, `snow`,
+`footprints`, `paw_prints`, `tyre_tracks`, `claw_marks`, `rune_circle` (it glows: additive),
+`slime` and `paint_splat`. Each is a transparent RGBA image that fades out before its edges,
+with a tangent-space normal map, and an info dict: its width in metres, the surface it suits
+(ground, wall or any), its blend, and whether it tiles. Footprints, paw prints and tyre tracks
+tile along the image's height, so a strip of them makes a trail. `atlas()` packs any of them
+into one sheet with UVs.
+
+```python
+from procibattle import decals
+img, info = decals.make("footprints", size=128, seed=2)   # info["tile"] == "v"
+nrm = decals.normal("bullet_hole", 128)
+sheet, uvs = decals.atlas(["puddle", "crack", "moss"])
+```
+
+```sh
+python -m procibattle decals --decals blood_splat,puddle,crack --size 256
+```
+
+## Weather
+
+![weather sprites, and the overlays two tiles wide](docs/weather.png)
+
+`procibattle.weather` has:
+
+- **Sprites** for particles: `rain` (streaks; stretch them along their speed), `snow` (flakes
+  and soft clumps), `hail`, `ember` (additive), `ash`, `dust` and `fog` puffs as variants to pick
+  from, and animations: a `leaf` tumbling, a `lightning` bolt that flashes, flickers and fades,
+  a rain `ripple` on a puddle and a `splash`.
+- **Overlays**, drawn over the screen: `rain`, `snow` (three layers that fall at different
+  speeds), `fog` and blowing `sand` tile in both directions and loop; `frost` is a vignette of
+  ice round the screen's edges.
+- **Presets**: `clear`, `drizzle`, `rain`, `storm`, `snow`, `blizzard`, `hail`, `fog`,
+  `sandstorm`, `ashfall`, `embers` and `autumn`. Each names its sprite, how dense it is, how fast
+  it falls and the wind, its fog density and colour, how much to dim the sun, the sky preset
+  to use, the ambient loop from the sounds (`amb_rain`, `amb_wind`...), its overlay, lightning
+  strikes a minute, how wet or snowy the ground should look, and what to play where a drop
+  lands.
+- `Particles(preset)`: a box of particles round the camera (positions wrap, so it stays full),
+  with each one's sprite variant and size, swaying for snow, ash and leaves, and the ones that
+  landed on the last step. `lightning_times()` says when bolts strike.
+
+```python
+from procibattle import weather
+p = weather.preset("storm")                      # {"sprite": "rain", "sky": "storm", ...}
+sim = weather.Particles("storm", seed=1)
+sim.step(1 / 30, camera_pos)                     # sim.pos, sim.variant, sim.size, sim.landed
+frames, info = weather.overlay("rain", size=256)
+```
+
+```sh
+python -m procibattle weather --sprites snow,rain,lightning --overlays rain,fog
+```
+
 ## Emblems and flags
 
 ![emblems and flags](docs/emblems.png)
@@ -1539,6 +1599,7 @@ python tools/make_docs.py folk        # only the folk atlas, items and character
 python tools/make_docs.py creatures   # only the creature images
 python tools/make_docs.py fps         # only the first-person weapon images
 python tools/make_docs.py interiors   # only the interior and entrance images
+python tools/make_docs.py weather     # only the decal and weather images
 python tools/make_docs.py landscape   # only the landscape, sky and water images
 ```
 
@@ -1576,6 +1637,9 @@ The tests check that:
   (wall pieces against it), rooms keep their furniture inside, apart and out of the doorway, and
   have seats, beds, a keeper and a workplace where they should; every entrance has a floor under
   foot and headroom all the way down its flight to the `inside` socket
+- every decal fades out before its edges (or runs on into the next tile, for trails), with a
+  flat normal map round it; weather overlays tile and loop, presets name real sprites, skies and
+  sounds, and particles stay in their box round a moving camera
 - landscapes have their style's relief and water share, queries match the vertices, scatter
   spots keep their spacing above the water, meshes face up in the wilds atlas, water tiles and
   loops; sky faces meet at their edges and the sun is where the lighting says

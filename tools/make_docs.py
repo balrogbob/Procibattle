@@ -142,6 +142,7 @@ def main():
     creature_docs()
     fps_docs()
     interior_docs()
+    weather_docs()
     landscape_docs()
     recipes_docs()
     voxel_docs()
@@ -714,6 +715,38 @@ def interior_docs():
     save("entrances.png", render.contact_sheet(shots, 4))
 
 
+def weather_docs():
+    from procibattle import decals, weather
+
+    def over(img, bg, blend):
+        a = img[:, :, 3:4] / 255.0
+        if blend == "additive":
+            return np.clip(np.array(bg, float) + img[:, :, :3] * a, 0, 255).astype(np.uint8)
+        return (img[:, :, :3] * a + np.array(bg, float) * (1 - a)).astype(np.uint8)
+
+    # each decal on a plain ground, with its normal map under it
+    shots = []
+    for name in decals.NAMES:
+        img, info = decals.make(name, 128, 1)
+        shots.append(np.concatenate([over(img, (96, 104, 90), info["blend"]), decals.normal(name, 128, 1)], 0))
+    save("decals.png", grid(shots, 9, 4))
+    # sprites, one row each (variants, or the frames of an animation)
+    rows = []
+    for name in weather.SPRITES:
+        frames, info = weather.sprite(name, 64, 1)
+        row = [over(f, (40, 48, 60), info["blend"]) for f in frames[:8]]
+        rows.append(np.concatenate(row + [np.zeros((64, 64, 3), np.uint8) + np.array(BG, np.uint8)] *
+                                   (8 - len(row)), 1))
+    sprites = np.concatenate(rows, 0)
+    # overlays over a dark scene, two tiles of each side by side to show they tile
+    tiles = []
+    for name in weather.OVERLAYS:
+        frames, info = weather.overlay(name, 176, 8, 1)
+        two = np.concatenate([frames[0], frames[0]], 1) if name != "frost" else frames[0]
+        tiles.append(over(two, (52, 62, 56), "alpha"))
+    save("weather.png", grid([sprites, grid(tiles, 1, 4)], 2, 8))
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kits"]:
         kit_docs()
@@ -745,6 +778,8 @@ if __name__ == "__main__":
         fps_docs()
     elif sys.argv[1:] == ["interiors"]:
         interior_docs()
+    elif sys.argv[1:] == ["weather"]:
+        weather_docs()
     elif sys.argv[1:] == ["landscape"]:
         landscape_docs()
     elif sys.argv[1:] == ["recipes"]:

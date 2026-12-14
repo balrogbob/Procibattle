@@ -12,6 +12,10 @@
             one score, victory and defeat stingers, and the score as .mid;
             --mood village/tavern/dungeon/exploration for fantasy loops
   effects   animated effect sprite sheets (explosions, smoke, fire...) + .json
+  decals    ground and wall decals (blood, cracks, puddles, tracks, runes...)
+            with normal maps, one atlas of them, and their sizes (.json)
+  weather   rain, snow, hail, leaf, ember, lightning... sprites, looping
+            screen overlays, and the weather presets (.json)
   emblems   faction emblems and flags (.png) + their design specs (.json)
   ui        HUD kit (panels, buttons, bars, selection rings, markers, cursors,
             icons, rank badges, pixel font) and unit portraits / build icons
@@ -391,6 +395,51 @@ def cmd_effects(args):
     with open(os.path.join(out, "effects.json"), "w") as f:
         json.dump(index, f, indent=1)
     print(f"{len(names)} effects -> {out}")
+
+
+def cmd_decals(args):
+    _need_numpy("decals")
+    from . import decals, pngio
+
+    names = _list(args.decals, decals.NAMES, "decal")
+    out = os.path.join(args.out, "decals")
+    os.makedirs(out, exist_ok=True)
+    for name in names:
+        img, info = decals.make(name, args.size, args.seed)
+        pngio.write_png(os.path.join(out, f"{name}.png"), img)
+        pngio.write_png(os.path.join(out, f"{name}_normal.png"), decals.normal(name, args.size, args.seed))
+        print(f"  decals/{name}.png  {info['size_m']} m, {info['surface']}")
+    sheet, index, nsheet = decals.atlas(names, args.size, args.seed, normals=True)
+    pngio.write_png(os.path.join(out, "decals_atlas.png"), sheet)
+    pngio.write_png(os.path.join(out, "decals_atlas_normal.png"), nsheet)
+    with open(os.path.join(out, "decals.json"), "w", encoding="utf-8") as f:
+        json.dump(index, f, indent=1)
+    print(f"{len(names)} decals -> {out}")
+
+
+def cmd_weather(args):
+    _need_numpy("weather")
+    from . import effects, pngio, weather
+
+    out = os.path.join(args.out, "weather")
+    os.makedirs(out, exist_ok=True)
+    index = {"sprites": {}, "overlays": {}, "presets": {}}
+    for name in _list(args.sprites, list(weather.SPRITES), "sprite"):
+        frames, info = weather.sprite(name, args.size, args.seed)
+        pngio.write_png(os.path.join(out, f"{name}.png"), effects.sheet(frames))
+        index["sprites"][name] = info
+        print(f"  weather/{name}.png  {info['frames']} {'variants' if info['variants'] else 'frames'}")
+    for name in _list(args.overlays, weather.OVERLAYS, "overlay"):
+        frames, info = weather.overlay(name, args.overlay_size, args.frames, args.seed)
+        pngio.write_png(os.path.join(out, f"overlay_{name}.png"), effects.sheet(frames, 4))
+        index["overlays"][name] = dict(info, columns=min(4, info["frames"]))
+        print(f"  weather/overlay_{name}.png  {info['frames']} frames of {info['size']}px")
+    for name in weather.NAMES:
+        strikes = weather.lightning_times(name, 60, args.seed)
+        index["presets"][name] = dict(weather.preset(name), lightning_times=strikes)
+    with open(os.path.join(out, "weather.json"), "w", encoding="utf-8") as f:
+        json.dump(index, f, indent=1)
+    print(f"weather -> {out}")
 
 
 def cmd_emblems(args):
@@ -836,6 +885,23 @@ def main(argv=None):
     sp.add_argument("--columns", type=int, default=0, help="frames per sheet row (default all in one row)")
     sp.add_argument("--seed", type=int, default=0)
     sp.set_defaults(func=cmd_effects)
+
+    sp = sub.add_parser("decals", help="ground and wall decals with normal maps")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--decals", default="all", help="comma list of decals (default all)")
+    sp.add_argument("--size", type=int, default=128, help="pixels")
+    sp.add_argument("--seed", type=int, default=0)
+    sp.set_defaults(func=cmd_decals)
+
+    sp = sub.add_parser("weather", help="weather sprites, overlays and presets")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--sprites", default="all", help="comma list of sprites (default all)")
+    sp.add_argument("--overlays", default="all", help="comma list of overlays (default all)")
+    sp.add_argument("--size", type=int, default=32, help="sprite size in pixels")
+    sp.add_argument("--overlay-size", type=int, default=256, help="overlay size in pixels")
+    sp.add_argument("--frames", type=int, default=16, help="overlay frames")
+    sp.add_argument("--seed", type=int, default=0)
+    sp.set_defaults(func=cmd_weather)
 
     sp = sub.add_parser("emblems", help="faction emblems and flags")
     sp.add_argument("--out", default="assets")
