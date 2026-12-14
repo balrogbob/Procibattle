@@ -443,6 +443,11 @@ RUSTIC_SLOTS = [
     "wood_light", "marble", "carved", "steel", "silver", "blade", "bone", "char",
     "book_red", "book_blue", "book_brown", "pages", "candle_wax", "tapestry", "potion_red", "potion_green",
     "crystal", "lava",
+    # castles: their walls, dungeons and fittings (colours from the dungeon layout below)
+    "dungeon_wall", "dungeon_wall_mossy", "dungeon_wall_cracked", "dungeon_brick", "flagstone", "flagstone_dark",
+    "floor_cracked", "grate_floor", "iron_bars", "portcullis", "door_iron", "door_dungeon", "trapdoor", "cobweb",
+    "bones_decal", "blood_decal", "coin", "gold_pile", "gem_red", "gem_blue", "gem_green", "rug", "bronze",
+    "rubble", "ash",
 ]
 
 RUSTIC_COLOURS = {
@@ -470,7 +475,11 @@ RUSTIC = register_layout(Layout(
              "boards_red", "boards_white", "boards_blue", "boards_green", "thatch", "wood_shingle", "fieldstone",
              "logs", "log_end", "window_old", "window_leaded", "door_plank", "barrel", "rope", "sign_western",
              "sign_western_2", "sign_medieval", "wanted", "stripes_red", "stripes_blue", "roof_tile", "roof_metal",
-             "carved", "blade", "pages", "book_red", "book_blue", "book_brown", "tapestry"}))
+             "carved", "blade", "pages", "book_red", "book_blue", "book_brown", "tapestry",
+             "dungeon_wall", "dungeon_wall_mossy", "dungeon_wall_cracked", "dungeon_brick", "flagstone",
+             "flagstone_dark", "floor_cracked", "grate_floor", "door_iron", "door_dungeon", "trapdoor", "coin",
+             "gold_pile", "rug"},
+    cutout={"iron_bars", "cobweb", "portcullis", "bones_decal", "blood_decal"}))
 
 
 # --------------------------------------------------------------------------- wilds layout

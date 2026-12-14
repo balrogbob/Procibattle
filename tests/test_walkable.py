@@ -15,11 +15,15 @@ def _inside_door(m):
 
 
 def _unreached(m, g):
-    """Rooms most of whose open floor the front door can't reach."""
+    """Rooms most of whose open floor the front door can't reach (not counting
+    storeys reached by a ladder: climbing isn't walking)."""
     lab = g.regions()
     home = lab[g.nearest(*_inside_door(m))]
+    climbed = {k["floor"] + 1 for k in m.meta["links"] if k.get("climb")}
     bad = []
     for r in m.meta["rooms"]:
+        if r["floor"] in climbed:
+            continue
         x0, z0, x1, z1 = r["rect"]
         inside = [n for n in range(len(g.node_y)) if g.walk[n] and abs(g.node_y[n] - r["y"]) < 0.3
                   and x0 < g.centre(n)[0] < x1 and z0 < g.centre(n)[2] < z1]

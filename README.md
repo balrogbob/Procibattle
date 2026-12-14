@@ -782,7 +782,9 @@ stairs, with doors that open. It works in two steps, and the first one is plain 
 
 `walkable/medieval` has a `cottage`, a three-storey `townhouse` (a shop under two floors of
 rooms), a `tavern` (the hall and kitchen downstairs, bedrooms off a corridor upstairs), a
-`smithy`, a `chapel` and a four-storey `watch_tower` with a spiral stair. `floors` overrides
+`smithy`, a `chapel`, a four-storey `watch_tower` with a spiral stair, a `longhouse`, a `barn`
+(a hay loft up a ladder), a `market_hall` (an open arcade of stalls under a hall), a `windmill`
+(its sails turn) and a `watermill` (its wheel turns in a race). `floors` overrides
 the number of storeys and `furnished` false leaves the rooms empty. `meta` holds the plan,
 the storeys (`y`, `height`, part prefix), the rooms (kind, rectangle in metres, their own
 spots), the doors (part, rooms, position), the links (with points at their foot and top) and
@@ -811,6 +813,74 @@ print(walkable.plan_for("medieval", "tavern", 3).ascii(1))
 ![cut away: the tavern's two storeys, the townhouse's shop and rooms, the watch tower, the chapel](docs/walkable_cutaway.png)
 
 ![the tavern's walk grid, ground floor and upstairs: a route from the door to a bed](docs/walkable_nav.png)
+
+Plans can go down as well as up: a program's `basements` are storeys below ground (`b1_`,
+`b2_`... in part names, levels -1, -2 for `cutaway_floor`), and `deck` puts an open roof walk
+with battlements on top. Doors come in kinds: a `door`, an `arch`, an `open` gap, a `gate`, a
+`secret` door (it looks like the wall, a bookcase on one side, and swings like any door) and a
+door of `bars` (into cells). A treasury always hides behind a secret door.
+
+### Castles
+
+The `castle` kit puts walkable buildings together into a castle you can walk all through, in
+the rustic atlas so it matches the village round it. Its site is the same 2 m grid: a curtain
+wall round a bailey, a 2 m wall walk along its top with battlements outside and a low wall
+inside, towers at the corners (and in the middle of some walls) that stand out from the wall,
+a gatehouse in the front wall and the keep at the back of the bailey with its door toward the
+gate. Storeys are 3.5 m, so the wall walk (7 m up) is level with the towers' second storey,
+and the towers have doors onto it; the gatehouse's roof joins the walks either side.
+
+- **Towers**: three storeys on a spiral stair and a deck with battlements, a guardroom at the
+  foot (its door on the bailey), armouries, barracks and stores above.
+- **Gatehouse**: a gate passage between two guardrooms, with a portcullis (a joint that slides
+  up) behind the outer arch and two gates (joints that swing in); the winch room over it and a
+  deck on top.
+- **Keep**: the `keep` (a great hall, kitchen and store; then a solar, chapel, bedroom and the
+  treasury; then barracks, armoury and study; a deck with battlements) or a square
+  `tower_keep`. Under it, cellars and a guardroom, and under them the dungeon: cells behind
+  doors of bars, an interrogation room and another guardroom.
+- **Secret passages**: the treasury is behind a secret door, and a secret door in the cellars
+  opens on a tunnel that runs out under the walls to a ladder and a trapdoor in the ground
+  outside the castle.
+- **The bailey**: walkable medieval buildings (a chapel, smithy, barn, longhouse, tavern,
+  market hall...) with their backs to the walls and their doors on the yard, a cobbled way
+  from the gate to the keep, and a clear way on foot from the gate to every door.
+
+`castle/castle` comes as a `fort` (a tower keep, four towers, two buildings), a `castle` (the
+hall keep, a fifth tower in the back wall) and a `fortress` (bigger, seven towers, six
+buildings); `yard` false leaves the bailey empty. `castle/keep` (`hall`, `tower`),
+`castle/tower` and `castle/gatehouse` build the pieces alone. Parts are grouped by component
+(`keep/f1_walls`, `tower2/f2_door_3`, `gate/f0_portcullis`, `yard1_smithy/f0_walls`) and named
+by storey, so `cutaway_floor` works across the whole castle, down to -2 for the dungeon.
+`meta` has the `site` (its grid, the wall-walk cells, the cobbled way), the `components`
+(their cells, position, turn, storeys and doors), every `room` in castle space (kind, level,
+rectangle, whether it is reached by climbing), the `gate` parts, the `secret` doors and tunnel
+(its cells, the ladder's foot and top, the hatch) and `spots` in castle space: `entrance`
+(outside the gate), `guard` (posts along the wall walks), `keeper` (the throne), `loot`,
+`prisoner`, `beds`, `seats`, `work`... `clips` opens every door, the gates, the portcullis and
+the hatch. The tests walk from outside the gate to every room, every guard post on the walls
+and down to the cells.
+
+```sh
+python -m procibattle kit --kits castle --variants castle --formats glb
+python -m procibattle kit --kits castle --variants fortress --param cutaway_floor=-1 --formats glb
+```
+
+```python
+from procibattle import nav, registry
+from procibattle.kits import castle
+
+fort = registry.build("castle/castle", "fort", 7)
+grid = nav.from_model(fort)
+route = grid.path(fort.meta["spots"]["entrance"][0][:3], fort.meta["spots"]["prisoner"][0][:3])
+lay = castle.layout("fortress", 2)               # the site as data, before any mesh
+```
+
+![castles: fort, castle and fortress, and the castle from behind](docs/castle.png)
+
+![the castle cut away: the ground floor, the wall walks, the cellars and tunnel, the dungeon](docs/castle_cutaway.png)
+
+![the pieces: gatehouse, wall tower, the keep and its dungeon](docs/castle_parts.png)
 
 ### Recipes
 

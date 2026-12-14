@@ -745,6 +745,24 @@ def walkable_docs():
     save("walkable_nav.png", grid(imgs, 2, 8))
 
 
+def castle_docs():
+    atl = texgen.atlas_image(layout="rustic", tile=64)
+    shots = [render.render(registry.build("castle/castle", v, s), atl, 420, yaw, 30, shadow="under")
+             for v, s, yaw in (("fort", 0, 35), ("castle", 0, 35), ("fortress", 0, 35), ("castle", 0, 215))]
+    save("castle.png", render.contact_sheet(shots, 2))
+    shots = [render.render(registry.build("castle/castle", "castle", 1, cutaway_floor=f), atl, 420, yaw, pitch)
+             for f, yaw, pitch in ((0, 30, 60), (2, 30, 45), (-1, 200, 50), (-2, 30, 60))]
+    save("castle_cutaway.png", render.contact_sheet(shots, 2))
+    shots = [render.render(registry.build(a, v, 0, **kw), atl, 340, yaw, pitch, shadow="under")
+             for a, v, kw, yaw, pitch in (("castle/gatehouse", "gate", {}, 20, 15),
+                                          ("castle/gatehouse", "gate", {"cutaway_floor": 0}, 20, 50),
+                                          ("castle/tower", "square", {}, 30, 25),
+                                          ("castle/keep", "hall", {}, 35, 25),
+                                          ("castle/keep", "hall", {"cutaway_floor": 1}, 30, 55),
+                                          ("castle/keep", "hall", {"cutaway_floor": -2}, 30, 60))]
+    save("castle_parts.png", render.contact_sheet(shots, 3))
+
+
 def weather_docs():
     from procibattle import decals, weather
 
@@ -823,6 +841,7 @@ if __name__ == "__main__":
         dungeon_docs()
         interior_docs()
         walkable_docs()
+        castle_docs()
         recipes_docs()
         voxel_docs()
     elif sys.argv[1:] == ["towns"]:
@@ -843,6 +862,8 @@ if __name__ == "__main__":
         interior_docs()
     elif sys.argv[1:] == ["walkable"]:
         walkable_docs()
+    elif sys.argv[1:] == ["castle"]:
+        castle_docs()
     elif sys.argv[1:] == ["weather"]:
         weather_docs()
     elif sys.argv[1:] == ["nav"]:

@@ -77,7 +77,10 @@ def floor_asset(variant="planks", seed=0):
 
 WALLS = ["plaster", "timber", "stone", "log", "panelled", "brick"]
 _WALL_FACE = {"plaster": "plaster", "timber": "daub", "stone": "fieldstone", "log": "logs", "panelled": "plaster",
-              "brick": "brick"}
+              "brick": "brick",
+              # castles (walkable kit): dressed stone, and the rough walls of cellars and cells
+              "ashlar": "ashlar", "rough": "dungeon_wall", "brickwork": "dungeon_brick"}
+_STONE = {"stone", "ashlar", "rough", "brickwork"}
 OPENINGS = ["none", "window", "door", "arch"]
 
 
@@ -129,7 +132,7 @@ def wall_mesh(style="plaster", opening="none", height=HEIGHT, glass="window_lead
     leaf = None
     if hole is not None:
         hw, b, t = hole
-        trim = "dark_wood" if style != "stone" else "ashlar"
+        trim = "ashlar" if style in _STONE else "dark_wood"
         for s in (-1, 1):
             m.merge(box(0.12, t - b, THICK + 0.06, trim, center=(s * (hw + 0.06), (b + t) / 2, -THICK / 2)))
         if t < height:
@@ -679,6 +682,13 @@ class _Placer:
         self.blocked = {(i, j) for i in range(self.nx) for j in range(self.nz)
                         if abs(self._x(i)) > w / 2 - WALKER or abs(self._z(j)) > d / 2 - WALKER}
         self.door = (int((door[0] + w / 2) / WALK_CELL), int((door[1] + d / 2) / WALK_CELL))
+
+    def register(self, name, model):
+        """Use `model` for `name` (a piece no kit builds under that name)."""
+        if (name, 0) not in self.cache:
+            b = model.world_mesh().bounds()
+            for k in range(3):
+                self.cache[(name, k)] = model, b
 
     def _x(self, i):
         return -self.w / 2 + (i + 0.5) * WALK_CELL

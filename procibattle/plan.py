@@ -43,8 +43,13 @@ OPPOSITE = {"n": "s", "s": "n", "w": "e", "e": "w"}
 TURN_LEFT = {"n": "w", "w": "s", "s": "e", "e": "n"}   # seen from above, +z toward the viewer
 TURN_RIGHT = {v: k for k, v in TURN_LEFT.items()}
 LINKS = ["straight", "spiral", "ladder"]
-PASSAGES = {"corridor", "landing", "hall"}  # room kinds that are only for getting about
-PRIVATE = {"bedroom", "store", "kitchen"}    # rooms the stairs had better not come up in
+PASSAGES = {"corridor", "landing", "hall", "deck"}  # room kinds that are only for getting about
+PRIVATE = {"bedroom", "store", "kitchen", "cells"}             # rooms the stairs had better not come up in
+SECRET = {"treasury", "hideout"}   # rooms behind a secret door (and no other)
+NO_STAIRS = SECRET | {"passage"}   # never a link's foot or head (a gate passage is a way through)
+OPEN = {"deck", "arcade"}          # storeys or rooms with no walls round them (battlements, posts)
+DOOR_KINDS = ["door", "arch", "open", "gate", "secret", "bars"]
+BARRED = {"cell"}                  # rooms shut by a door of iron bars
 
 
 class Room:
@@ -83,10 +88,13 @@ class Link:
 
 
 class Plan:
-    def __init__(self, cols, rows, heights, name="plan", cell=C):
-        self.cols, self.rows, self.cell, self.name = cols, rows, cell, name
+    """Storeys are numbered from the lowest; `base` of them are basements, so
+    storey `base` is the ground floor (y = 0)."""
+
+    def __init__(self, cols, rows, heights, name="plan", cell=C, base=0):
+        self.cols, self.rows, self.cell, self.name, self.base = cols, rows, cell, name, base
         self.floors = []
-        y = 0.0
+        y = -sum(heights[:base])
         for h in heights:
             self.floors.append({"y": y, "height": h})
             y += h
@@ -112,6 +120,20 @@ class Plan:
 
     def inside(self, cell):
         return 0 <= cell[0] < self.cols and 0 <= cell[1] < self.rows
+
+    def level(self, f):
+        """Storey f counted from the ground floor (basements below zero)."""
+        return f - self.base
+
+    def prefix(self, f):
+        """The part-name prefix of storey f: "f0_", "f1_"... and "b1_", "b2_" below ground."""
+        lv = self.level(f)
+        return f"f{lv}_" if lv >= 0 else f"b{-lv}_"
+
+    def is_deck(self, f):
+        """An open storey on top (a roof walk with battlements)."""
+        rooms = self.rooms_on(f)
+        return bool(rooms) and all(r.kind == "deck" for r in rooms)
 
     @property
     def extent(self):
@@ -220,7 +242,7 @@ class Plan:
     # ---- output
 
     def to_dict(self):
-        return {"name": self.name, "cols": self.cols, "rows": self.rows, "cell": self.cell,
+        return {"name": self.name, "cols": self.cols, "rows": self.rows, "cell": self.cell, "base": self.base,
                 "floors": [dict(f) for f in self.floors], "rooms": [r.to_dict() for r in self.rooms],
                 "doors": [dict(d, cell=list(d["cell"]), rooms=list(d["rooms"])) for d in self.doors],
                 "windows": [[f, list(c), s] for f, c, s in self.windows],
@@ -333,7 +355,8 @@ def spiral_link(f, corner, entry, hand):
 def ladder_link(f, cell, toward):
     """A ladder in `cell` leaning toward the edge it shares with the landing cell."""
     landing = [_line(cell, toward, 2)[1]]
-    return Link("ladder", f, [cell], [cell], [cell], landing, OPPOSITE[toward], toward, climb=True)
+    approach = [_line(cell, OPPOSITE[toward], 2)[1]]  # where you stand to climb it
+    return Link("ladder", f, [cell], [cell], approach, landing, OPPOSITE[toward], toward, climb=True)
 
 
 def _connected_without(cells, gone):
@@ -413,6 +436,8 @@ def _link_score(plan, k):
             score += 6.0
         elif kind in PRIVATE:
             score -= 6.0
+        elif kind in NO_STAIRS:
+            score -= 50.0
     return score
 
 
@@ -467,37 +492,52 @@ def connect(plan, f, rng, root, extra=0.25):
         for b in rooms:
             if a.id < b.id and not any({a, b} == {x, y} for x, y, _ in pairs) and rng.random() < extra:
                 edges = _door_cells(plan, f, a, b)
-                if edges and a.kind not in ("bedroom", "store") and b.kind not in ("bedroom", "store"):
+                quiet = ("bedroom", "store") + tuple(SECRET | BARRED)
+                if edges and a.kind not in quiet and b.kind not in quiet:
                     pairs.append((a, b, edges))
     for a, b, edges in pairs:
         c, side = edges[min(len(edges) - 1, rng.randrange(min(2, len(edges))))]
-        plan.doors.append({"floor": f, "cell": c, "side": side, "rooms": (a.id, b.id)})
+        door = {"floor": f, "cell": c, "side": side, "rooms": (a.id, b.id)}
+        if a.kind in SECRET or b.kind in SECRET:
+            door["kind"] = "secret"
+        elif a.kind in BARRED or b.kind in BARRED:
+            door["kind"] = "bars"
+        plan.doors.append(door)
     return len(joined) == len(rooms)
 
 
-def front_door(plan, rng, kinds=None):
-    """The way in: on the front (+z) wall of the ground storey, in a room of one
-    of `kinds` if it can, clear of the stairs."""
-    bad = plan.reserved(0)
-    edges = [(c, s) for c, s in plan.outer_edges() if s == "s" and c not in bad]
+def front_door(plan, rng, kinds=None, side="s"):
+    """The way in: on the front (+z, or `side`) wall of the ground storey, in a
+    room of one of `kinds` if it can, clear of the stairs."""
+    f = plan.base
+    bad = plan.reserved(f)
+    edges = [(c, s) for c, s in plan.outer_edges() if s == side and c not in bad
+             and plan.room_at(f, c).kind not in SECRET]
     if kinds:
-        own = [e for e in edges if plan.room_at(0, e[0]).kind in kinds]
+        own = [e for e in edges if plan.room_at(f, e[0]).kind in kinds]
         edges = own or edges
     if not edges:
         edges = [(c, s) for c, s in plan.outer_edges() if c not in bad]
-    mid = (plan.cols - 1) / 2
-    edges.sort(key=lambda e: abs(e[0][0] - mid) + rng.random() * 1.5)
+    mid = (plan.cols - 1) / 2 if side in "ns" else (plan.rows - 1) / 2
+    edges.sort(key=lambda e: abs(e[0][0 if side in "ns" else 1] - mid) + rng.random() * 1.5)
     c, s = edges[0]
-    room = plan.room_at(0, c)
-    plan.doors.append({"floor": 0, "cell": c, "side": s, "rooms": (room.id, None)})
+    room = plan.room_at(f, c)
+    door = {"floor": f, "cell": c, "side": s, "rooms": (room.id, None)}
+    if room.kind == "arcade":
+        door["kind"] = "open"
+    plan.doors.append(door)
     return room
 
 
 def add_windows(plan, rng, chance=0.55, ground=0.45):
+    """Windows on the outer walls (none below ground, on decks or in arcades)."""
     doors = {(d["floor"], tuple(d["cell"]), d["side"]) for d in plan.doors}
-    for f in range(len(plan.floors)):
+    for f in range(plan.base, len(plan.floors)):
         for c, s in plan.outer_edges():
-            if (f, c, s) not in doors and plan.room_at(f, c) and rng.random() < (ground if f == 0 else chance):
+            r = plan.room_at(f, c)
+            if (f, c, s) in doors or r is None or r.kind in OPEN:
+                continue
+            if rng.random() < (ground if f == plan.base else chance):
                 plan.windows.append((f, c, s))
 
 
@@ -513,6 +553,20 @@ def _rooms_for(layout, rect, rng, f, rooms):
         split(rect, specs, rng, f, rooms)
 
 
+def storeys(program, floors=0):
+    """(layouts, heights, base) of a program: its basements (deepest first), the
+    storeys above ground (`floors` of them if given) and a deck on top."""
+    layouts = list(program["floors"])
+    n = floors or len(layouts)
+    layouts = (layouts + [layouts[-1]] * n)[:n]
+    heights = program.get("heights") or [program.get("height", 3.0)] * n
+    heights = (list(heights) + [heights[-1]] * n)[:n]
+    below = list(program.get("basements", ()))[::-1]
+    deck = [("single", [("deck", 1)])] if program.get("deck") else []
+    hb = program.get("basement_height", heights[0])
+    return below + layouts + deck, [hb] * len(below) + heights + [2.0] * len(deck), len(below)
+
+
 def generate(program, seed=0, name="plan", cols=0, rows=0, floors=0, tries=40):
     """A plan for a program (see the module docstring), the same for the same seed.
     cols, rows, floors override the program's (0: its own)."""
@@ -521,33 +575,36 @@ def generate(program, seed=0, name="plan", cols=0, rows=0, floors=0, tries=40):
         (c0, c1), (r0, r1) = program["size"]
         w = cols or rng.randint(c0, c1)
         d = rows or rng.randint(r0, r1)
-        layouts = list(program["floors"])
-        n = floors or len(layouts)
-        layouts = (layouts + [layouts[-1]] * n)[:n]
-        heights = program.get("heights") or [program.get("height", 3.0)] * n
-        heights = (list(heights) + [heights[-1]] * n)[:n]
-        p = Plan(w, d, heights, name)
+        layouts, heights, base = storeys(program, floors)
+        p = Plan(w, d, heights, name, base=base)
         rooms = []
         for f, layout in enumerate(layouts):
             _rooms_for(layout, (0, 0, w, d), rng, f, rooms)
         p.rooms = rooms
-        ok = True
-        for f in range(n - 1):
-            if add_link(p, f, program.get("link", "straight"), rng) is None:
-                ok = False
-                break
-        if not ok:
-            continue
-        entry = front_door(p, rng, program.get("entry"))
-        if not connect(p, 0, rng, entry):
-            continue
-        for f in range(1, n):
-            landing = next(k for k in p.links if k.floor == f - 1).landing[0]
-            if not connect(p, f, rng, p.room_at(f, landing)):
-                ok = False
-                break
-        if not ok or not p.all_reachable():
-            continue
-        add_windows(p, rng, program.get("windows", 0.55), program.get("ground_windows", 0.45))
-        return p
+        if fill(p, program, rng):
+            return p
     raise ValueError(f"no plan for {name!r} (seed {seed}) after {tries} tries")
+
+
+def fill(p, program, rng, entry=None):
+    """Links, doors and windows for a plan whose rooms are laid out: True if
+    every room can then be reached (an `entry` room skips the front door)."""
+    n = len(p.floors)
+    for f in range(n - 1):
+        if add_link(p, f, program.get("link", "straight"), rng) is None:
+            return False
+    if entry is None:
+        entry = front_door(p, rng, program.get("entry"), program.get("front", "s"))
+    if not connect(p, p.base, rng, entry):
+        return False
+    for f in list(range(p.base + 1, n)) + list(range(p.base - 1, -1, -1)):
+        if f > p.base:  # up from the ground: from where the stairs land
+            root = p.room_at(f, next(k for k in p.links if k.floor == f - 1).landing[0])
+        else:           # down: from the foot of the stairs up
+            root = p.room_at(f, next(k for k in p.links if k.floor == f).approach[0])
+        if not connect(p, f, rng, root):
+            return False
+    if not p.all_reachable():
+        return False
+    add_windows(p, rng, program.get("windows", 0.55), program.get("ground_windows", 0.45))
+    return True
