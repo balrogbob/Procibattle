@@ -1172,6 +1172,78 @@ python -m procibattle level walkable/mall dead_strip --seed 3 --engine web --out
 
 ![mall furniture](docs/mall_furniture.png)
 
+### Schools
+
+`walkable/school` builds schools you can walk through, furnished, with their grounds, in
+their own `school` atlas. Every school is a long block round a corridor two cells wide, with
+a band of rooms four cells deep on either side. The gym (or hall) is at the west end, the
+cafeteria and kitchen at the east end with the library over them, and the main entrance is in
+the middle of the south front:
+
+| Variant | Storeys | What |
+|---|---|---|
+| `elementary` | 1 | classrooms with table groups, cubbies, reading rugs and alphabet friezes, kindergarten rooms, art, music, a computer lab, a library, a multipurpose hall with a stage; a fenced playground behind |
+| `middle` | 2 | rows of desks, science labs, art, music, computers, lockers down the corridors, a gym two storeys high, locker rooms, the library upstairs; an outdoor court behind |
+| `high` | 2 | bigger: labs, a workshop, a band room, an auditorium with a stage (two storeys high), plus all of the middle school |
+| `college` | 3 | seminar rooms, a raked lecture hall, labs, faculty offices, a student lounge, a cafe, a study hall, a dance studio over the sports hall; a quad of lawns, paths, trees and benches behind |
+| `abandoned` | 2 | the high school gone to ruin |
+
+- **Every school:** the front office (with a counter), the principal's office, the nurse
+  (cots, a cabinet), a staff room, toilets, stores. Each multi-storey school has two fire
+  stairs (switchbacks) and a lift.
+- **Tall rooms:** the gym, the auditorium and the lecture hall are two storeys high. Over each
+  is a room with no floor (`gym_void`, `auditorium_void`, `lecture_void`; `schoolplan.VOID_ROOMS`)
+  with high windows.
+  - The gym has court lines, a hoop at each end, bleachers, a scoreboard, mats and a ball cart.
+  - The lecture hall's tiers rise 0.3 m at a time, with an aisle up one side, so you can walk
+    up them.
+- **Outside:**
+  - in front: a drop-off kerb, a car park with lamps, the flag, a sign with the school's name
+    and a yellow school bus (now also `city/car` `school_bus`);
+  - over the main doors: a canopy with the name;
+  - behind: a playground (a climbing frame, a slide, swings, a sandpit, hopscotch), an outdoor
+    basketball court with bike racks and picnic tables, or a college quad.
+
+  Pass `outside=False` to leave it all off.
+- **Decay:** `decay` (0 to 1; -1 takes the variant's own) runs any school down:
+  - the glass is broken, the floors grimy, the ceiling tiles stained and the lights dead;
+  - the walls are stained, and the outside may be covered in graffiti;
+  - desks are toppled, and rooms are littered with debris, puddles and weeds.
+
+  A dead school's encounters come from the `dead_school` pool (zombies, ghosts, rats, spiders,
+  slimes, thugs), and the level export gives it wind and dungeon music.
+
+School names are invented from syllables. `meta["school"]` gives:
+- the `level`;
+- the `classrooms` and `offices` (room id, kind, storey);
+- the `gym`, `cafeteria`, `library` and `big_room`;
+- the `cores` and the `decay`.
+
+`procibattle.schoolplan` makes the plans. Every piece of furniture is also an asset of its own:
+`school/furniture` (student desks, chalkboards, lab benches, lockers, bleachers, a stage,
+lecture tiers, lunch tables, a climbing frame, swings...).
+
+```python
+from procibattle import levelpack, registry, schoolplan
+
+p = schoolplan.generate("high", seed=2)
+print(p.ascii(0))                                        # the ground floor
+m = registry.build("walkable/school", "elementary", 4)   # with its playground
+m = registry.build("walkable/school", "college", 1, decay=0.3, outside=False)
+levelpack.write(registry.build("walkable/school", "abandoned", 3), "out/school", engine="godot", level=4)
+```
+
+```sh
+python -m procibattle kit --kits walkable --assets school --variants elementary,high --seeds 0-2 --formats glb
+python -m procibattle level walkable/school abandoned --seed 3 --engine web --out out/dead_school
+```
+
+![an elementary school, a high school, a college and an abandoned school](docs/school.png)
+
+![inside: an elementary school, a high school's gym and auditorium, its library upstairs, a college lecture hall](docs/school_inside.png)
+
+![school furniture](docs/school_furniture.png)
+
 ### Arenas: interior battlefields for RTS games
 
 `procibattle.arena` lays out a battlefield inside: one storey, no roof, seen from above. It has

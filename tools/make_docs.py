@@ -877,6 +877,30 @@ def mall_docs():
     save("mall_furniture.png", render.contact_sheet(shots, 8))
 
 
+def school_docs():
+    from procibattle.kits import school, walkable
+    atl = texgen.atlas_image(layout="school", tile=64)
+    save("school_atlas.png", grid([texgen.atlas_image(layout="school", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+    shots = []
+    for v, s in (("elementary", 1), ("high", 1), ("college", 1), ("abandoned", 2)):
+        m = registry.build("walkable/school", v, s)
+        x0, z0, x1, z1 = school.plan_for(v, s).extent
+        shots.append(render.render(m, atl, 520, 160, 28, centre=(0.0, 2.0, (z0 + z1) / 2 - 4.0),
+                                   radius=(x1 - x0) * 0.5))
+    save("school.png", render.contact_sheet(shots, 2))
+    shots = []
+    for v, lv, frac in (("elementary", 0, 0.45), ("high", 0, 0.2), ("high", 1, 0.8), ("college", 0, 0.3)):
+        m = registry.build("walkable/school", v, 1, outside=False)
+        p = school.plan_for(v, 1)
+        x0, _, x1, _ = p.extent
+        shots.append(render.render(walkable.cutaway(m, lv), atl, 560, 20, 52,
+                                   centre=(x0 + (x1 - x0) * frac, p.floors[lv]["y"], 0.0), radius=17))
+    save("school_inside.png", render.contact_sheet(shots, 2))
+    shots = [render.render(registry.build("school/furniture", v, 0), atl, 128, 35, 25) for v in school.PIECES]
+    save("school_furniture.png", render.contact_sheet(shots, 8))
+
+
 def levels_docs():
     import numpy as np
     from procibattle import levelpack
@@ -973,6 +997,7 @@ if __name__ == "__main__":
         megablock_docs()
         tomb_docs()
         mall_docs()
+        school_docs()
         encounters_docs()
         levels_docs()
         arena_docs()
@@ -986,6 +1011,8 @@ if __name__ == "__main__":
         tomb_docs()
     elif sys.argv[1:] == ["mall"]:
         mall_docs()
+    elif sys.argv[1:] == ["school"]:
+        school_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:
