@@ -635,6 +635,25 @@ def dungeon_docs():
     save("dungeon_rooms.png", render.contact_sheet(shots, 8))
 
 
+def creature_docs():
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    shots = [render.render(a.build(v, 0), folk, 160, 35, 28, shadow="under")
+             for a in registry.assets("creatures") for v in a.variants]
+    save("creatures.png", render.contact_sheet(shots, 9))
+    # six frames of a clip from each body plan, framed on the first frame
+    rows = [("creatures/beast", "wolf", "walk"), ("creatures/beast", "bear", "die"),
+            ("creatures/bug", "spider", "walk"), ("creatures/bug", "scorpion", "attack"),
+            ("creatures/flyer", "bat", "idle"), ("creatures/slime", "slime", "walk"), ("creatures/undead", "skeleton_warrior", "attack"),
+            ("creatures/golem", "stone", "walk")]
+    shots = []
+    for aid, v, clip in rows:
+        frames = registry.get(aid).clips(v, 0)[clip]["models"]
+        centre, radius = render.bounding_sphere(render.model_arrays(frames[0])[0])
+        shots += [render.render(frames[i * (len(frames) - 1) // 5], folk, 120, 70, 15, centre=centre,
+                                radius=radius * 1.25, shadow="under") for i in range(6)]
+    save("creature_clips.png", render.contact_sheet(shots, 12))
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kits"]:
         kit_docs()
@@ -644,6 +663,7 @@ if __name__ == "__main__":
         wilds_docs()
         cyber_docs()
         folk_docs()
+        creature_docs()
         dungeon_docs()
         recipes_docs()
         voxel_docs()
@@ -657,6 +677,8 @@ if __name__ == "__main__":
         folk_docs()
     elif sys.argv[1:] == ["dungeon"]:
         dungeon_docs()
+    elif sys.argv[1:] == ["creatures"]:
+        creature_docs()
     elif sys.argv[1:] == ["recipes"]:
         recipes_docs()
     else:

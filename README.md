@@ -23,12 +23,13 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
-| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber` | stdlib |
+| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber`, `items`, `characters`, `creatures`, `dungeon` | stdlib |
 | [Roads](#roads) | `kits.roads`, `signs` | modular 8 m road tiles, signs, traffic lights, street lights, barriers | stdlib |
 | [City](#city) | `kits.city` | shops, apartments, offices, towers, cars, buses, street furniture | stdlib |
 | [Construction](#construction) | `kits.construction`, `sitetex` | site machines with working arms, tower cranes, scaffolding, buildings going up, cabins, fences, stacks, piles, site ground tiles | stdlib |
 | [Suburbs and small towns](#suburbs-and-small-towns) | `kits.suburbs`, `kits.town`, `kits.western`, `kits.medieval`, `kits.houses`, `towntex` | houses, yards and lots; a modern rural town with farms; an old west main street; a walled medieval village; in three eras | stdlib |
 | [Forest, desert and scatter](#forest-desert-and-scatter) | `kits.forest`, `kits.desert`, `kits.nature`, `scatter`, `naturetex` | trees in four seasons, bushes, plants, rocks, deadwood, camps, ponds and streams; cacti, palms, desert plants, red-rock formations, dunes, ruins, oases; scattered patches of either | stdlib |
+| [Creatures](#creatures) | `kits.creatures`, `beast`, `beasttex` | wolves, bears, boars, big cats, rats, lizards, a drake; spiders, a scorpion, a beetle; bats and a crow; slimes; skeletons, zombies, ghosts; goblins, orcs, trolls, ogres; golems; all with idle, walk, run, attack, hit and die | stdlib |
 | [Cyber city](#cyber-city) | `kits.cyber`, `cybertex` | neon towers and low-rise shops with sockets for recipes, glyph signs, holograms, street props, hover vehicles, wet streets, skybridges, whole blocks | stdlib |
 | [Recipes](#recipes) | `recipe` | your own assets: a pack asset plus added assets, primitives and edits, saved as JSON in `recipes/`; a new seed varies every part | stdlib |
 | [GUI](#gui) | `gui` | a local web page: browse every kit, tune seeds and params with a live 3D preview and its animations, build recipes from parts and primitives, make asset packs | stdlib + bundled three.js |
@@ -122,8 +123,9 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `forest` | `wilds` (8x16) | tree, bush, plant, rock, debris, camp, water, ground, patch |
 | `desert` | `wilds` (8x16) | cactus, plant, tree, rock, dune, ruin, camp, water, ground, patch |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
-| `items` | `folk` (8x16) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
-| `characters` | `folk` (8x16) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
+| `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
+| `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
+| `creatures` | `folk` (8x20) | beast, bug, flyer, slime, undead, humanoid, golem |
 | `dungeon` | `dungeon` (8x16) | floor, wall, corner, door, stairs, prop, room, dungeon (generated layouts) |
 
 ```sh
@@ -183,12 +185,13 @@ every glyph and word is drawn large enough to stay crisp on a 64 px tile: glyphs
 
 ![the neon atlas, textured and flat](docs/neon_atlas.png)
 
-The `folk` layout (8x16) is for characters and items: six skin tones (plus green and grey),
+The `folk` layout (8x20) is for characters, items and creatures: six skin tones (plus green and grey),
 nine hair colours, six faces (realistic, stylized and chibi, each calm and expressive), cloth in
 sixteen colours, denim, plaid, pinstripe, camo, knit, linen, hi-vis, tech suits, leathers and
 fur, chainmail and plate, blades and glowing blades, gems, magic, potions, books, food, coins,
-crests and badges. The faces are cut-out decals (alpha-masked) laid over the skin, so one face
-tile works on every skin tone; magic, fire, glowing blades and visors are unlit.
+crests and badges; and for creatures fur in six colours, hide, scales, chitin, slime, wing
+membrane, horn, claws, mouths, eyes, ectoplasm, feathers, rock, moss and ice. The faces are cut-out decals (alpha-masked) laid over the skin, so one face
+tile works on every skin tone; magic, fire, glowing blades, visors, glowing eyes and ectoplasm are unlit.
 
 ![the folk atlas, textured and flat](docs/folk_atlas.png)
 
@@ -554,6 +557,45 @@ clips = figure.clips(model, figure.BASE_CLIPS + ["wave"])
 ![a knight's walk, attack and death](docs/character_clips.png)
 
 ![items](docs/items.png)
+
+### Creatures
+
+The `creatures` kit has 35 monsters and animals in seven groups, all in the `folk` atlas, so one
+texture covers a scene's characters, their items and the things they fight:
+
+| asset | variants | body plan |
+|---|---|---|
+| `beast` | wolf, dire_wolf, fox, boar, bear, great_cat, giant_rat, lizard, drake | four legs (straight, digitigrade or sprawling), neck, head and jaw, a tail, a drake's wings |
+| `bug` | spider, giant_spider, scorpion, beetle | thorax, abdomen, fangs or mandibles, pairs of three-jointed legs, pincers, a curled sting |
+| `flyer` | bat, giant_bat, crow | membrane or feathered wings that flap; it hovers above its origin |
+| `slime` | slime, slime_blue, slime_purple, ooze | three overlapping layers that wobble, hop and melt; eyes, a gem or a skull inside |
+| `undead` | skeleton, skeleton_warrior, skeleton_archer, zombie, ghost | the characters' rig: bones in place of flesh, arms out in front, a legless robe |
+| `humanoid` | goblin, goblin_archer, orc, orc_brute, troll, ogre | the characters' rig with pointed ears and tusks, holding items |
+| `golem` | stone, mossy, ice, crystal | the characters' rig in chunks of rock, ice or crystal round a glowing core |
+
+Every creature has the clips `idle`, `walk`, `run`, `attack`, `hit` and `die`: legs swing in a
+gait that suits the body (a lateral walk and a trot for four legs, alternating tripods for six
+or eight), the walking feet stay on the ground, and a dying body ends lying on it. The seed picks
+the coat or shell, the size (within a few percent) and the weapons; `size` scales one and `coat`
+sets its main material. Each model's meta has `walk_speed` and `run_speed` (metres a second that
+match the clips at their frame rate) and `voice`: a foley sound and pitch for `alert`, `attack`,
+`hurt` and `die`, lower for bigger creatures.
+
+```python
+from procibattle import registry, sfx
+wolf = registry.build("creatures/beast", "wolf", seed=3, size=1.2)
+clips = registry.get("creatures/beast").clips("wolf", 3, size=1.2)
+name, pitch = wolf.meta["voice"]["attack"]
+growl = sfx.make(name, seed=3, pitch=pitch)
+```
+
+`procibattle.beast` holds the body plans (`Quad`, `Bug`, `Flyer`, `Blob`) if you want your own
+creatures: change any measurement or material of a spec and build it with `beast.quadruped`,
+`beast.bug`, `beast.flyer` or `beast.blob`; `beast.clips` animates the result.
+
+![every creature](docs/creatures.png)
+
+![a wolf walking, a bear dying, a spider walking, a scorpion stinging, a bat hovering, a slime hopping, a skeleton swinging and a golem walking](docs/creature_clips.png)
 
 ### Dungeons
 
@@ -1300,6 +1342,8 @@ python tools/make_docs.py towns       # only the suburbs, town, western and medi
 python tools/make_docs.py wilds       # only the forest, desert and scatter images
 python tools/make_docs.py cyber       # only the cyber city images
 python tools/make_docs.py recipes     # only the recipe image
+python tools/make_docs.py folk        # only the folk atlas, items and characters
+python tools/make_docs.py creatures   # only the creature images
 ```
 
 `docs/gui.png` is a browser screenshot of `python -m procibattle gui`.
@@ -1326,6 +1370,9 @@ The tests check that:
 - the cyber kit builds in the neon atlas and stands on the ground; floors set tower heights;
   wall sockets sit on their faces and a recipe hangs a sign on one; block lots never overlap;
   hover vehicles bob and rotors spin; glyphs and words stay crisp at 64 px
+- every creature builds in the folk atlas and stands on the ground (flyers hover); its clips keep
+  the walking feet down, nothing sinks below the ground, and a dying body ends lying on it;
+  `size` and `coat` work, and every voice names a real sound
 - recipes build the same model from the same seed, and a new seed changes both the base and the
   added parts; pieces stand on sockets and drop onto surfaces, scaling keeps joints working,
   added parts ride the base's animations, and recipes in a folder load as the custom kit, in

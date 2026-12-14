@@ -11,6 +11,8 @@ multiplier (a faction's "voice"); engine sounds loop seamlessly.
 """
 
 
+import importlib
+
 import numpy as np
 
 from .noise import rng_for
@@ -346,11 +348,9 @@ SOUNDS = {
 }
 LOOPING = {"engine_tank", "engine_truck", "engine_prop", "engine_jet", "engine_boat", "alarm"}
 
-# fantasy and adventure sounds, creature voices and ambient loops (see foley.py)
-from . import foley  # noqa: E402  (foley builds on the helpers above)
-
-SOUNDS.update(foley.SOUNDS)
-LOOPING |= foley.LOOPING
+# fantasy and adventure sounds, creature voices and ambient loops: foley builds on
+# the helpers above and adds its sounds to SOUNDS and LOOPING (whichever is imported first)
+importlib.import_module(".foley", __package__)
 
 
 def make(name, seed=0, pitch=1.0):

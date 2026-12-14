@@ -19,6 +19,7 @@ squeaks, roars, grunts and death cries), jingles, and ambient loops
 
 import numpy as np
 
+from . import sfx as _sfx
 from .sfx import (RATE, cannon, drive, env, exp_decay, explosion, gunshot, make_loop, mg_burst, noise, normalize,
                   osc, place, reverb)
 
@@ -691,3 +692,7 @@ SOUNDS = {
     "amb_tavern": amb_tavern, "amb_fire": amb_fire, "amb_battle": amb_battle,
 }
 LOOPING = {name for name in SOUNDS if name.startswith("amb_")}
+
+# reached through sfx.make like the battle sounds
+_sfx.SOUNDS.update(SOUNDS)
+_sfx.LOOPING |= LOOPING
