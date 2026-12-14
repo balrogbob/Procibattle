@@ -1202,7 +1202,11 @@ the middle of the south front:
     and a yellow school bus (now also `city/car` `school_bus`);
   - over the main doors: a canopy with the name;
   - behind: a playground (a climbing frame, a slide, swings, a sandpit, hopscotch), an outdoor
-    basketball court with bike racks and picnic tables, or a college quad.
+    basketball court with bike racks and picnic tables, or a college quad;
+  - beyond the lawn (middle, high and college): the school's sports field, a running track
+    round an American football field with soccer goals under the goal posts (`sports/field`
+    `school_field`; a college's has league stands). `fields=False` leaves it off, and
+    `meta["school"]["field"]` gives where it is.
 
   Pass `outside=False` to leave it all off.
 - **Decay:** `decay` (0 to 1; -1 takes the variant's own) runs any school down:
@@ -1243,6 +1247,70 @@ python -m procibattle level walkable/school abandoned --seed 3 --engine web --ou
 ![inside: an elementary school, a high school's gym and auditorium, its library upstairs, a college lecture hall](docs/school_inside.png)
 
 ![school furniture](docs/school_furniture.png)
+
+### Sports grounds, stadiums and pools
+
+`sports/field` marks out a sport to its real dimensions and builds the ground round it, in
+the `sports` atlas (mown turf, infield dirt, clay, rink ice, hard courts, a running track,
+stadium seats, a cut-out crowd, big screens, invented teams' crests, invented advertisers and
+ground names, yard numbers, white netting). The long axis is along x, centred on the origin;
+`meta["extent"]` gives the whole site and `meta["field"]` the playing area.
+
+| Variant | What |
+|---|---|
+| `american_football` | 120 yards with the end zones, lines every 5 yards, hash marks (high school, college or pro spacing by size), yard numbers, a crest at midfield, goal posts, benches |
+| `soccer` | touch and goal lines, the centre circle, penalty and goal areas with their arcs and spots, corner arcs and flags, goals with nets, covered benches |
+| `baseball` | home plate at the origin: bases 27.43 m apart, the mound, the infield's dirt and grass, foul lines, batter's boxes, a warning track, the outfield wall and foul poles, dugouts, a backstop |
+| `hockey` | a rink with rounded boards (with adverts) and glass, the red and blue lines, faceoff circles and spots, creases, goals, benches and penalty boxes |
+| `track` | a 400 m track (84.39 m straights, 36.5 m bends, 6 or 8 lanes, staggered starts, the finish line, hurdles) round a turf infield with a long jump, a high jump and a shot put circle |
+| `tennis` | a court with singles and doubles lines in its surround, the net, an umpire's chair and a high fence (two hard courts at a school, clay at small_league) |
+| `volleyball` | an 18 x 9 m court with attack lines indoors, a 16 x 8 m sand court outdoors |
+| `basketball` | the court with its keys, circles, three-point lines and restricted areas, hoops on padded posts |
+| `school_field` | a high school's: the track round an American football field, with soccer goals under the goal posts and the soccer lines in yellow |
+
+`size` sets the venue:
+
+| Size | Ground |
+|---|---|
+| `school` | a fence, aluminium bleachers (and a press box on the home side of a big field), a scoreboard, light poles; the rink and the courts are outdoors |
+| `small_league` | stands along both sides, a press box, floodlight towers, a scoreboard, a ticket booth and a snack stand; the rink and indoor courts get an arena round them |
+| `major_league` | two tiers of stands all round (a bowl inside an arena for indoor sports), roofs over the long sides, big screens, floodlight masts, advertising boards and the ground's name |
+
+- `cover` (`auto`, `indoor`, `outdoor`) puts any sport in a hall or out of it.
+- `crowd` (0 to 1) fills that share of the seats with spectators (cut-out billboards).
+- Stands have aisles with half steps and steps down in front, so every row of a lower tier
+  can be walked to (`sports/stand`: `bleacher`, `concrete`, `upper_tier`).
+
+`sports/pool` builds swimming pools:
+
+| Variant | What |
+|---|---|
+| `school_outdoor`, `school_indoor` | a 25 m, 8-lane competition pool 2 m deep: lane ropes and floor lines, starting blocks, backstroke flags, a pace clock, ladders, a lifeguard chair, bleachers |
+| `public_outdoor`, `public_indoor` | a shallow end sloping to a 3.5 m deep end with a springboard and a 3 m board, a toddler pool, a lifeguard chair; outdoors a slide, loungers, parasols, a snack stand and a fence |
+
+The indoor pools are in a hall with changing rooms. `meta["water"]` lists each pool's water
+(`rect`, `surface` and `floor` heights) for swimming. Every goal, net, hoop, chair, block,
+board and light is also an asset of its own: `sports/furniture`.
+
+```python
+from procibattle import registry
+
+m = registry.build("sports/field", "school_field", 2)
+m = registry.build("sports/field", "baseball", 1, size="major_league", crowd=0.8)
+m = registry.build("sports/field", "hockey", 0, size="small_league", cover="outdoor")
+m = registry.build("sports/pool", "public_outdoor", 3)
+m.meta["water"]          # [{"rect": [x0, z0, x1, z1], "surface": -0.15, "floor": -3.5, ...}, ...]
+```
+
+```sh
+python -m procibattle kit --kits sports --assets field --variants soccer,track --seeds 0 --formats glb
+```
+
+![a school's field, a major league soccer stadium, a small league ballpark and an ice arena](docs/sports.png)
+
+![tennis, sand volleyball, a basketball arena, a small league football ground, a public pool and a school's indoor pool](docs/sports_courts.png)
+
+![sports furniture](docs/sports_furniture.png)
 
 ### Arenas: interior battlefields for RTS games
 

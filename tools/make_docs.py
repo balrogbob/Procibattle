@@ -901,6 +901,35 @@ def school_docs():
     save("school_furniture.png", render.contact_sheet(shots, 8))
 
 
+def sports_docs():
+    atl = texgen.atlas_image(layout="sports", tile=64)
+    save("sports_atlas.png", grid([texgen.atlas_image(layout="sports", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+
+    def shot(aid, v, kw, az=30, el=35, zoom=1.0, roofless=False, size=520):
+        m = registry.build(aid, v, 0, **kw)
+        if roofless:
+            m.parts.pop("roof", None)
+        x0, z0, x1, z1 = m.meta["extent"]
+        return render.render(m, atl, size, az, el, centre=((x0 + x1) / 2, 0.0, (z0 + z1) / 2),
+                             radius=max(x1 - x0, z1 - z0) * 0.5 / zoom)
+    save("sports.png", render.contact_sheet([
+        shot("sports/field", "school_field", {}, zoom=1.15),
+        shot("sports/field", "soccer", {"size": "major_league", "crowd": 0.7}, zoom=1.1),
+        shot("sports/field", "baseball", {"size": "small_league"}, 200, 35, 1.1),
+        shot("sports/field", "hockey", {"size": "small_league"}, zoom=1.2, roofless=True)], 2))
+    save("sports_courts.png", render.contact_sheet([
+        shot("sports/field", "tennis", {}, zoom=1.2),
+        shot("sports/field", "volleyball", {}, zoom=1.4),
+        shot("sports/field", "basketball", {"size": "major_league", "crowd": 0.6}, zoom=1.3, roofless=True),
+        shot("sports/field", "american_football", {"size": "small_league"}, zoom=1.1),
+        shot("sports/pool", "public_outdoor", {}, zoom=1.3),
+        shot("sports/pool", "school_indoor", {}, zoom=1.3, roofless=True)], 3))
+    from procibattle.kits import sports
+    shots = [render.render(registry.build("sports/furniture", v, 0), atl, 128, 35, 25) for v in sports.PIECES]
+    save("sports_furniture.png", render.contact_sheet(shots, 8))
+
+
 def levels_docs():
     import numpy as np
     from procibattle import levelpack
@@ -998,6 +1027,7 @@ if __name__ == "__main__":
         tomb_docs()
         mall_docs()
         school_docs()
+        sports_docs()
         encounters_docs()
         levels_docs()
         arena_docs()
@@ -1013,6 +1043,8 @@ if __name__ == "__main__":
         mall_docs()
     elif sys.argv[1:] == ["school"]:
         school_docs()
+    elif sys.argv[1:] == ["sports"]:
+        sports_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:
