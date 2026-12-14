@@ -473,6 +473,33 @@ def cmd_encounters(args):
     print(f"encounters -> {out}")
 
 
+def cmd_level(args):
+    _need_numpy("level")
+    from . import levelpack, pngio, registry
+
+    params = {}
+    for item in args.param or []:
+        if "=" not in item:
+            sys.exit(f"--param takes name=value, not {item!r}")
+        k, v = item.split("=", 1)
+        params[k.strip()] = v.strip()
+    try:
+        model = registry.build(args.asset, args.variant, args.seed, **params)
+    except (KeyError, ValueError) as e:
+        sys.exit(f"{e} (the kits command lists the assets, variants and params)")
+    stem = f"{args.asset.replace('/', '_')}_{args.variant or 'default'}_{args.seed}"
+    out = args.out or os.path.join("levels", f"{stem}_{args.engine}")
+    data = levelpack.write(model, out, args.engine, args.level, args.encounter_seed, args.difficulty, args.density,
+                           not args.empty, tile=args.tile, style=args.style, res_root=args.res_root)
+    pngio.write_png(os.path.join(out, "map.png"), levelpack.image(data, args.scale))
+    kinds = {}
+    for m in data["markers"]:
+        kinds[m["kind"]] = kinds.get(m["kind"], 0) + 1
+    print(f"  {', '.join(f'{v} {k}' for k, v in sorted(kinds.items()))}; {len(data['lights'])} lights; "
+          f"navmesh {len(data['nav']['polygons'])} polygons")
+    print(f"level ({args.engine}) -> {out}")
+
+
 def cmd_nav(args):
     _need_numpy("nav")
     from . import nav, pngio, registry
@@ -998,6 +1025,24 @@ def main(argv=None):
     sp.add_argument("--scale", type=int, default=6, help="pixels per metre in the .png")
     sp.add_argument("--out", default="assets")
     sp.set_defaults(func=cmd_encounters)
+
+    sp = sub.add_parser("level", help="a ready-to-use level for an engine: .glb, navmesh, lights, markers, encounters")
+    sp.add_argument("asset", help="a level asset, e.g. dungeon/dungeon, castle/castle or walkable/modern")
+    sp.add_argument("variant", nargs="?", default=None)
+    sp.add_argument("--seed", type=int, default=0, help="the level's seed")
+    sp.add_argument("--param", action="append", metavar="NAME=VALUE", help="asset parameter (repeatable)")
+    sp.add_argument("--engine", default="gltf", choices=["godot", "unity", "web", "gltf"])
+    sp.add_argument("--level", type=int, default=1, help="the party's level at the door")
+    sp.add_argument("--difficulty", default="normal", choices=["easy", "normal", "hard", "deadly"])
+    sp.add_argument("--density", type=float, default=0.6, help="share of rooms with enemies (0 to 1)")
+    sp.add_argument("--encounter-seed", type=int, default=0, help="seed for the placing")
+    sp.add_argument("--empty", action="store_true", help="no encounters or loot")
+    sp.add_argument("--res-root", default="res://", help="Godot: where the folder will sit in the project")
+    sp.add_argument("--tile", type=int, default=128, help="atlas tile size in pixels")
+    sp.add_argument("--style", default="textured", choices=["textured", "flat", "clay"])
+    sp.add_argument("--scale", type=int, default=6, help="pixels per metre in map.png")
+    sp.add_argument("--out", default=None, help="folder (default levels/<asset>_<variant>_<seed>_<engine>)")
+    sp.set_defaults(func=cmd_level)
 
     sp = sub.add_parser("emblems", help="faction emblems and flags")
     sp.add_argument("--out", default="assets")

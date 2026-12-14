@@ -1514,6 +1514,56 @@ export.write_tileset("out/tiles", "terrain", ts, ["tiled", "json"])
 export.write_tilemap("out/maps", "river", m, ts, "../tiles/terrain.tsx", formats=["tiled", "json"])
 ```
 
+### Ready-to-use levels
+
+`level` (`procibattle.levelpack`) writes one level asset as a folder an engine can play right
+away: the geometry, where to walk, the lights, and who and what is where. Any level asset works:
+dungeons, walkable buildings, castles, pyramids and tombs, megablock storeys, arenas, rooms.
+
+```sh
+python -m procibattle level dungeon/dungeon crypt --seed 3 --level 2 --engine godot --res-root res://levels/crypt/
+python -m procibattle level castle/castle fort --seed 2 --engine unity
+python -m procibattle level walkable/modern office_block --engine web --difficulty hard
+python -m procibattle level tomb/pyramid great --empty          # no enemies or loot
+```
+
+Every engine gets:
+
+- `level.glb`: the level, textured (the atlas is inside), one node per part. Doors, lids and
+  hatches keep their own nodes so they can open.
+- `level.json` (`procibattle.level/1`, metres, y up). It holds:
+  - the player's start;
+  - lights, made where the level glows (fire, candles, lamps, light panels, neon) and coloured
+    from the atlas;
+  - markers: one per foe of each encounter (with its `rpg` stats, trigger, patrol, drops and any
+    key it carries), plus loot (with contents), keys, locks, objectives and traps;
+  - doors and their joints, the parts that move, rooms, and the whole encounter placement;
+  - an ambient loop and a music mood;
+  - the navmesh.
+- `navmesh.obj` and `map.png`: the navmesh on its own, and a top view of it.
+
+The navmesh comes from the walk grid. Flat runs of cells become rectangles and stairs go a tread
+at a time. Polygons meet whole edge to whole edge, wound the way Godot and Recast expect. It
+covers only what the player or a marker can reach, so the tops of walls are left out.
+
+| Engine | Extra files | Notes |
+|---|---|---|
+| `godot` | `level.tscn`, `level.gd` | `level.tscn` holds the level, a `NavigationRegion3D` with the navmesh baked in, `OmniLight3D`s, a `WorldEnvironment`, and `Marker3D`s under `Markers/<Kind>` carrying the data as metadata. Static parts end in `-col`, so the importer gives them trimesh collision; doors don't get it. `level.gd` has `markers(kind)`, `player_start()` and `path(from, to)`. Checked in Godot 4.3: it imports, collides, and paths reach every floor. |
+| `unity` | `ProcibattleLevel.cs`, `level_unity.json` | Import `level.glb` with glTFast and add the component. It adds the lights, `ProcibattleMarker`s and mesh colliders, and builds the navmesh as a `Mesh`. The JSON is in Unity's axes. |
+| `web` | `index.html` | A three.js viewer with orbit controls, the lights and the markers; press N to show the navmesh. Serve the folder over http. |
+| `gltf` | – | The common files, for any glTF engine. |
+
+```python
+from procibattle import levelpack, registry
+m = registry.build("tomb/tomb", "rock_cut", 4)
+data = levelpack.write(m, "levels/tomb", engine="godot", level=5, difficulty="hard")
+data, grid = levelpack.pack(m, level=5)      # just the data, and the walk grid
+```
+
+![levels: a crypt, a castle and a rock-cut tomb; the navmesh shaded by height, lights in yellow rings, the start green, foes red, loot gold, keys cyan, locks blue, objectives white](docs/levels.png)
+
+![the crypt in the web viewer](docs/level_web.png)
+
 ## Voxels
 
 ![models and their voxels](docs/voxel.png)

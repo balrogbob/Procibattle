@@ -852,6 +852,19 @@ def encounters_docs():
                                            for i in imgs], 1))
 
 
+def levels_docs():
+    import numpy as np
+    from procibattle import levelpack
+    imgs = []
+    for aid, v, s, scale in (("dungeon/dungeon", "crypt", 3, 7), ("castle/castle", "fort", 2, 5),
+                             ("tomb/tomb", "rock_cut", 1, 4)):
+        data, _ = levelpack.pack(registry.build(aid, v, s), level=3, seed=s)
+        imgs.append(levelpack.image(data, scale))
+    h = max(i.shape[0] for i in imgs)
+    save("levels.png", np.concatenate([np.pad(i, ((0, h - i.shape[0]), (6, 6), (0, 0)), constant_values=40)
+                                       for i in imgs], 1))
+
+
 def weather_docs():
     from procibattle import decals, weather
 
@@ -935,11 +948,14 @@ if __name__ == "__main__":
         megablock_docs()
         tomb_docs()
         encounters_docs()
+        levels_docs()
         arena_docs()
         recipes_docs()
         voxel_docs()
     elif sys.argv[1:] == ["encounters"]:
         encounters_docs()
+    elif sys.argv[1:] == ["levels"]:
+        levels_docs()
     elif sys.argv[1:] == ["tomb"]:
         tomb_docs()
     elif sys.argv[1:] == ["towns"]:
