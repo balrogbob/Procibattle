@@ -9,7 +9,8 @@
   names     faction, map, unit, commander and operation names, and briefings
   sfx       synthesized sound effects (.wav)
   music     adaptive music: calm / tension / battle loops (.wav) that share
-            one score, victory and defeat stingers, and the score as .mid
+            one score, victory and defeat stingers, and the score as .mid;
+            --mood village/tavern/dungeon/exploration for fantasy loops
   effects   animated effect sprite sheets (explosions, smoke, fire...) + .json
   emblems   faction emblems and flags (.png) + their design specs (.json)
   ui        HUD kit (panels, buttons, bars, selection rings, markers, cursors,
@@ -344,13 +345,18 @@ def cmd_music(args):
     out = os.path.join(args.out, "music")
     os.makedirs(out, exist_ok=True)
     for seed in _seeds(args.seeds):
-        song = music.compose(seed, args.scale or None, args.key or None, args.tempo or None, args.bars)
-        stem = f"theme_{seed}"
+        if args.mood == "battle":
+            song = music.compose(seed, args.scale or None, args.key or None, args.tempo or None, args.bars)
+            stem = f"theme_{seed}"
+        else:
+            song = music.compose_mood(args.mood, seed, args.scale or None, args.key or None, args.tempo or None,
+                                      args.bars)
+            stem = f"{args.mood}_{seed}"
         music.write_midi(song, os.path.join(out, f"{stem}.mid"))
         if not args.midi_only:
             for layer, audio in music.render_layers(song, seed).items():
                 wavio.write_wav(os.path.join(out, f"{stem}_{layer}.wav"), audio, music.RATE)
-            for kind in ("victory", "defeat"):
+            for kind in ("victory", "defeat") if args.mood == "battle" else ():
                 wavio.write_wav(os.path.join(out, f"{stem}_{kind}.wav"), music.render_stinger(kind, song, seed),
                                 music.RATE)
                 music.write_midi(music.stinger(kind, song), os.path.join(out, f"{stem}_{kind}.mid"))
@@ -731,6 +737,8 @@ def main(argv=None):
     sp = sub.add_parser("music", help="adaptive music loops, stingers and MIDI")
     sp.add_argument("--out", default="assets")
     sp.add_argument("--seeds", default="0")
+    sp.add_argument("--mood", default="battle", choices=["battle", "village", "tavern", "dungeon", "exploration"],
+                    help="battle: calm/tension/battle layers and stingers; the others: two fantasy layers each")
     sp.add_argument("--scale", default="", help="minor, dorian, phrygian, harmonic, major or mixolydian")
     sp.add_argument("--key", default="", help="tonic, e.g. A or F#")
     sp.add_argument("--tempo", type=int, default=0, help="beats per minute (default picked per seed)")

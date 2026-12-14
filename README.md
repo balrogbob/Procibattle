@@ -19,8 +19,8 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Effects](#effects) | `effects` | explosion, smoke, fire, muzzle flash… sprite sheets | numpy |
 | [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
-| [Sound effects](#sound-effects) | `sfx` | 23 synthesized sounds (weapons, engines, UI, voices) | numpy |
-| [Music](#music) | `music` | adaptive calm/tension/battle loops, stingers, MIDI | numpy (MIDI: stdlib) |
+| [Sound effects](#sound-effects) | `sfx`, `foley` | 77 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, jingles and ambient loops | numpy |
+| [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
 | [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber` | stdlib |
@@ -1127,11 +1127,34 @@ python -m procibattle ui --team red --style brass --portraits all
 
 ## Sound effects
 
-The 23 sounds are `gunshot`, `mg_burst`, `cannon`, `explosion`, `small_explosion`,
+The 23 battle sounds are `gunshot`, `mg_burst`, `cannon`, `explosion`, `small_explosion`,
 `missile_launch`, `ricochet` and `splash`; looping `engine_tank`, `engine_truck`, `engine_prop`,
 `engine_jet` and `engine_boat`; UI sounds `ui_click`, `ui_hover`, `ui_confirm` and `ui_error`;
 `build_complete` and `alarm`; and unit voice blips `ack_select`, `ack_move`, `ack_attack` and
 `unit_lost`. Each seed gives a variation, and `--pitch` sets a faction's voice.
+
+`foley` adds 54 sounds for adventure and fantasy games, all reached through `sfx.make` too:
+
+| group | sounds |
+|---|---|
+| combat | `sword_swing`, `sword_hit`, `blunt_hit`, `flesh_hit`, `shield_block`, `bow_shot`, `arrow_hit`, `trap_spikes` |
+| footsteps | `footstep_stone`, `footstep_wood`, `footstep_grass`, `footstep_gravel`, `footstep_water` |
+| doors and chests | `door_creak`, `door_slam`, `gate_rattle`, `chest_open`, `lever` |
+| items | `coin`, `pickup`, `potion_drink`, `equip`, `page_turn` |
+| magic | `spell_cast`, `magic_bolt`, `fireball`, `heal`, `curse`, `magic_explosion` |
+| creatures and people | `growl`, `roar`, `howl`, `hiss`, `rattle`, `squeak`, `squelch`, `buzz`, `grunt`, `hurt`, `death_cry` |
+| jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
+| ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle` |
+
+Every name in `sfx.LOOPING` (the engines, the alarm and the ambient loops) loops seamlessly. A
+sound takes a few milliseconds to make and an ambient loop under half a second, so a game can
+make them at start-up rather than ship them:
+
+```python
+from procibattle import sfx
+step = sfx.make("footstep_gravel", seed=4)        # float32 mono at sfx.RATE
+cave = sfx.make("amb_cave", seed=1)               # loop it under the level
+```
 
 ```sh
 python -m procibattle sfx --variants 3 --pitch 0.9
@@ -1155,6 +1178,26 @@ instruments.
 
 ```sh
 python -m procibattle music --seeds 0-2 --scale phrygian --key E --tempo 120
+```
+
+`music.compose_mood(mood, seed)` writes a looping piece for a place, with harp, lute, flute,
+fiddle, drone, bells and hand drums alongside the instruments above. Each mood has two layers,
+which render and crossfade the same way:
+
+| mood | metre, tempo | layers |
+|---|---|---|
+| village | 4/4, 84–100 | calm: harp, drone, bass; busy: + flute tune, strummed lute, hand drum |
+| tavern | 3/4, 120–144 | quiet: oom-pa-pa lute, bass, hand drum and shaker; lively: + fiddle tune |
+| dungeon | 4/4, 60–72 | calm: drone, distant bells; danger: + low strings, timpani rolls, heartbeat drum |
+| exploration | 4/4, 80–96 | calm: pad, harp, flute tune; tension: + strings, pulsing bass, hi-hats |
+
+```python
+song = music.compose_mood("tavern", seed=2)
+loops = music.render_layers(song)                 # {'quiet': stereo, 'lively': stereo}
+```
+
+```sh
+python -m procibattle music --mood dungeon --seeds 0-1
 ```
 
 ## Names

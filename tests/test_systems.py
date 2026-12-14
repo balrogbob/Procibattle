@@ -112,6 +112,24 @@ class SoundTests(unittest.TestCase):
             self.assertGreater(np.abs(x).max(), 0.1, name)
             self.assertGreater(len(x), sfx.RATE * 0.02, name)
 
+    def test_loops_are_seamless(self):
+        from procibattle import sfx
+        for name in sfx.LOOPING:
+            x = sfx.make(name, 3)
+            steps = np.abs(np.diff(x))
+            # wrapping round costs no bigger a jump than the sound makes on its own
+            self.assertLessEqual(abs(x[-1] - x[0]), np.percentile(steps, 99.9), name)
+
+    def test_foley_registered(self):
+        from procibattle import foley, sfx
+        self.assertLessEqual(set(foley.SOUNDS), set(sfx.SOUNDS))
+        self.assertEqual(foley.LOOPING, {n for n in foley.SOUNDS if n.startswith("amb_")})
+        self.assertLessEqual(foley.LOOPING, sfx.LOOPING)
+        self.assertEqual(len(sfx.make("amb_forest", 0)), int(foley.AMBIENT_SECONDS * sfx.RATE))
+        a, b = sfx.make("sword_hit", 0), sfx.make("sword_hit", 1)
+        n = min(len(a), len(b))
+        self.assertFalse(np.allclose(a[:n], b[:n]))  # seeds vary the sound
+
     def test_pitch_changes_sound(self):
         from procibattle import sfx
         a, b = sfx.make("ack_move", 0, 1.0), sfx.make("ack_move", 0, 1.5)
@@ -292,6 +310,33 @@ class MusicTests(unittest.TestCase):
         self.assertEqual(data[:4], b"MThd")
         self.assertEqual(data.count(b"MTrk"), len(a.tracks) + 1)
         music.stinger("victory", a)
+
+    def test_moods(self):
+        from procibattle import music
+        for mood, spec in music.MOODS.items():
+            song = music.compose_mood(mood, 4)
+            self.assertEqual(song.tracks, music.compose_mood(mood, 4).tracks)
+            self.assertEqual((song.mood, song.layers, song.beats_per_bar), (mood, spec["layers"], spec["beats"]))
+            self.assertIn(song.tempo, spec["tempos"])
+            for layer in spec["layers"].values():
+                for t in layer:
+                    self.assertIn(t, song.tracks, (mood, t))
+            for notes in song.tracks.values():
+                for start, length, _, vel in notes:
+                    self.assertTrue(0 <= start < song.beats and length > 0 and 0 < vel <= 1, mood)
+            self.assertEqual(music.midi_bytes(song).count(b"MTrk"), len(song.tracks) + 1)
+
+    @unittest.skipIf(np is None, "numpy not installed")
+    def test_render_moods(self):
+        from procibattle import music
+        for mood in music.MOODS:
+            song = music.compose_mood(mood, 1, tempo=160, bars=4)
+            layers = music.render_layers(song)
+            self.assertEqual(set(layers), set(music.MOODS[mood]["layers"]))
+            for v in layers.values():
+                self.assertEqual(v.shape, (int(song.seconds * music.RATE), 2))
+                self.assertTrue(np.isfinite(v).all())
+                self.assertGreater(np.abs(v).max(), 0.5)
 
     @unittest.skipIf(np is None, "numpy not installed")
     def test_render_layers_loop(self):
