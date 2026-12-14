@@ -16,6 +16,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Sprites](#sprite-sheets) | `render` | sprite sheets in N directions, drop or separate shadows | numpy |
 | [LOD and wrecks](#lod-and-damage) | `lod`, `damage` | simplified meshes, wrecks, battle-damaged atlases | stdlib / numpy |
 | [Maps](#maps) | `terrain` | heightmaps, biomes, rivers, fair starts and resources | numpy |
+| [Regions](#regions) | `region` | large seamless areas with farms, villages, towns and cities, their landmarks, roads and bridges; maps, chunks and engine folders | numpy |
 | [Landscapes, skies and water](#landscapes-skies-and-water) | `landscape`, `sky` | 3D heightfields with splat layers, walk grids and scatter; cubemap skies with lighting; looping water | numpy |
 | [Effects](#effects) | `effects` | explosion, smoke, fire, muzzle flash… sprite sheets | numpy |
 | [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
@@ -139,6 +140,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `walkable` (megablock) | `mega` (8x16) | megablock: arcology, hab_stack, corp_spire, vertical_slum (100-storey towers, built a few storeys at a time) |
 | `megablock` | `neon` / `mega` | shell (the tower from outside, for the cyber city), furniture: server racks, capsules, stalls, clinics, neon |
 | `tomb` | `tomb` (8x16) | pyramid: stepped, smooth, great; tomb: rock_cut, mastaba, sunken (walkable, with traps), outside, furniture |
+| `region` | per era | modern, western, medieval, cyber: one 128 m chunk of a generated [region](#regions), the variant its terrain style |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -1925,6 +1927,81 @@ from procibattle import terrain
 m = terrain.generate(size=128, players=4, style="highlands", seed=7)
 m.walkable[y, x], m.starts, m.resources, m.props       # numpy grids and plain lists
 ```
+
+## Regions
+
+![six regions: coast, desert, highlands, autumn and swamp, in four eras](docs/regions.png)
+
+`procibattle.region` generates a large area, 2 km across by default (256 cells of 8 m), and
+settles it. The land comes from world-position noise, so regions on a grid meet without seams:
+`at=(1, 0)` is the region east of `(0, 0)`, rivers and roads crossing between them. That is the
+groundwork for populating planet surfaces later on.
+
+- **Styles:** `temperate`, `autumn`, `highlands`, `coast`, `desert`, `arctic` and `swamp`.
+  Each has its own ground, trees and rocks. Rivers run in carved valleys, with tributaries.
+- **Eras:** `modern`, `western`, `medieval` and `cyber`. Each era uses the buildings, road
+  tiles and vehicles of its kits.
+- **Settlements:** farms, villages, towns and cities, laid on flattened ground with street
+  grids. Their blocks are filled with houses, terraces, shops, offices or towers, parks and
+  squares.
+- **Landmarks:** big settlements get the large sites, within a budget that leaves room for
+  ordinary blocks.
+  - A modern city can have a general hospital, fire and police stations, an ambulance
+    station, an indoor mall, a high school or a major-league stadium, an elementary school,
+    a pool, a college and a strip mall.
+  - A modern town gets the smaller versions: a clinic, a volunteer fire station, a police
+    post, a strip mall, a small-league field and an outdoor pool.
+  - Medieval towns get a castle and a curtain wall with towers and gates. Cyber cities get a
+    megablock.
+  - `decay` (0 to 1) abandons some of the sites: dead malls, abandoned schools and hospitals.
+- **Roads:** a road network joins the settlements, with exits at the region's edges that
+  match the next region's. Bridges cross rivers on piers. Roads are graded to the ground on
+  sloped tiles, with crosswalks at junctions and street lamps. Farms get tracks and fields.
+
+![a coast region's map](docs/region_map.png)
+
+```sh
+# writes out/regions/<style>_<era>_<seed>/
+python -m procibattle region --styles coast,highlands --era modern --seeds 0-2 --chunks towns
+python -m procibattle region --styles temperate --era medieval --seeds 2 --settlements "city=1,village=3" \
+    --chunks "11,13;12,13" --engine godot --out out
+python -m procibattle region --styles desert --era western --at 1,0 --decay 0.5 --no-nature
+```
+
+`--chunks` is `all`, `towns` (the chunks with settlements in them) or a list of chunks.
+`--size` is cells across, in multiples of 16. `--density` scales how many settlements a region
+gets. Each region folder holds:
+
+- `region.json`: settlements (with their landmarks), roads, exits, the height range and a type
+  grid, one character per cell.
+- `map.png` and `heightmap16.png`.
+- `instances.json`: every placed asset by chunk, each with its position, turn and `.glb` file,
+  plus the trees, bushes and rocks.
+- `chunks/<ci>_<cj>.glb`: each chosen chunk's ground, 128 m square on a 2 m grid, with water
+  and bridge piers, in the `wilds` atlas.
+- `assets/*.glb`: everything those chunks place, each in its own atlas.
+- With `--engine godot`, also `region.tscn`, which instances the chunks and their assets, and
+  `region.gd`.
+
+![chunks: a city, a town, a bridge, a medieval walled town, a western town and a cyber city](docs/region_chunks.png)
+
+```python
+from procibattle import region
+
+r = region.generate("coast", "modern", seed=0)             # at=None finds a stretch of coastline
+for s in r.settlements:
+    print(s.name, s.kind, [p["variant"] for p in s.landmarks])
+r.height_at(120.0, -40.0), r.type_at(120.0, -40.0), r.water_at(120.0, -40.0)
+c = r.chunk(3, 4)                     # {"rect", "ground": Model, "instances": [...]}
+m = r.chunk_model(3, 4)               # one prefab, for a preview
+img = r.map_image(px=4)
+region.write(r, "out/coast", chunks="all", engine="godot")
+east = region.generate("coast", "modern", seed=0, at=(r.at[0] + 1, r.at[1]))   # meets r exactly
+```
+
+The `region` kit puts one chunk in the registry (and the GUI) per era:
+`registry.build("region/medieval", "temperate", 3, size=128)` is the chunk at the biggest
+settlement, and `chunk_x` and `chunk_z` pick another.
 
 ## Landscapes, skies and water
 

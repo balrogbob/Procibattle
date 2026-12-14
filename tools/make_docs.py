@@ -974,6 +974,41 @@ def emergency_docs():
     save("emergency_furniture.png", render.contact_sheet(shots, 8))
 
 
+def region_docs():
+    """Region maps in each style and era, one large, and chunks of them in 3D."""
+    from procibattle import region, ui
+    maps = []
+    for style, era, seed in (("coast", "modern", 0), ("coast", "medieval", 1), ("desert", "western", 2),
+                             ("highlands", "cyber", 4), ("autumn", "modern", 1), ("swamp", "medieval", 3)):
+        img = region.generate(style, era, seed).map_image(px=2)
+        label = ui.text(f"{style} / {era}", scale=2)
+        h, w = label.shape[:2]
+        a = label[..., 3:4] / 255.0
+        img[6:6 + h, 6:6 + w] = (img[6:6 + h, 6:6 + w] * (1 - a) + label[..., :3] * a).astype(np.uint8)
+        maps.append(img)
+    save("regions.png", grid(maps, 3, 6))
+    save("region_map.png", region.generate("coast", "modern", 0).map_image(px=4))
+
+    def chunk(style, era, seed, pick, az=35, el=38):
+        r = region.generate(style, era, seed)
+        if pick == "bridge":
+            c = r.bridges[len(r.bridges) // 2]
+        else:
+            s = [s for s in r.settlements if s.kind == pick][0]
+            c = s.centre
+        ci, cj = c[0] // region.CHUNK, c[1] // region.CHUNK
+        m = r.chunk_model(ci, cj)
+        x0, z0, x1, z1 = m.meta["rect"]
+        y = r.height_at((x0 + x1) / 2, (z0 + z1) / 2)
+        atl = texgen.atlas_image(layout=region.LAYOUTS[era], tile=64)
+        return render.render(m, atl, 560, az, el, outline=False, centre=((x0 + x1) / 2, y + 6.0, (z0 + z1) / 2),
+                             radius=(x1 - x0) * 0.62)
+    save("region_chunks.png", render.contact_sheet([
+        chunk("coast", "modern", 0, "city"), chunk("temperate", "modern", 0, "town"),
+        chunk("temperate", "modern", 0, "bridge", 210), chunk("coast", "medieval", 1, "town"),
+        chunk("desert", "western", 2, "town"), chunk("highlands", "cyber", 4, "city")], 3))
+
+
 def levels_docs():
     import numpy as np
     from procibattle import levelpack
@@ -1075,6 +1110,7 @@ if __name__ == "__main__":
         emergency_docs()
         encounters_docs()
         levels_docs()
+        region_docs()
         arena_docs()
         recipes_docs()
         voxel_docs()
@@ -1092,6 +1128,8 @@ if __name__ == "__main__":
         sports_docs()
     elif sys.argv[1:] == ["emergency"]:
         emergency_docs()
+    elif sys.argv[1:] == ["region"]:
+        region_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:

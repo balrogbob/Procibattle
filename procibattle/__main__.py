@@ -28,6 +28,10 @@
             swamp, tundra): heightmap, splat texture, layer weights, walk
             grid and scatter points (.json), the wilds-textured .glb and a
             looping water texture
+  region    regions of a few km: terrain, rivers, farms, villages, towns and
+            cities (malls, schools, hospitals, stations, stadiums; castles;
+            megablocks) joined by roads, an illustrated map, the type grid,
+            every placed asset by chunk, and chunk .glb files (+ Godot scene)
   rpg       RPG content as JSON: villages (NPCs with dialogue trees and shops,
             quests), items with rarity and affixes, enemy stats, loot, heroes
   sky       skies (day, dawn, dusk, night, overcast, storm): cubemap faces,
@@ -668,6 +672,36 @@ def cmd_landscape(args):
                   f"{'none' if land.water is None else f'{land.water:.1f} m'} -> {folder}")
 
 
+def cmd_region(args):
+    _need_numpy("region")
+    from . import region
+
+    for style in args.styles.split(","):
+        for seed in _seeds(args.seeds):
+            at = tuple(int(v) for v in args.at.split(",")) if args.at else None
+            counts = None
+            if args.settlements:
+                counts = {k: int(v) for k, v in (kv.split("=") for kv in args.settlements.split(","))}
+            r = region.generate(style, args.era, seed, args.size, at, args.density, counts, args.decay)
+            folder = os.path.join(args.out, "regions", f"{style}_{args.era}_{seed}")
+            if args.chunks == "all":
+                chunks = "all"
+            elif args.chunks == "towns":
+                chunks = sorted({(c // region.CHUNK, d // region.CHUNK) for s in r.settlements if s.kind != "farm"
+                                 for c in range(s.rect[0], s.rect[2], 4) for d in range(s.rect[1], s.rect[3], 4)})
+            elif args.chunks:
+                chunks = [tuple(int(v) for v in c.split(",")) for c in args.chunks.split(";")]
+            else:
+                chunks = []
+            region.write(r, folder, chunks, args.engine, tile=args.tile, nature=not args.no_nature)
+            kinds = {}
+            for s in r.settlements:
+                kinds[s.kind] = kinds.get(s.kind, 0) + 1
+            print(f"  {r.name} ({style}, {args.era}, seed {seed}, at {r.at}): "
+                  + ", ".join(f"{v} {k}{'s' if v > 1 else ''}" for k, v in kinds.items())
+                  + f", {len(r.paths)} roads -> {folder}")
+
+
 def cmd_sky(args):
     _need_numpy("sky")
     from . import pngio, sky
@@ -1099,6 +1133,24 @@ def main(argv=None):
     sp.add_argument("--tile", type=int, default=64, help="atlas tile size for the .glb")
     sp.add_argument("--water", type=int, default=128, help="water texture size (0: none)")
     sp.set_defaults(func=cmd_landscape)
+
+    sp = sub.add_parser("region", help="regions: terrain, towns and cities, roads, an illustrated map, chunks")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--styles", default="temperate",
+                    help="temperate, autumn, highlands, coast, desert, arctic, swamp")
+    sp.add_argument("--era", default="modern", help="modern, western, medieval or cyber")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--size", type=int, default=256, help="cells across (8 m each)")
+    sp.add_argument("--at", default="", help="the region's place in the world, e.g. 3,-1 (neighbours join up)")
+    sp.add_argument("--density", type=float, default=1.0, help="how many settlements")
+    sp.add_argument("--settlements", default="", help="exact counts, e.g. city=1,town=2,village=3,farm=6")
+    sp.add_argument("--decay", type=float, default=0.0, help="0..1: abandoned landmarks")
+    sp.add_argument("--chunks", default="", help="chunks to export as .glb with their assets: all, towns, "
+                                                  "or a list like 3,4;3,5 (default: just the data and map)")
+    sp.add_argument("--engine", default="gltf", help="gltf or godot (adds region.tscn)")
+    sp.add_argument("--tile", type=int, default=64, help="atlas tile size for the .glb files")
+    sp.add_argument("--no-nature", action="store_true", help="leave out trees, bushes and rocks")
+    sp.set_defaults(func=cmd_region)
 
     sp = sub.add_parser("rpg", help="villages, quests, NPC dialogue, item and enemy stats (.json)")
     sp.add_argument("--out", default="assets")
