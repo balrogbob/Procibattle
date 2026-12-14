@@ -140,6 +140,7 @@ def main():
     cyber_docs()
     folk_docs()
     creature_docs()
+    fps_docs()
     landscape_docs()
     recipes_docs()
     voxel_docs()
@@ -676,6 +677,23 @@ def landscape_docs():
     save("water.png", np.concatenate([np.concatenate([on_bg(water[i]) for i in (0, 4, 8)], 1),
                                       np.concatenate([normals[i] for i in (0, 4, 8)], 1)], 0))
 
+
+def fps_docs():
+    from procibattle.kits import viewmodels
+
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    shots = [render.first_person(a.build(v, 1), folk, 240, 135) for a in registry.assets("fps") for v in a.variants]
+    save("fps_weapons.png", grid(shots, 6, 2))
+    rows = [("rifle", "reload"), ("shotgun", "fire"), ("rifle", "aim"), ("longbow", "fire"), ("sword", "attack"),
+            ("battleaxe", "attack_heavy"), ("staff", "cast"), ("fists", "attack")]
+    shots = []
+    for v, clip in rows:
+        asset = registry.get("fps/" + {"gun": "gun", "bow": "bow", "melee": "melee", "magic": "magic",
+                                       "fists": "fists"}[viewmodels.family(v)])
+        frames = asset.clips(v, 1)[clip]["models"]
+        shots += [render.first_person(frames[i * (len(frames) - 1) // 5], folk, 192, 108) for i in range(6)]
+    save("fps_clips.png", grid(shots, 6, 2))
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kits"]:
         kit_docs()
@@ -686,6 +704,7 @@ if __name__ == "__main__":
         cyber_docs()
         folk_docs()
         creature_docs()
+        fps_docs()
         dungeon_docs()
         recipes_docs()
         voxel_docs()
@@ -701,6 +720,8 @@ if __name__ == "__main__":
         dungeon_docs()
     elif sys.argv[1:] == ["creatures"]:
         creature_docs()
+    elif sys.argv[1:] == ["fps"]:
+        fps_docs()
     elif sys.argv[1:] == ["landscape"]:
         landscape_docs()
     elif sys.argv[1:] == ["recipes"]:

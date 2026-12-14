@@ -32,6 +32,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Suburbs and small towns](#suburbs-and-small-towns) | `kits.suburbs`, `kits.town`, `kits.western`, `kits.medieval`, `kits.houses`, `towntex` | houses, yards and lots; a modern rural town with farms; an old west main street; a walled medieval village; in three eras | stdlib |
 | [Forest, desert and scatter](#forest-desert-and-scatter) | `kits.forest`, `kits.desert`, `kits.nature`, `scatter`, `naturetex` | trees in four seasons, bushes, plants, rocks, deadwood, camps, ponds and streams; cacti, palms, desert plants, red-rock formations, dunes, ruins, oases; scattered patches of either | stdlib |
 | [Creatures](#creatures) | `kits.creatures`, `beast`, `beasttex` | wolves, bears, boars, big cats, rats, lizards, a drake; spiders, a scorpion, a beetle; bats and a crow; slimes; skeletons, zombies, ghosts; goblins, orcs, trolls, ogres; golems; all with idle, walk, run, attack, hit and die | stdlib |
+| [First-person weapons](#first-person-weapons) | `kits.viewmodels` | guns, bows, blades, staves, tools and fists held in first-person arms, in view space, with fire, reload, aim, attack, block and cast clips | stdlib |
 | [Cyber city](#cyber-city) | `kits.cyber`, `cybertex` | neon towers and low-rise shops with sockets for recipes, glyph signs, holograms, street props, hover vehicles, wet streets, skybridges, whole blocks | stdlib |
 | [Recipes](#recipes) | `recipe` | your own assets: a pack asset plus added assets, primitives and edits, saved as JSON in `recipes/`; a new seed varies every part | stdlib |
 | [GUI](#gui) | `gui` | a local web page: browse every kit, tune seeds and params with a live 3D preview and its animations, build recipes from parts and primitives, make asset packs | stdlib + bundled three.js |
@@ -128,6 +129,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
 | `creatures` | `folk` (8x20) | beast, bug, flyer, slime, undead, humanoid, golem |
+| `fps` | `folk` (8x20) | gun, bow, melee, magic, tool, fists |
 | `dungeon` | `dungeon` (8x16) | floor, wall, corner, door, stairs, prop, room, dungeon (generated layouts) |
 
 ```sh
@@ -598,6 +600,39 @@ creatures: change any measurement or material of a spec and build it with `beast
 ![every creature](docs/creatures.png)
 
 ![a wolf walking, a bear dying, a spider walking, a scorpion stinging, a bat hovering, a slime hopping, a skeleton swinging and a golem walking](docs/creature_clips.png)
+
+### First-person weapons
+
+![first-person weapons](docs/fps_weapons.png)
+
+The `fps` kit puts the items kit's guns, bows, blades, staves and tools into a pair of arms for
+first-person games. Each model is in view space: the camera sits at the origin looking down -Z,
+with +Y up. Draw it with the camera's projection and no view matrix, after the world and with
+the depth cleared, so it never clips into walls. `meta["fov"]` (65°) is the vertical field of
+view it was framed for.
+
+Blades and heads turn to show their flat. The hands hold on through every clip, and the forearms
+follow the wrists, turning only part of the way, so a swing bends at the wrist.
+
+| Asset | Variants | Clips besides idle, walk, draw, holster |
+|---|---|---|
+| `fps/gun` | pistol, revolver, smart_pistol, smg, rifle, shotgun, crossbow | `fire` (recoil; the shotgun racks its pump), `reload` (the magazine drops and a new one goes in, or rounds go in one by one), `aim` (to the sights; play it reversed to lower) |
+| `fps/bow` | shortbow, longbow | `fire`: swing into line, draw, loose |
+| `fps/melee` | sword, longsword, greatsword, dagger, katana, axe, battleaxe, mace, warhammer, spear, club, baton, energy_blade | `attack` (a cut, or a thrust for spear and dagger), `attack_heavy` (overhead), `block` |
+| `fps/magic` | staff, crystal_staff, wand, orb | `cast` |
+| `fps/tool` | torch, lantern, pickaxe, hammer | `attack` for the pick and hammer |
+| `fps/fists` | fists | `attack` (right jab), `attack_heavy` (left), `block` |
+
+The parts are `root` (sway and bob), then `weapon`, which holds `hand_r`, `hand_l`, `mag` and
+`arrow`. The forearms `arm_r` and `arm_l` are their own parts. Guns have a `muzzle` socket and
+`meta["flash_frames"]`, the fire frames that should show a muzzle flash. They also have their
+fire rate and magazine size from `rpg`. Blades and tools have a `tip` socket, magic has a
+`focus` socket where spells leave, and the torch and lantern have a `light` socket. `skin` and
+`sleeve` are parameters; plate, chainmail and tech-suit sleeves come with gloves.
+
+![clips](docs/fps_clips.png)
+
+`render.first_person(model, atlas)` draws what the camera sees, as above.
 
 ### Dungeons
 
@@ -1449,6 +1484,7 @@ python tools/make_docs.py cyber       # only the cyber city images
 python tools/make_docs.py recipes     # only the recipe image
 python tools/make_docs.py folk        # only the folk atlas, items and characters
 python tools/make_docs.py creatures   # only the creature images
+python tools/make_docs.py fps         # only the first-person weapon images
 python tools/make_docs.py landscape   # only the landscape, sky and water images
 ```
 
@@ -1479,6 +1515,9 @@ The tests check that:
 - every creature builds in the folk atlas and stands on the ground (flyers hover); its clips keep
   the walking feet down, nothing sinks below the ground, and a dying body ends lying on it;
   `size` and `coat` work, and every voice names a real sound
+- every first-person weapon has its hand on screen in front of the camera, the forearms meet
+  the wrists in every frame, attacks and reloads end at rest, shots kick back, aiming centres the
+  sights, and reloads drop the magazine
 - landscapes have their style's relief and water share, queries match the vertices, scatter
   spots keep their spacing above the water, meshes face up in the wilds atlas, water tiles and
   loops; sky faces meet at their edges and the sun is where the lighting says

@@ -1,0 +1,110 @@
+"""First-person weapons: every variant builds in view, hands hold on, forearms meet the wrists, clips behave."""
+
+import importlib.util
+import math
+import os
+import tempfile
+import unittest
+
+from procibattle import atlas, gltf, registry
+from procibattle.kits import viewmodels as V
+from procibattle.mesh import apply
+
+FOLK = set(atlas.layout("folk").slots)
+ASSETS = registry.assets(kit="fps")
+
+
+def on_screen(p, fov=65.0, aspect=16 / 9):
+    """Normalised screen position of a view-space point (inside when both are within -1..1)."""
+    k = 1.0 / math.tan(math.radians(fov) / 2)
+    return p[0] * k / aspect / -p[2], p[1] * k / -p[2]
+
+
+def centre(m, part):
+    lo, hi = m.parts[part].mesh.bounds()
+    return apply(m.world_matrix(part), tuple((a + b) / 2 for a, b in zip(lo, hi)))
+
+
+class ViewmodelTests(unittest.TestCase):
+    def test_every_variant_builds_with_the_right_hand_in_view(self):
+        self.assertEqual({a.name for a in ASSETS}, {"gun", "bow", "melee", "magic", "tool", "fists"})
+        for a in ASSETS:
+            for v in a.variants:
+                with self.subTest(variant=v):
+                    m = a.build(v, 2)
+                    self.assertEqual(m.meta["kind"], "viewmodel")
+                    mats = {t[6] for p in m.parts.values() for t in p.mesh.tris}
+                    self.assertLessEqual(mats, FOLK)
+                    hand = centre(m, "hand_r" if v not in V.BOWS else "hand_l")
+                    self.assertLess(hand[2], -0.2)  # in front, not in the camera's face
+                    x, y = on_screen(hand)
+                    self.assertTrue(-1.0 < x < 1.0 and -1.0 < y < 1.0, (v, x, y))
+
+    def test_forearms_meet_the_wrists_in_every_frame(self):
+        for v in ("rifle", "pistol", "longbow", "greatsword", "fists", "staff"):
+            asset = registry.get("fps/" + {"gun": "gun", "bow": "bow", "melee": "melee", "magic": "magic",
+                                           "fists": "fists"}[V.family(v)])
+            for name, clip in asset.clips(v, 1).items():
+                for k, f in enumerate(clip["models"]):
+                    for arm, (hand, _, wrist) in f.meta["arms"].items():
+                        got, want = f.parts[arm].offset, apply(f.world_matrix(hand), wrist)
+                        self.assertTrue(all(abs(a - b) < 1e-9 for a, b in zip(got, want)), (v, name, k, arm))
+
+    def test_clips(self):
+        expect = {"gun": {"fire", "reload", "aim"}, "bow": {"fire"}, "melee": {"attack", "attack_heavy", "block"},
+                  "magic": {"cast"}, "fists": {"attack", "attack_heavy", "block"}}
+        for a in ASSETS:
+            v = a.variants[0]
+            with self.subTest(asset=a.id):
+                clips = a.clips(v, 0)
+                self.assertLessEqual({"idle", "walk", "draw", "holster"} | expect.get(a.name, set()), set(clips))
+                for name, clip in clips.items():
+                    self.assertEqual(clip["fps"], V.FPS)
+                    self.assertGreater(len(clip["models"]), 2)
+                    if name in ("reload", "attack", "attack_heavy", "fire", "cast"):  # end back at rest
+                        rest, last = a.build(v, 0), clip["models"][-1]
+                        for n in rest.parts:
+                            if n == "arrow":
+                                continue  # the arrow has flown
+                            self.assertTrue(all(abs(p - q) < 0.02 for p, q in zip(rest.parts[n].offset,
+                                                                                    last.parts[n].offset)), (name, n))
+
+    def test_guns(self):
+        gun = registry.get("fps/gun")
+        for v in gun.variants:
+            with self.subTest(gun=v):
+                m = gun.build(v, 0)
+                self.assertIn("muzzle", m.meta["sockets"])
+                self.assertEqual("mag" in m.parts, V.GUN[v][2] is not None)
+                self.assertGreater(m.meta["fire_rate"], 0)
+                fire = gun.clips(v, 0)["fire"]["models"]
+                kicked = fire[0].parts["weapon"].offset[2] - m.parts["weapon"].offset[2]
+                self.assertGreater(kicked, 0.005)  # back towards the camera on the shot
+                aimed = gun.clips(v, 0)["aim"]["models"][-1]
+                x, y = on_screen(apply(aimed.world_matrix("weapon"), (0.0, m.meta["sight"][1], 0.3)))
+                self.assertLess(abs(x), 0.05)  # down the middle of the screen
+                self.assertLess(abs(y), 0.12)
+
+    def test_reload_drops_the_magazine(self):
+        clip = registry.get("fps/gun").clips("rifle", 0)["reload"]["models"]
+        lowest = min(f.world_matrix("mag")[1][3] for f in clip)
+        self.assertLess(lowest, clip[0].world_matrix("mag")[1][3] - 0.2)
+
+    def test_params(self):
+        m = registry.get("fps/melee").build("sword", 0, skin="skin_green", sleeve="plate")
+        mats = {t[6] for t in m.parts["arm_r"].mesh.tris}
+        self.assertIn("plate", mats)
+        self.assertEqual(m.meta["skin"], "skin_green")
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "glTF export check needs numpy")
+    def test_gltf_export_with_clips(self):
+        asset = registry.get("fps/gun")
+        m = asset.build("smg", 0)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "smg.glb")
+            gltf.export(m, path, clips=asset.clips("smg", 0))
+            self.assertGreater(os.path.getsize(path), 1000)
+
+
+if __name__ == "__main__":
+    unittest.main()
