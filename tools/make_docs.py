@@ -818,6 +818,27 @@ def castle_docs():
     save("castle_parts.png", render.contact_sheet(shots, 3))
 
 
+def tomb_docs():
+    from procibattle.kits import tomb
+    atl = texgen.atlas_image(layout="tomb", tile=64)
+    save("tomb_atlas.png", grid([texgen.atlas_image(layout="tomb", tile=32, style=st)
+                                 for st in ("textured", "flat")], 2, 8))
+    shots = [render.render(registry.build(a, v, 0), atl, 420, yaw, pitch, shadow="under")
+             for a, v, yaw, pitch in (("tomb/pyramid", "stepped", 30, 20), ("tomb/pyramid", "smooth", 25, 15),
+                                      ("tomb/pyramid", "great", 25, 15), ("tomb/tomb", "rock_cut", 30, 20),
+                                      ("tomb/tomb", "mastaba", 30, 25), ("tomb/tomb", "sunken", 30, 40))]
+    save("tomb.png", render.contact_sheet(shots, 3))
+    shots = []
+    for v in tomb.TP.KINDS:
+        p = tomb.plan_for(v, 0)
+        top = max(p.level(r.floor) for r in p.rooms)
+        a = "tomb/pyramid" if v in tomb.TP.PYRAMIDS else "tomb/tomb"
+        shots.append(render.render(registry.build(a, v, 0, cutaway_floor=top), atl, 560, 210, 55))
+    save("tomb_cutaway.png", render.contact_sheet(shots, 3))
+    shots = [render.render(registry.build("tomb/furniture", v, 0), atl, 128, 35, 25) for v in tomb.PIECES]
+    save("tomb_furniture.png", render.contact_sheet(shots, 9))
+
+
 def weather_docs():
     from procibattle import decals, weather
 
@@ -899,9 +920,12 @@ if __name__ == "__main__":
         castle_docs()
         modern_docs()
         megablock_docs()
+        tomb_docs()
         arena_docs()
         recipes_docs()
         voxel_docs()
+    elif sys.argv[1:] == ["tomb"]:
+        tomb_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:

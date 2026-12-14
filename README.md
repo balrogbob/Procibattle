@@ -138,6 +138,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `modern` | `modern` (8x16) | furniture: desks, chairs, sofas, beds, kitchens, bathrooms, shop and roof fittings |
 | `walkable` (megablock) | `mega` (8x16) | megablock: arcology, hab_stack, corp_spire, vertical_slum (100-storey towers, built a few storeys at a time) |
 | `megablock` | `neon` / `mega` | shell (the tower from outside, for the cyber city), furniture: server racks, capsules, stalls, clinics, neon |
+| `tomb` | `tomb` (8x16) | pyramid: stepped, smooth, great; tomb: rock_cut, mastaba, sunken (walkable, with traps), outside, furniture |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -214,6 +215,15 @@ screens, hab doors and panels, escalator treads, landing pad markings, zone sign
 words), soil and a mural. Neons, screens, signs and grow lights are unlit.
 
 ![the mega atlas, textured and flat](docs/megablock_atlas.png)
+
+The `tomb` layout (8x16) is for pyramids and tombs. It shares the dungeon's stone, metals,
+treasure, trap and desert materials and adds twenty-two of its own: limestone (smooth and in
+courses), red and dark granite, alabaster, basalt, bedrock, the grooved floor of a slope,
+walls of made-up pictograms and painted figures, a starry ceiling, ochre plaster, mud brick,
+lotus columns, a painted coffin, faience, gold leaf, lapis, stamped seal plaster, a false door,
+a frieze and linen wrappings.
+
+![the tomb atlas, textured and flat](docs/tomb_atlas.png)
 
 The `folk` layout (8x20) is for characters, items and creatures: six skin tones (plus green and grey),
 nine hair colours, six faces (realistic, stylized and chibi, each calm and expressive), cloth in
@@ -1044,6 +1054,58 @@ python -m procibattle kit --kits cyber --assets block --variants arcology --form
 ![storeys: the street, a mall, flats round an atrium, capsules, a server farm, hydroponics, a clinic, a sky lobby, offices, the roof](docs/megablock_storeys.png)
 
 ![megablock furniture](docs/megablock_furniture.png)
+
+### Pyramids and tombs
+
+`tomb/pyramid` and `tomb/tomb` build ancient desert tombs as game levels, inside and out:
+
+| Variant | Size | Inside |
+|---|---|---|
+| `stepped` | 54 to 62 m square, 5 or 6 tiers of 6 m | entered at the foot; a descending passage, a pit chamber, a burial chamber up an ascending passage, a false chamber, a treasury |
+| `smooth` | 62 to 70 m square, about 40 m high, cased in white limestone | entered 6 to 9 m up the front face by a stair; the same, deeper |
+| `great` | 82 to 90 m square, about 55 m high, most of its casing gone | a grand gallery (a sloping hall 8.4 m high with a corbelled roof), granite plugs, often a robbers' tunnel, more traps |
+| `rock_cut` | a cliff 12 or 15 m high | a door in the cliff, descending passages, a well shaft with a plank bridge, a pillared hall, a turn, the burial chamber and side rooms |
+| `mastaba` | a bench 5 m high | a chapel with a false door, a sealed statue room, a stairway down to the burial chamber |
+| `sunken` | a stair cut down into the sand | sealed doors, an antechamber, the burial chamber, an annex, a treasury |
+
+Rooms are carved out of solid stone on a 2 m grid, and the ways between storeys are sloping
+passages (3 m up over 6 m) whose roofs follow their floors. Doors are stone slabs that slide,
+portcullis slabs that drop, secret doors (a turning piece of wall), plastered seals that have to
+be broken, and granite plugs jammed into a passage. The traps are pits under trapdoors, floor
+spikes, darts from both walls, a swinging blade, a dropping block and a boulder that drops from
+the roof and rolls down a slope. `meta["traps"]` gives each trap's trigger rectangle, parts and
+joints (plus `emitters` for darts and a `path` for the boulder).
+
+The outsides are cut to fit: the faces of a pyramid have holes where its passages come out
+(the robbers' tunnel too), and the stair runs up to the real entrance. `casing` says how much
+of a smooth pyramid's casing is left (from the top). `meta["chambers"]` names the rooms that
+matter (burial, antechamber, gallery, pit, false, treasury...). Spots are `entrance` (outside,
+in front of each way in), `burial`, `loot` and `guard`. `cutaway(model, level)` takes away the
+outside, the storeys above `level` and the roofs of the slopes. `procibattle.tombplan` makes the
+plans. `tomb/outside` is the outside alone, a few thousand triangles, and every piece of
+furniture is an asset of its own: `tomb/furniture` (sarcophagi, canopic chests, statues,
+shrines, funerary beds, model boats, chests of gold...).
+
+```python
+from procibattle import registry, tombplan
+from procibattle.kits import tomb
+
+p = tombplan.generate("great", seed=2)           # the plan
+m = registry.build("tomb/pyramid", "great", 2)   # the whole pyramid
+burial = m.meta["spots"]["burial"][0]            # [x, y, z, yaw] by the sarcophagus
+look = tomb.cutaway(m, 0)                        # opened up at ground level
+```
+
+```sh
+python -m procibattle kit --kits tomb --assets pyramid --variants great --seeds 0-3 --formats glb
+python -m procibattle kit --kits tomb --assets tomb --param cutaway_floor=0 --formats glb
+```
+
+![three pyramids, a rock-cut tomb, a mastaba and a sunken tomb](docs/tomb.png)
+
+![the same, cut away to show the passages and chambers](docs/tomb_cutaway.png)
+
+![tomb furniture](docs/tomb_furniture.png)
 
 ### Arenas: interior battlefields for RTS games
 
