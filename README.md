@@ -131,6 +131,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `creatures` | `folk` (8x20) | beast, bug, flyer, slime, undead, humanoid, golem |
 | `fps` | `folk` (8x20) | gun, bow, melee, magic, tool, fists |
 | `dungeon` | `dungeon` (8x16) | floor, wall, corner, door, stairs, prop, room, dungeon (generated layouts) |
+| `interior` | `dungeon` (8x16) | floor, wall, ceiling, stairs, fireplace, furniture, room, entrance |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -654,7 +655,7 @@ fire rate and magazine size from `rpg`. Blades and tools have a `tip` socket, ma
   ` ` chasm, `%` lava), each cell's room, the rooms, doors, features, start and exit. `ascii()`
   draws it, and `python -m procibattle dungeon` writes both, for 2D games or your own builder.
 
-The kit, in the `dungeon` atlas (118 materials: dungeon and crypt walls, an ossuary, cave and mine
+The kit, in the `dungeon` atlas (124 materials: dungeon and crypt walls, an ossuary, cave and mine
 rock, sewer brick, flagstones, a checker, lava, runes, grates, bars, cobwebs, banners and more;
 bars, cobwebs, portcullises and the bone and blood decals are cut-outs):
 
@@ -700,6 +701,58 @@ model = kit.build(d, "crypt_3", cutaway="front")   # or registry.build("dungeon/
 ![props](docs/dungeon_props.png)
 
 ![the dungeon atlas, textured and flat](docs/dungeon_atlas.png)
+
+### Interiors and dungeon entrances
+
+The `interior` kit furnishes the insides of buildings and builds the way down into a dungeon.
+It uses the `dungeon` atlas, which also has plaster, daub, leaded windows, weathered boards,
+fieldstone and grass, so a house, its cellar and the dungeon under it share one texture.
+
+- Modular pieces on the 2 m grid, floors at y = 0 and walls facing +z: `floor` (planks, oak,
+  flagstone, fieldstone, cobble, dirt, checker, hay), `wall` (plaster, timber framing over daub,
+  stone, log, panelled, brick; `opening` puts a window, a door with an `open` clip, or an arch
+  in it), `ceiling` (beamed, plaster, planks), `stairs` (a wooden flight up one storey, a
+  ladder, a flight down) and `fireplace` (hearth, cooking with a pot on a crane, grand with a
+  mantel; a `light` socket at the fire).
+- `furniture`: 21 pieces: a bar counter, a bottle shelf, long and round tables, stools, pews, a
+  lectern, an anvil, a forge, a cupboard and a wardrobe (their doors open), a rug, a
+  chandelier, a keg rack, a display counter, a dresser, a workbench, a goods shelf, a grindstone
+  (its wheel turns), a quench tub and a cradle (it rocks). Wall pieces have their back on z = 0.
+  Rooms also use the dungeon kit's tables, chairs, benches, beds, chests and barrels.
+- `room`: a furnished `tavern`, `cottage`, `shop`, `smithy`, `chapel` or `bedroom`, its door in
+  the south (+z) wall. Furniture goes against the walls and round tables, without overlaps,
+  keeping the doorway and the front of the hearth clear. `meta["spots"]` says where people go:
+  the `keeper` (behind the bar or counter, or at the altar), `seats` (each facing its table),
+  `beds`, `work` (at the anvil), the `hearth` and the `door`. Walls carry box colliders, and
+  `width`, `depth` and `cutaway` work as in the dungeon kit; with `cutaway` `none` the room has
+  its ceiling, a door that opens and, in the tavern and chapel, a chandelier.
+- `entrance`: the way down: a `cave` into a rocky hill, a `crypt` mausoleum with a gate, a
+  grassed `barrow` between standing stones, a `mine` adit with a timber portal and props down
+  the tunnel, a `cellar` hatch in a plank floor, `ruins`, a sewer `culvert` behind a grate that
+  lifts, and a broken `tower`. Each is a flight from the `mouth` socket on the ground down 3 m to
+  the `inside` socket at its foot, which faces where a dungeon's start goes. `meta["path"]` is
+  the line to walk; the flight has headroom all the way down.
+
+```sh
+python -m procibattle kit --kits interior --assets room --variants tavern,chapel --param cutaway=none --formats glb
+python -m procibattle kit --kits interior --assets entrance --formats glb
+```
+
+```python
+from procibattle import registry
+tavern = registry.build("interior/room", "tavern", 2, cutaway="none")
+keeper = tavern.meta["spots"]["keeper"]          # [x, y, z, facing]
+cave = registry.build("interior/entrance", "cave", 0)
+print(cave.meta["sockets"]["inside"]["pos"])     # [0.0, -3.0, -5.0]
+```
+
+![rooms: tavern, cottage, shop, smithy, chapel, bedroom](docs/interior_rooms.png)
+
+![entrances: cave, crypt, barrow, mine, cellar, ruins, culvert, tower](docs/entrances.png)
+
+![furniture and fireplaces](docs/interior_furniture.png)
+
+![walls (plain, window, door), floors, ceilings and stairs](docs/interior_pieces.png)
 
 ### Recipes
 
@@ -1485,6 +1538,7 @@ python tools/make_docs.py recipes     # only the recipe image
 python tools/make_docs.py folk        # only the folk atlas, items and characters
 python tools/make_docs.py creatures   # only the creature images
 python tools/make_docs.py fps         # only the first-person weapon images
+python tools/make_docs.py interiors   # only the interior and entrance images
 python tools/make_docs.py landscape   # only the landscape, sky and water images
 ```
 
@@ -1518,6 +1572,10 @@ The tests check that:
 - every first-person weapon has its hand on screen in front of the camera, the forearms meet
   the wrists in every frame, attacks and reloads end at rest, shots kick back, aiming centres the
   sights, and reloads drop the magazine
+- interior walls fill their cell and leave their opening clear, furniture stands on the floor
+  (wall pieces against it), rooms keep their furniture inside, apart and out of the doorway, and
+  have seats, beds, a keeper and a workplace where they should; every entrance has a floor under
+  foot and headroom all the way down its flight to the `inside` socket
 - landscapes have their style's relief and water share, queries match the vertices, scatter
   spots keep their spacing above the water, meshes face up in the wilds atlas, water tiles and
   loops; sky faces meet at their edges and the sun is where the lighting says

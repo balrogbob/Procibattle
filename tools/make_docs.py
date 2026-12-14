@@ -141,6 +141,7 @@ def main():
     folk_docs()
     creature_docs()
     fps_docs()
+    interior_docs()
     landscape_docs()
     recipes_docs()
     voxel_docs()
@@ -694,6 +695,25 @@ def fps_docs():
         shots += [render.first_person(frames[i * (len(frames) - 1) // 5], folk, 192, 108) for i in range(6)]
     save("fps_clips.png", grid(shots, 6, 2))
 
+
+def interior_docs():
+    atl = texgen.atlas_image(layout="dungeon", tile=64)
+    shots = [render.render(registry.build("interior/wall", v, 0, opening=o), atl, 120, 30, 20, shadow="under")
+             for v in registry.get("interior/wall").variants for o in ("none", "window", "door")]
+    shots += [render.render(registry.build(f"interior/{a}", v, 0), atl, 120, 30, 28, shadow="under")
+              for a in ("floor", "ceiling", "stairs") for v in registry.get(f"interior/{a}").variants]
+    save("interior_pieces.png", render.contact_sheet(shots, 9))
+    shots = [render.render(registry.build(f"interior/{a}", v, 0), atl, 140, 35, 28, shadow="under")
+             for a in ("furniture", "fireplace") for v in registry.get(f"interior/{a}").variants]
+    save("interior_furniture.png", render.contact_sheet(shots, 8))
+    shots = [render.render(registry.build("interior/room", v, 0), atl, 400, 45, 50)
+             for v in registry.get("interior/room").variants]
+    save("interior_rooms.png", render.contact_sheet(shots, 3))
+    shots = [render.render(registry.build("interior/entrance", v, 0), atl, 300, 30, 30)
+             for v in registry.get("interior/entrance").variants]
+    save("entrances.png", render.contact_sheet(shots, 4))
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kits"]:
         kit_docs()
@@ -706,6 +726,7 @@ if __name__ == "__main__":
         creature_docs()
         fps_docs()
         dungeon_docs()
+        interior_docs()
         recipes_docs()
         voxel_docs()
     elif sys.argv[1:] == ["towns"]:
@@ -722,6 +743,8 @@ if __name__ == "__main__":
         creature_docs()
     elif sys.argv[1:] == ["fps"]:
         fps_docs()
+    elif sys.argv[1:] == ["interiors"]:
+        interior_docs()
     elif sys.argv[1:] == ["landscape"]:
         landscape_docs()
     elif sys.argv[1:] == ["recipes"]:

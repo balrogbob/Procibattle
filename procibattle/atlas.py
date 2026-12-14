@@ -702,6 +702,8 @@ DUNGEON_SLOTS = [
     # fittings, cloth and clutter
     "iron_bars", "cobweb", "portcullis", "door_iron", "door_dungeon", "trapdoor", "bones_decal", "blood_decal",
     "banner_red", "banner_blue", "banner_green", "tapestry", "candle_wax", "slime", "glowshroom", "gold_pile",
+    # house interiors and the ground over dungeon entrances (interiors kit)
+    "plaster", "daub", "window_leaded", "weathered", "fieldstone", "grass",
 ]
 
 DUNGEON_COLOURS = {
@@ -732,7 +734,8 @@ DUNGEON = register_layout(Layout(
     "dungeon", DUNGEON_SLOTS, 8, 16, _dungeon_colours(),
     unlit={"glow", "fire", "rune_glow", "magic_blue", "magic_purple", "magic_green", "lava", "rune_floor",
            "glowshroom"},
-    graphic={"brick", "ashlar", "carved", "moss_stone", "slate", "crate", "barrel", "door_plank", "stained_glass",
+    graphic={"window_leaded", "fieldstone", "brick", "ashlar", "carved", "moss_stone", "slate", "crate", "barrel",
+             "door_plank", "stained_glass",
              "pages", "book_red", "book_blue", "book_brown", "coin", "crest_red", "crest_blue", "chainmail", "blade",
              "dungeon_wall", "dungeon_wall_mossy", "dungeon_wall_cracked", "dungeon_brick", "crypt_wall", "ossuary",
              "sewer_brick", "wall_carving", "flagstone", "flagstone_dark", "floor_cracked", "floor_mossy",
