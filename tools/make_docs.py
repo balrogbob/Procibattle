@@ -974,6 +974,41 @@ def emergency_docs():
     save("emergency_furniture.png", render.contact_sheet(shots, 8))
 
 
+def ship_docs():
+    """Ships and spaceships, outside and cut open, their small craft and furniture."""
+    from procibattle.kits import ship, spaceship, walkable
+    atl = texgen.atlas_image(layout="ship", tile=64)
+    save("ship_atlas.png", grid([texgen.atlas_image(layout="ship", tile=32, style=st)
+                                 for st in ("textured", "flat")], 2, 8))
+
+    def look(aid, v, az, el, cut=None, at=0.0, zoom=1.0):
+        m = registry.build(aid, v, 0)
+        info = m.meta.get("ship") or m.meta.get("spaceship")
+        L = info["length"]
+        if cut is None:
+            return render.render(m, atl, 560, az, el, centre=(0.0, 2.0, 0.0), radius=L * 0.6 / zoom)
+        y = [f["y"] for f in m.meta["floors"] if f["level"] == cut][0]
+        return render.render(walkable.cutaway(m, cut), atl, 560, az, el, centre=(0.0, y, L * at),
+                             radius=L * 0.3 / zoom)
+    save("ships.png", render.contact_sheet([
+        look("walkable/ship", "galleon", 35, 20), look("walkable/ship", "galleon", 150, 55, -1, -0.15, 0.9),
+        look("walkable/ship", "cog", 300, 22, zoom=0.8), look("walkable/ship", "freighter", 35, 22, zoom=1.05),
+        look("walkable/ship", "trawler", 40, 24, zoom=1.1), look("walkable/ship", "freighter", 140, 55, 1, -0.38, 1.3),
+        look("walkable/ship", "yacht", 320, 26, zoom=1.1), look("walkable/ship", "patrol", 35, 22, zoom=1.1)], 2))
+    save("spaceships.png", render.contact_sheet([
+        look("walkable/spaceship", "shuttle", 35, 20, zoom=1.2),
+        look("walkable/spaceship", "shuttle", 120, 60, 0, zoom=0.7),
+        look("walkable/spaceship", "freighter", 210, 18), look("walkable/spaceship", "freighter", 130, 58, 1, 0.1),
+        look("walkable/spaceship", "corvette", 35, 20), look("walkable/spaceship", "explorer", 320, 22),
+        look("walkable/spaceship", "derelict", 40, 22), look("walkable/spaceship", "derelict", 140, 58, 0, -0.3)], 2))
+    shots = [render.render(registry.build("ship/boat", v, 0), atl, 240, 35, 25) for v in ship.BOATS]
+    shots += [render.render(registry.build("spaceship/craft", v, 0), atl, 240, 35, 25) for v in spaceship.CRAFT]
+    save("ship_craft.png", render.contact_sheet(shots, 4))
+    shots = [render.render(registry.build("ship/furniture", v, 0), atl, 128, 35, 25) for v in ship.PIECES]
+    shots += [render.render(registry.build("spaceship/furniture", v, 0), atl, 128, 35, 25) for v in spaceship.PIECES]
+    save("ship_furniture.png", render.contact_sheet(shots, 8))
+
+
 def region_docs():
     """Region maps in each style and era, one large, and chunks of them in 3D."""
     from procibattle import region, ui
@@ -1111,6 +1146,7 @@ if __name__ == "__main__":
         encounters_docs()
         levels_docs()
         region_docs()
+        ship_docs()
         arena_docs()
         recipes_docs()
         voxel_docs()
@@ -1130,6 +1166,8 @@ if __name__ == "__main__":
         emergency_docs()
     elif sys.argv[1:] == ["region"]:
         region_docs()
+    elif sys.argv[1:] == ["ships"]:
+        ship_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:

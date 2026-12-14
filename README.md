@@ -141,6 +141,9 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `megablock` | `neon` / `mega` | shell (the tower from outside, for the cyber city), furniture: server racks, capsules, stalls, clinics, neon |
 | `tomb` | `tomb` (8x16) | pyramid: stepped, smooth, great; tomb: rock_cut, mastaba, sunken (walkable, with traps), outside, furniture |
 | `region` | per era | modern, western, medieval, cyber: one 128 m chunk of a generated [region](#regions), the variant its terrain style |
+| `walkable` (ships) | `ship` (8x16) | ship: cog, galleon, trawler, freighter, yacht, patrol; spaceship: shuttle, freighter, corvette, explorer, derelict |
+| `ship` | `ship` (8x16) | furniture (27 pieces), boat: rowboat, sailboat, lifeboat, speedboat |
+| `spaceship` | `ship` (8x16) | furniture (19 pieces), craft: fighter, interceptor, pod, drone |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -1366,6 +1369,68 @@ truck = registry.build("city/car", "ladder_truck", 0)
 ![emergency vehicles: city, western, medieval and cyber](docs/emergency_vehicles.png)
 
 ![hospital and station furniture](docs/emergency_furniture.png)
+
+### Ships and spaceships
+
+`walkable/ship` and `walkable/spaceship` are vessels you can walk through, built on the same 2 m
+grid as the walkable buildings (procibattle.shipplan plans, the `ship` atlas). The hull is
+modelled to its lines (a keel, sheer, flare and a rounded bow and stern) and the decks are cut to
+fit it, so every room is inside the hull. Ladders or steel stairs go through holes from deck to
+deck; every room can be reached from the gangway (or the airlock).
+
+| Variant | What |
+|---|---|
+| ship `cog` | one deck over the hold, a raised cabin aft and a fore cabin, one mast with a square sail, a capstan |
+| ship `galleon` | a hold, magazine and cable tier, a gun deck with cannons run out through the ports and hammocks slung over them, the gunroom and galley; the great cabin and chart room aft, a quarterdeck with the wheel, three masts, yards and shrouds |
+| ship `trawler` | the engine room, fish hold and stores below; mess and galley on deck, the wheelhouse over them, a winch, a gantry and nets |
+| ship `freighter` | two decks of holds, the engine room and its control room; a four-storey superstructure aft (mess, crew and officer cabins, the bridge), containers stacked by bay, deck cranes |
+| ship `yacht` | guest and master cabins below; saloon, dining room and galley, a sky lounge and bridge above, a sun deck with loungers on top, a radar arch, a tender |
+| ship `patrol` | berths, mess and armory below; operations room, wardroom, the bridge and radio room above, a deck gun forward, a helipad aft, a boat |
+| spaceship `shuttle` | one deck: cockpit, cabin with passenger seats, airlock, engine bay |
+| spaceship `freighter` | a cargo bay with a stern ramp, engineering and stores; above, the bridge, lounge, mess, medbay and crew cabins |
+| spaceship `corvette` | three decks: reactor, hangar and armory; barracks, mess and medbay; officers' cabins, the combat centre and the bridge |
+| spaceship `explorer` | labs, a cryo bay and engineering; an observation deck, galley, crew cabins and the bridge |
+| spaceship `derelict` | the freighter left to rot: dead panels, rust in patches, holes in the roof, debris, puddles and spilt crates |
+
+- Ships have `furnished` and `sails` (sails set on the yards or furled). Spaceships have
+  `furnished` and `decay` (0 to 1; -1 is the variant's own).
+- Storeys are prefixed like a building's, so a `cutaway` at any deck also hides the rigging,
+  funnel and deck gear above it (and a spaceship's skin).
+- `meta["ship"]` has the kind, era, waterline, length, beam, main deck, masts and gear;
+  `meta["spaceship"]` the kind, ground height, length, beam, decks, decay and the door (side
+  airlock or stern ramp). `meta["spots"]` has `entrance` and `gangway` (or `hatch`).
+- Medieval ships draw their encounters from the `ship` pool, modern ships from `modern`, a
+  spaceship from `cyber` and a derelict from `derelict` (slimes, spiders, the walking dead).
+- Every piece is an asset of its own: `ship/furniture` (cannons, hammocks, the ship's wheel,
+  consoles, bunks, containers, life rings, anchors...) and `spaceship/furniture` (pilot seats,
+  holo tables, cryo pods, reactor cores, cargo racks, suit racks...). Small craft: `ship/boat`
+  (`rowboat`, `sailboat`, `lifeboat`, `speedboat`) and `spaceship/craft` (`fighter`,
+  `interceptor`, `pod`, `drone`).
+- Names on the hulls are invented and the markings made up.
+
+```python
+from procibattle import registry
+
+g = registry.build("walkable/ship", "galleon", 2)
+g.meta["ship"]["waterline"]           # put the sea here
+s = registry.build("walkable/spaceship", "derelict", 1, decay=0.9)
+s.meta["spots"]["hatch"]              # just inside the door
+```
+
+```sh
+python -m procibattle level walkable/ship galleon --seed 2 --engine godot --out out/galleon
+python -m procibattle level walkable/spaceship derelict --seed 1 --engine web --out out/derelict
+```
+
+![a galleon, cut away to the gun deck, a cog, a freighter, a trawler, the freighter's superstructure, a yacht and a patrol boat](docs/ships.png)
+
+![spaceships: a shuttle, a freighter, a corvette, an explorer and a derelict, whole and cut away](docs/spaceships.png)
+
+![small craft: boats and spacecraft](docs/ship_craft.png)
+
+![ship and spaceship furniture](docs/ship_furniture.png)
+
+![the ship atlas](docs/ship_atlas.png)
 
 ### Arenas: interior battlefields for RTS games
 
