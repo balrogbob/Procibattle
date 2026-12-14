@@ -745,6 +745,17 @@ def walkable_docs():
     save("walkable_nav.png", grid(imgs, 2, 8))
 
 
+def arena_docs():
+    from procibattle import arena
+    atl = texgen.atlas_image(layout="rts", tile=64)
+    shots = [render.render(registry.build("arena/interior", v, s, players=p), atl, 420, 35, pitch)
+             for v, p, s, pitch in (("bunker", 2, 0, 50), ("foundry", 2, 1, 50), ("ruins", 4, 0, 55),
+                                    ("cavern", 3, 2, 55))]
+    save("arena.png", render.contact_sheet(shots, 2))
+    maps = [arena.generate(p, s).image(3) for p in (2, 3, 4) for s in range(2)]  # a row per number of players
+    save("arena_maps.png", grid(maps, 2, 6))
+
+
 def castle_docs():
     atl = texgen.atlas_image(layout="rustic", tile=64)
     shots = [render.render(registry.build("castle/castle", v, s), atl, 420, yaw, 30, shadow="under")
@@ -842,6 +853,7 @@ if __name__ == "__main__":
         interior_docs()
         walkable_docs()
         castle_docs()
+        arena_docs()
         recipes_docs()
         voxel_docs()
     elif sys.argv[1:] == ["towns"]:
@@ -864,6 +876,8 @@ if __name__ == "__main__":
         walkable_docs()
     elif sys.argv[1:] == ["castle"]:
         castle_docs()
+    elif sys.argv[1:] == ["arena"]:
+        arena_docs()
     elif sys.argv[1:] == ["weather"]:
         weather_docs()
     elif sys.argv[1:] == ["nav"]:

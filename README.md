@@ -882,6 +882,54 @@ lay = castle.layout("fortress", 2)               # the site as data, before any 
 
 ![the pieces: gatehouse, wall tower, the keep and its dungeon](docs/castle_parts.png)
 
+### Arenas: interior battlefields for RTS games
+
+`procibattle.arena` lays out a battlefield inside: one storey, no roof, seen from above. It has
+big halls joined by wide corridors, narrow passages for choke points, raised platforms with
+ramps for high ground, and pillars and crates for cover. Each of 2 to 4 players gets a base
+hall and a resource site, and between each pair of neighbours is an expansion hall with a
+resource site under a raised shelf. The layout is turned round the middle once per player, so
+every player gets the same map:
+
+- Two players face each other from opposite corners, the first in the low-x, high-z one.
+- Three players sit a third of a turn apart.
+- Four players take the four corners.
+
+The map is a grid of 2 m cells holding what is walkable and how high it is, and it comes with
+what a game needs to use it:
+
+- the starts (each HQ site, the way to the middle, the base hall);
+- the resource sites, the choke points (corridors are at least 8 m wide, so tanks get
+  through), the halls, the platforms and the ramps;
+- pathfinding: `field(goal)` gives a distance field (numpy, cached), `steer(pos, goal)` gives
+  the point to head for now, `path(a, b)` gives a list of corners, and `line_clear` and
+  `sight_clear` check whether a walk or a shot gets through;
+- `image()` for a minimap and `to_dict()` for plain data.
+
+`arena/interior` builds the level in the `rts` atlas, so it draws with the RTS kit's units.
+Its variant is the look: `bunker` (concrete, hazard stripes, strip lights), `foundry` (rusted
+steel), `ruins` (brick and stone) or `cavern` (rock and dirt). Its parameters are `players`,
+`size` and `furnished` (props and resource deposits). `meta["arena"]` is the map and
+`meta["spots"]` holds `start`, `resource` and `choke`. Andopy's `rts_skirmish` example offers
+the four looks as maps: units find their way round the walls, platforms give more range,
+and refineries go on the resource sites.
+
+```python
+from procibattle import arena, registry
+
+a = arena.generate(players=2, seed=7, style="bunker")
+route = a.path(a.starts[0]["pos"], a.resources[1]["pos"])     # [(x, z), ...] round the walls
+level = registry.build("arena/interior", "bunker", 7)          # the same map as a model
+```
+
+```sh
+python -m procibattle kit --kits arena --variants bunker,cavern --param players=4 --formats glb
+```
+
+![arenas: bunker and foundry for two players, ruins for four, a cavern for three](docs/arena.png)
+
+![arena maps for two, three and four players: walls, floor, platforms, ramps, starts and resource sites](docs/arena_maps.png)
+
 ### Recipes
 
 A recipe makes a new asset from a pack asset: it adds other assets or primitives at sockets, at
