@@ -110,26 +110,29 @@ class CyberKitTests(unittest.TestCase):
         self.assertLess(lo[0], wall_x - 0.05)  # and it stands out from it
 
     def test_blocks_do_not_overlap(self):
-        # the buildings' colliders (their walls) stay inside the block and apart
+        # the buildings' colliders (their walls) stay inside the block and apart (an arcology
+        # block grows to hold its megablock, whose storeys stack on one footprint)
         for v in cyber.BLOCKS:
             for size in (24, 40):
                 m = registry.build("cyber/block", v, 1, size=size)
+                half = m.meta.get("size", size) / 2 + 0.01
+                owners = [i["name"] for i in m.meta["instances"] if i["asset"] in ("tower", "building", "shell")]
                 rects = []
                 for c in m.meta["colliders"]:
-                    if "/" not in c["part"] or not any(c["part"].startswith(i["name"] + "/") for i in m.meta["instances"]
-                                                       if i["asset"] in ("tower", "building")):
+                    owner = next((o for o in owners if c["part"].startswith(o + "/")), None)
+                    if owner is None:
                         continue
                     w = m.world_matrix(c["part"])
                     pts = [apply(w, tuple(c["center"][i] + c["size"][i] / 2 * s for i, s in enumerate(corner)))
                            for corner in ((-1, 0, -1), (1, 0, 1))]
-                    rects.append((min(p[0] for p in pts), min(p[2] for p in pts), max(p[0] for p in pts),
-                                  max(p[2] for p in pts)))
-                self.assertGreater(len(rects), 3)
-                for i, a in enumerate(rects):
-                    self.assertLessEqual(max(map(abs, a)), size / 2 + 0.01, v)
-                    for b in rects[i + 1:]:
+                    rects.append((owner, (min(p[0] for p in pts), min(p[2] for p in pts), max(p[0] for p in pts),
+                                          max(p[2] for p in pts))))
+                self.assertGreater(len(rects), 3 if v != "arcology" else 0)
+                for i, (oa, a) in enumerate(rects):
+                    self.assertLessEqual(max(map(abs, a)), half, v)
+                    for ob, b in rects[i + 1:]:
                         overlap = a[0] < b[2] - 0.01 and b[0] < a[2] - 0.01 and a[1] < b[3] - 0.01 and b[1] < a[3] - 0.01
-                        self.assertFalse(overlap, (v, size, a, b))
+                        self.assertFalse(oa != ob and overlap, (v, size, a, b))
 
     def test_vehicles_hover_and_rotors_spin(self):
         frames = registry.get("cyber/vehicle").clips("delivery_drone", 0)["hover"]["models"]

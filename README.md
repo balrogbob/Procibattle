@@ -136,6 +136,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `walkable` | `rustic` (8x16) | medieval: cottage, townhouse, tavern, smithy, chapel, watch_tower (storeys, stairs, doors) |
 | `walkable` (modern) | `modern` (8x16) | modern: office_block, office_tower, apartment_block, walkup, mixed_use (lifts, flats, offices) |
 | `modern` | `modern` (8x16) | furniture: desks, chairs, sofas, beds, kitchens, bathrooms, shop and roof fittings |
+| `walkable` (megablock) | `mega` (8x16) | megablock: arcology, hab_stack, corp_spire, vertical_slum (100-storey towers, built a few storeys at a time) |
+| `megablock` | `neon` / `mega` | shell (the tower from outside, for the cyber city), furniture: server racks, capsules, stalls, clinics, neon |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -204,6 +206,14 @@ goods, a worktop, kitchen and bathroom tiles, a mirror, porcelain and mailboxes;
 cladding panels and spandrel glass. Light panels, signs and screens are unlit.
 
 ![the modern atlas, textured and flat](docs/modern_atlas.png)
+
+The `mega` layout (8x16) is for the insides of cyber megablocks. It has the modern atlas's
+floors, walls, doors, fabrics and fittings, the cyber neons and street surfaces, and twelve
+materials of its own: server racks, hydroponic trays and grow lights, clinic tiles and medical
+screens, hab doors and panels, escalator treads, landing pad markings, zone signs (in made-up
+words), soil and a mural. Neons, screens, signs and grow lights are unlit.
+
+![the mega atlas, textured and flat](docs/megablock_atlas.png)
 
 The `folk` layout (8x20) is for characters, items and creatures: six skin tones (plus green and grey),
 nine hair colours, six faces (realistic, stylized and chibi, each calm and expressive), cloth in
@@ -958,6 +968,82 @@ python -m procibattle kit --kits modern --formats glb                     # ever
 ![inside: an office lobby and an office floor, flats, a walk-up, shops and a cafe, the roof](docs/modern_cutaway.png)
 
 ![modern furniture](docs/modern_furniture.png)
+
+### Cyber megablocks
+
+`walkable/megablock` builds a hundred-storey cyberpunk megabuilding as a game level. A whole
+tower would be millions of triangles, so it is built a few storeys at a time: `level` is the
+first storey and `span` how many; the plan of every storey comes from the seed, so the same
+seed always gives the same storey whichever slice is built. The footprint is 48 m square, the
+same at every storey:
+
+- **The core** in the middle: two switchback stairwells, express lifts (they stop only at the
+  street, the sky lobbies and the roof), local lifts in each zone, a service room.
+- **Corridors and galleries** round the core, with rooms off them.
+- **Atriums:** where malls, habs or capsule storeys are stacked, the middle opens into a shaft
+  several storeys high, ringed by galleries with neon rails and crossed by bridges. Malls are
+  joined by escalators.
+- **Storey kinds:**
+  - `street`: a concourse behind a canopy and signs, shops, security;
+  - `mall`: shops, food stalls, bars, arcades, clinics;
+  - `sky_lobby`: every 14 to 26 storeys, with bars, noodle bars, a gym and glass doors out to
+    skybridge stubs;
+  - `hab` (flats), `capsule` (capsule rooms), `clinic` (wards, surgery, labs), `server` (rows of
+    racks and cooling), `hydro` (grow racks), `office` and `penthouse`;
+  - the roof: stair heads, plant, masts and a landing pad (`spots["pad"]`).
+
+The variants are:
+
+| Variant | Storeys | Malls | Mostly |
+|---|---|---|---|
+| `arcology` | 90 to 110 | 3 | flats, with clinics, server farms, farms and offices; penthouses on top |
+| `hab_stack` | 80 to 100 | 2 | flats and capsules |
+| `corp_spire` | 100 to 120 | 2 | offices and server farms; penthouses on top |
+| `vertical_slum` | 70 to 95 | 4 | capsules and flats, no curtain walls |
+
+Storeys are 3 m, the street 4.5 m, malls 4 m and sky lobbies 4.5 m. `meta["megablock"]` gives
+the whole tower: `storeys`, the `kinds` of each, `ys` and `heights`, `sky_lobbies`, `zones`,
+`atriums`, `express_stops` and the pad. `storey_at(variant, seed, y)` finds the storey at a
+height, so a game can build what the player is near and drop the rest.
+
+The lifts work as in modern buildings, across the whole tower: a car is built if its run passes
+through the storeys built, sitting at its stop nearest them (`base`), and its `slide` joint runs
+from the lowest stop to the highest relative to that. `meta["lifts"]` gives each car's `stops`
+(heights), `floors` (storeys) and the doors at the stops built. Everything else is the walkable
+kit's meta: rooms, doors, links, spots (`entrance`, `work`, `seats`, `beds`, `keeper`, `pad`),
+and `procgen.nav` walks it.
+
+`megablock/shell` is the same tower from outside, in the `neon` atlas, a few thousand
+triangles: facades by storey kind (shopfronts, panels, glass, balconies, slum cladding), neon
+bands and corner strips, signs, AC units, sky-lobby ledges, skybridge stubs and a roof with
+the pad, masts and a billboard. It has `roof` and `door` sockets and the same footprint and
+storey heights as the walkable storeys, so a game can show the shell and swap in storeys as
+the player goes inside. The `cyber/block` asset has an `arcology` variant with a megablock
+shell in the middle of the block (`meta["megablock"]` names its variant and seed). Every piece
+of furniture is also an asset of its own: `megablock/furniture`.
+
+```python
+from procibattle import megaplan, registry
+from procibattle.kits import megablock
+
+p = megaplan.generate("arcology", seed=3)          # the plan of every storey
+p.meta["kinds"][37]                                # 'capsule'
+m = registry.build("walkable/megablock", "arcology", 3, level=36, span=3)   # storeys 36 to 38
+f = megablock.storey_at("arcology", 3, y=120.0)    # the storey at 120 m
+shell = registry.build("megablock/shell", "arcology", 3)
+```
+
+```sh
+python -m procibattle kit --kits walkable --assets megablock --variants corp_spire --param level=40 --param span=2 --formats glb
+python -m procibattle kit --kits megablock --assets shell --seeds 0-3 --formats glb
+python -m procibattle kit --kits cyber --assets block --variants arcology --formats glb
+```
+
+![four megablocks from outside: an arcology, a hab stack, a corporate spire, a vertical slum](docs/megablock.png)
+
+![storeys: the street, a mall, flats round an atrium, capsules, a server farm, hydroponics, a clinic, a sky lobby, offices, the roof](docs/megablock_storeys.png)
+
+![megablock furniture](docs/megablock_furniture.png)
 
 ### Arenas: interior battlefields for RTS games
 

@@ -776,6 +776,30 @@ def modern_docs():
     save("modern_furniture.png", render.contact_sheet(shots, 10))
 
 
+def megablock_docs():
+    from procibattle.kits import megablock, walkable
+    mega = texgen.atlas_image(layout="mega", tile=64)
+    neon = texgen.atlas_image(layout="neon", tile=64)
+    save("megablock_atlas.png", grid([texgen.atlas_image(layout="mega", tile=32, style=st)
+                                      for st in ("textured", "flat")], 2, 8))
+    shots = [render.render(registry.build("megablock/shell", v, s), neon, 420, yaw, 18, shadow="under")
+             for v, s, yaw in (("arcology", 1, 35), ("hab_stack", 0, 35), ("corp_spire", 2, 215),
+                               ("vertical_slum", 0, 35))]
+    save("megablock.png", render.contact_sheet(shots, 4))
+    p = megablock.plan_for("arcology", 1)
+    kinds = p.meta["kinds"]
+    want = [0, 2] + [next(f for f, k in enumerate(kinds) if k == kind and f > 3)
+                     for kind in ("hab", "capsule", "server", "hydro", "clinic", "sky_lobby", "office")]
+    shots = []
+    for lv in want + [p.meta["storeys"]]:
+        m = registry.build("walkable/megablock", "arcology", 1, level=lv)
+        shots.append(render.render(walkable.cutaway(m, lv) if lv < p.meta["storeys"] else m, mega, 420, 30, 60))
+    save("megablock_storeys.png", render.contact_sheet(shots, 5))
+    shots = [render.render(registry.build("megablock/furniture", v, 0), mega, 128, 35, 25)
+             for v in megablock.PIECES]
+    save("megablock_furniture.png", render.contact_sheet(shots, 8))
+
+
 def castle_docs():
     atl = texgen.atlas_image(layout="rustic", tile=64)
     shots = [render.render(registry.build("castle/castle", v, s), atl, 420, yaw, 30, shadow="under")
@@ -874,6 +898,7 @@ if __name__ == "__main__":
         walkable_docs()
         castle_docs()
         modern_docs()
+        megablock_docs()
         arena_docs()
         recipes_docs()
         voxel_docs()
@@ -901,6 +926,8 @@ if __name__ == "__main__":
         arena_docs()
     elif sys.argv[1:] == ["modern"]:
         modern_docs()
+    elif sys.argv[1:] == ["megablock"]:
+        megablock_docs()
     elif sys.argv[1:] == ["weather"]:
         weather_docs()
     elif sys.argv[1:] == ["nav"]:
