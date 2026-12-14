@@ -1915,6 +1915,10 @@ only the standard library. Every item, enemy and NPC names the kit model that go
 - **Enemies.** Health, damage, armour, attack rate and range, behaviour, resistances and
   weaknesses, XP and a loot table for all 35 creatures, in four tiers by level. Elites are
   named ("Ragash the Old") and tougher.
+- **Human foes.** Fifteen more (`FOES`): bandits, cultists and dark knights; outlaws and
+  gunslingers; thugs, gunmen and enforcers; gangers, netrunners, street samurai and corporate
+  security. Each is played by a characters-kit model, so `enemy()` gives every foe a `model`
+  (its asset and variant) to build.
 - **Loot.** Weighted tables per creature family, plus chests, barrels and crates.
 - **Heroes.** Starting stats and kit for the fantasy character classes, and an XP curve.
 - **Quests.** Slay, boss, fetch, deliver, rescue and explore quests, with a title, the giver's
@@ -1938,6 +1942,51 @@ node = npc["tree"]["start"]              # {"text": ..., "options": [{"text", "n
 ```sh
 python -m procibattle rpg --seeds 0-2 --level 4   # village_<seed>.json and tables_level4.json
 ```
+
+### Encounters and loot
+
+`procibattle.encounters` fills a level with enemies, loot and things to do. The level can be any
+level asset (a dungeon, a walkable building, a castle, a pyramid or tomb, a megablock storey) or
+a dungeon map:
+
+1. **The walk.** The level is walked from its entrance (with the nav grid, or over the map's
+   cells), so every area gets a depth (metres from the door) and a danger from 0 to 1 that rises
+   with it. An area's level is the party's `level` plus up to `spread` more at the far end.
+2. **Enemies.** Enemies come from a pool for the level's theme (crypt, tomb, cave, mine, sewer,
+   prison, castle, house, western, modern, cyber; `POOLS`), picked to suit each area's level.
+   - Group shapes follow the leader's behaviour: packs and swarms come in numbers, archers
+     bring melee friends, guardians stand alone.
+   - Kinds: `group`, `patrol` (with a route), `ambush` (sprung when the player comes near),
+     `guard` (on the level's guard spots) and `boss`. The boss is an elite and its followers,
+     in the deepest important room (a tomb's burial chamber, a dungeon's exit room).
+   - `density` sets the share of rooms with enemies; `difficulty` (easy, normal, hard, deadly)
+     makes the same groups bigger.
+   - Every spawn has `rpg.enemy` stats, a position, a facing and its rolled drops.
+3. **Loot.** Loot goes in the level's loot spots and containers, in caches in quiet dead ends if
+   there are too few, and in the boss's hoard. It is rolled with `rpg.loot`, richer the deeper
+   it is.
+4. **Locks and keys.** A door into the boss's room is locked. Its key is carried by the
+   strongest foe the player can reach without going through that door. The best chest is
+   locked too, with its key on the boss.
+5. **Objectives.** Slay the boss, retrieve a relic from deep inside, rescue a captive (where
+   the level has prisoners or cells) and get out.
+6. **Hazards.** Traps already in the level come back as `hazards`, with damage and difficulty
+   checks for the level.
+
+```python
+from procibattle import encounters, registry
+m = registry.build("tomb/pyramid", "great", 2)
+e = encounters.place(m, level=6, seed=1, difficulty="hard")
+boss = e["encounters"][e["boss"]]          # {"kind": "boss", "spawns": [{"enemy", "pos", "yaw", "drops"}], ...}
+e["loot"], e["keys"], e["locks"], e["objectives"], e["hazards"], e["totals"]
+picture = encounters.image(e, scale=6)     # a top view
+```
+
+```sh
+python -m procibattle encounters dungeon/dungeon --variant crypt --seed 3 --level 4 --difficulty hard
+```
+
+![encounters in a dungeon, a castle's ground floor and an office: danger shades the rooms; enemies red, the boss purple, loot gold, keys cyan, the relic white, a captive green](docs/encounters.png)
 
 ## Factions
 

@@ -839,6 +839,19 @@ def tomb_docs():
     save("tomb_furniture.png", render.contact_sheet(shots, 9))
 
 
+def encounters_docs():
+    import numpy as np
+    from procibattle import encounters
+    imgs = []
+    for aid, v, s, y in (("dungeon/dungeon", "prison", 1, None), ("castle/castle", "fort", 0, 0.0),
+                         ("walkable/modern", "office_block", 0, 0.0)):
+        got = encounters.place(registry.build(aid, v, s), level=4, seed=1)
+        imgs.append(encounters.image(got, 7, y=y))
+    h = max(i.shape[0] for i in imgs)
+    save("encounters.png", np.concatenate([np.pad(i, ((0, h - i.shape[0]), (6, 6), (0, 0)), constant_values=40)
+                                           for i in imgs], 1))
+
+
 def weather_docs():
     from procibattle import decals, weather
 
@@ -921,9 +934,12 @@ if __name__ == "__main__":
         modern_docs()
         megablock_docs()
         tomb_docs()
+        encounters_docs()
         arena_docs()
         recipes_docs()
         voxel_docs()
+    elif sys.argv[1:] == ["encounters"]:
+        encounters_docs()
     elif sys.argv[1:] == ["tomb"]:
         tomb_docs()
     elif sys.argv[1:] == ["towns"]:
