@@ -6,7 +6,7 @@ Run with: python -m unittest discover tests
 import math
 import unittest
 
-from procibattle import damage, lod, mesh, props, units
+from procibattle import atlas, damage, lod, mesh, props, registry, units
 from procibattle.names import STYLES, Names
 
 try:
@@ -83,6 +83,14 @@ class DamageTests(unittest.TestCase):
         mats = {t[6] for p in burnt.parts.values() for t in p.mesh.tris}
         self.assertIn("char", mats)
         self.assertNotIn("paint", mats)
+        # models in other atlases burn with a material their atlas has
+        for asset, variant in (("characters/fantasy", "knight"), ("medieval/building", "cottage")):
+            model = registry.build(asset, variant, 1)
+            layout = model.meta["atlas"]
+            w = damage.wreck(model, 0, burn=1.0)
+            mats = {t[6] for p in w.parts.values() for t in p.mesh.tris}
+            self.assertLessEqual(mats, set(atlas.layout(layout).slots), asset)
+            self.assertIn(damage.burnt_material(layout), mats, asset)
 
     @unittest.skipIf(np is None, "numpy not installed")
     def test_damaged_atlas(self):
