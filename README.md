@@ -144,6 +144,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `walkable` (ships) | `ship` (8x16) | ship: cog, galleon, trawler, freighter, yacht, patrol; spaceship: shuttle, freighter, corvette, explorer, derelict |
 | `ship` | `ship` (8x16) | furniture (27 pieces), boat: rowboat, sailboat, lifeboat, speedboat |
 | `spaceship` | `ship` (8x16) | furniture (19 pieces), craft: fighter, interceptor, pod, drone |
+| `space` | `space` (8x16) | planet (14 kinds), star (10 classes), asteroid, asteroid_field, station (8), warp_gate (5), prop (8), system |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -1431,6 +1432,99 @@ python -m procibattle level walkable/spaceship derelict --seed 1 --engine web --
 ![ship and spaceship furniture](docs/ship_furniture.png)
 
 ![the ship atlas](docs/ship_atlas.png)
+
+### Space: skyboxes, planets, stars, systems and galaxies
+
+`procibattle.space` draws space from far away, and `procibattle.galaxy` lays out where
+everything is. Everything comes from the seed. The names and factions are made up.
+
+- **Skyboxes.** `space.sky(preset, seed)` has the presets `deep`, `nebula`, `core`, `void`,
+  `dust` and `cluster`. Each mixes three layers of stars, the band of the galaxy with its glowing
+  core, coloured nebulae, far galaxies and bright stars. A sky renders as a cubemap
+  (`cubemap(size)` gives six faces) or as a panorama (`panorama(width)`), and `lighting()` gives
+  the sun direction and colour, and the ambient light, to match.
+- **Planets.** `space.planet(kind, seed)` has 14 kinds: `terran`, `ocean`, `jungle`, `desert`,
+  `arid`, `ice`, `tundra`, `lava`, `toxic`, `barren`, `crystal`, `city`, `gas_giant` and
+  `ice_giant`. A planet has a height field and a climate, and each point on it gets one of 27
+  biomes (`biome_at(lat, lon)`, `biome_share()`). It has `texture()`, `glow_texture()` (lava,
+  city lights), `cloud_texture()`, `ring_texture()` and `biome_map()` maps, all equirectangular.
+  `render(size, light)` draws it lit, with clouds, rings and their shadow, and a halo of air.
+  `arrays(segments, relief)` gives a sphere mesh with the biome colours, and the surface raised
+  if you want. `space.SURFACES` maps each biome to the landscape style, region style and hazard
+  to use when you land, which will feed planet landing later.
+- **Stars.** `space.star(kind, seed)` has 10 classes, from `blue_giant` to `red_dwarf`, plus
+  `red_giant`, `white_dwarf` and `neutron`. Each has a temperature, its blackbody colour, radius
+  and luminosity, the habitable zone and frost line, and a surface texture with granules and
+  spots.
+- **Star systems.** `galaxy.system(seed)` places planets by the frost line and habitable zone.
+  It adds moons, asteroid belts, stations and warp gates, each with an orbit, period and phase.
+  `positions(days)` moves them along their orbits. `layout(scale, days)` gives the positions and
+  sizes for a scene, squeezed so the whole system fits. `sky()` gives the sky seen from inside
+  the system, and `map_image()` draws the orbit map.
+- **Galaxies.** `galaxy.generate(shape, seed, count)` has the shapes `spiral`, `barred`,
+  `elliptical`, `ring`, `irregular` and `cluster`. Systems are joined by warp lanes (about 2.6
+  lanes each, all of them reachable), and factions hold territories that grow out from their
+  capitals. `route(a, b)` finds a path of jumps. `system(i)` builds a system, with a gate for
+  each lane that points the way the lane goes. `sky(i)` gives the sky with the galaxy in the
+  right place, and `map_image()` draws the map.
+
+The `space` kit (the `space` atlas, 8x16) turns these into models:
+
+| asset | variants | what it is |
+| --- | --- | --- |
+| `space/planet` | the 14 planet kinds | a textured sphere with a cloud shell and rings (`size`, `detail`, `clouds`, `rings`), a `spin` clip |
+| `space/star` | the 10 star classes | an unlit glowing star with a point light; a neutron star has two beams |
+| `space/asteroid` | rocky, carbon, metallic, icy, crystal, mined | a lumpy rock with craters, ice, crystals or mining scars |
+| `space/asteroid_field` | belt, cluster, ice_field, debris, crystal_field | many rocks or wrecks (`count`, `radius`, `size`); `meta["field"]["rocks"]` lists them |
+| `space/station` | ring, spindle, outpost, shipyard, trade_hub, mining, research, derelict | stations with solar wings, radiators, habitat modules and lit windows; `meta["station"]` lists the docks; the ring spins |
+| `space/warp_gate` | ring, triad, arch, hex, derelict | a gate frame and its energy field, with an `active` clip; `meta["gate"]` has the radius and where it leads |
+| `space/prop` | beacon, nav_buoy, satellite, relay, mine, cargo_pod, debris, probe | small things to put near stations and gates |
+| `space/system` | `random` and each star class | a whole system as one model: the star, planets, moons, belts, stations, gates and orbit lines |
+
+```python
+from procibattle import space, galaxy, registry
+sky = space.sky("nebula", seed=3)
+faces = sky.cubemap(512)                  # {"px", "nx", "py", "ny", "pz", "nz"}: RGB arrays
+p = space.planet("terran", seed=7)
+img = p.render(512)                       # RGBA, lit, with clouds and halo
+p.biome_at(10, 40), space.SURFACES[p.biome_at(10, 40)]
+g = galaxy.generate("spiral", seed=1, count=150)
+g.route(0, 42)                            # the jumps from system 0 to system 42
+s = g.system(42)                          # planets, moons, belts, stations, gates
+s.layout(scale=1.0)
+gate = registry.build("space/warp_gate", "hex", 2, to=s.name)
+```
+
+```sh
+python -m procibattle space sky nebula --cubemap 1024
+python -m procibattle space planet terran,gas_giant --seeds 0-3 --render 512
+python -m procibattle space star yellow,red_giant
+python -m procibattle space system yellow --seeds 0-2
+python -m procibattle space galaxy spiral --systems 5 --cubemap 256
+python -m procibattle kit --kits space --seeds 0-1 --formats glb
+```
+
+![space skies: deep, nebula, core, void, dust and cluster](docs/space_skies.png)
+
+![planets of each kind, lit, with clouds and rings](docs/planets.png)
+
+![planet maps: a terran surface, its clouds, city lights at night and gas giant bands](docs/planet_maps.png)
+
+![stars, from blue giants to neutron stars](docs/stars.png)
+
+![galaxies: spiral, barred, elliptical, ring, irregular and cluster, with lanes and territories](docs/galaxies.png)
+
+![star system maps, and a whole system as a model](docs/systems.png)
+
+![planet and star models](docs/space_bodies.png)
+
+![stations and warp gates](docs/stations.png)
+
+![asteroids and space props](docs/space_props.png)
+
+![asteroid fields: a belt, debris and crystals](docs/asteroid_fields.png)
+
+![the space atlas](docs/space_atlas.png)
 
 ### Arenas: interior battlefields for RTS games
 

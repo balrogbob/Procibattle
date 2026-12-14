@@ -1009,6 +1009,47 @@ def ship_docs():
     save("ship_furniture.png", render.contact_sheet(shots, 8))
 
 
+def space_docs():
+    """Skyboxes, planets and stars, the space kit, star systems and galaxies."""
+    from procibattle import galaxy, space
+    from procibattle.kits import space as K
+    atl = texgen.atlas_image(layout="space", tile=64)
+    save("space_atlas.png", grid([texgen.atlas_image(layout="space", tile=32, style=st)
+                                  for st in ("textured", "flat")], 2, 8))
+    save("space_skies.png", grid([space.sky(p, 3).panorama(640) for p in space.SKY_KINDS], 2, 6))
+    shots = []
+    for i, kind in enumerate(space.PLANET_KINDS_LIST):
+        p = space.planet(kind, i + 1, rings=kind in ("gas_giant", "ice_giant", "crystal"), inhabited=True)
+        shots.append(p.render(256, spin=40.0))
+    save("planets.png", grid(shots, 7, 4, (0, 0, 0)))
+    p, c = space.planet("terran", 4), space.planet("city", 2)
+    clouds = p.cloud_texture(512)
+    save("planet_maps.png", grid([p.texture(512), on_bg(clouds, (20, 40, 80)), c.glow_texture(512),
+                                  space.planet("gas_giant", 3).texture(512)], 2, 6, (0, 0, 0)))
+    save("stars.png", grid([space.star(k, 1).render(128) for k in space.STAR_KINDS], 10, 2, (0, 0, 0)))
+
+    def look(aid, v, px=240, az=35, el=25, **params):
+        return render.render(registry.build(aid, v, 1, **params), atl, px, az, el)
+    shots = [look("space/planet", k, 200) for k in ("terran", "ocean", "lava", "desert", "ice", "city",
+                                                     "gas_giant", "ice_giant")]
+    shots += [look("space/star", k, 200) for k in ("yellow", "red_dwarf", "blue_giant", "neutron")]
+    save("space_bodies.png", render.contact_sheet(shots, 6))
+    shots = [look("space/station", v, 300) for v in galaxy.STATION_KINDS]
+    shots += [look("space/warp_gate", v, 300, 25, 15) for v in galaxy.GATE_KINDS]
+    save("stations.png", render.contact_sheet(shots, 4))
+    shots = [look("space/asteroid", v, 180) for v in K.ASTEROIDS]
+    shots += [look("space/prop", v, 180) for v in K.PROPS]
+    save("space_props.png", render.contact_sheet(shots, 7))
+    shots = [look("space/asteroid_field", v, 360, count=90, radius=120, size=12) for v in ("belt", "debris",
+                                                                                          "crystal_field")]
+    save("asteroid_fields.png", render.contact_sheet(shots, 3))
+    save("galaxies.png", grid([galaxy.generate(sh, 2, 150).map_image(420) for sh in galaxy.SHAPES], 3, 4, (0, 0, 0)))
+    g = galaxy.generate("spiral", 4, 150)
+    systems = [g.system(i).map_image(420) for i in (0, 3, 7)]
+    scene = render.render(registry.build("space/system", "yellow", 3), atl, 420, 30, 35)
+    save("systems.png", grid(systems + [scene], 4, 4, (0, 0, 0)))
+
+
 def region_docs():
     """Region maps in each style and era, one large, and chunks of them in 3D."""
     from procibattle import region, ui
@@ -1147,6 +1188,7 @@ if __name__ == "__main__":
         levels_docs()
         region_docs()
         ship_docs()
+        space_docs()
         arena_docs()
         recipes_docs()
         voxel_docs()
@@ -1168,6 +1210,8 @@ if __name__ == "__main__":
         region_docs()
     elif sys.argv[1:] == ["ships"]:
         ship_docs()
+    elif sys.argv[1:] == ["space"]:
+        space_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:

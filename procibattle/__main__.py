@@ -32,6 +32,10 @@
             cities (malls, schools, hospitals, stations, stadiums; castles;
             megablocks) joined by roads, an illustrated map, the type grid,
             every placed asset by chunk, and chunk .glb files (+ Godot scene)
+  space     space: skyboxes (stars, the galaxy's band, nebulae) as cubemaps
+            or panoramas; planets (surface, night glow, clouds, rings, a
+            render from orbit, biomes); stars; star systems (bodies, orbits,
+            a map, the sky); galaxies (systems, warp lanes, territories, map)
   rpg       RPG content as JSON: villages (NPCs with dialogue trees and shops,
             quests), items with rarity and affixes, enemy stats, loot, heroes
   sky       skies (day, dawn, dusk, night, overcast, storm): cubemap faces,
@@ -702,6 +706,90 @@ def cmd_region(args):
                   + f", {len(r.paths)} roads -> {folder}")
 
 
+def cmd_space(args):
+    _need_numpy("space")
+    import json
+    from . import galaxy, pngio, space
+
+    def save(folder, name, img):
+        os.makedirs(folder, exist_ok=True)
+        pngio.write_png(os.path.join(folder, name), img)
+
+    def dump(folder, name, data):
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, name), "w") as f:
+            json.dump(data, f, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
+
+    def sky_out(sk, folder):
+        if args.cubemap:
+            for face, img in sk.cubemap(args.cubemap).items():
+                save(folder, f"sky_{face}.png", img)
+        if args.panorama:
+            save(folder, "sky_panorama.png", sk.panorama(args.panorama))
+        dump(folder, "sky_lighting.json", sk.lighting())
+
+    for seed in _seeds(args.seeds):
+        what = args.what
+        if what == "sky":
+            if not args.cubemap and not args.panorama:
+                args.cubemap = 512
+            for preset in (args.variant or "deep").split(","):
+                folder = os.path.join(args.out, "space", "skies", f"{preset}_{seed}")
+                sky_out(space.sky(preset, seed), folder)
+                print(f"  sky {preset} {seed} -> {folder}")
+        elif what == "planet":
+            for kind in (args.variant or "terran").split(","):
+                p = space.planet(kind, seed)
+                folder = os.path.join(args.out, "space", "planets", f"{kind}_{seed}")
+                save(folder, "surface.png", p.texture(args.width))
+                glow = p.glow_texture(args.width)
+                if glow is not None:
+                    save(folder, "glow.png", glow)
+                clouds = p.cloud_texture(args.width)
+                if clouds is not None:
+                    save(folder, "clouds.png", clouds)
+                rings = p.ring_texture(256)
+                if rings is not None:
+                    save(folder, "rings.png", rings.transpose(1, 0, 2))
+                save(folder, "render.png", p.render(args.render))
+                dump(folder, "planet.json", p.info())
+                print(f"  planet {kind} {seed} ({round(p.radius_km)} km) -> {folder}")
+        elif what == "star":
+            for kind in (args.variant or "yellow").split(","):
+                st = space.star(kind, seed)
+                folder = os.path.join(args.out, "space", "stars", f"{kind}_{seed}")
+                save(folder, "surface.png", st.texture(args.width // 2))
+                save(folder, "render.png", st.render(args.render))
+                dump(folder, "star.json", {"kind": kind, "kelvin": st.kelvin, "colour": st.colour,
+                                           "radius": st.radius, "luminosity": st.luminosity,
+                                           "habitable_zone": st.habitable_zone()})
+                print(f"  star {kind} {seed} -> {folder}")
+        elif what == "system":
+            star = None if args.variant in ("", "random") else args.variant
+            s = galaxy.system(seed, star)
+            folder = os.path.join(args.out, "space", "systems", f"{s.name.lower()}_{seed}")
+            dump(folder, "system.json", dict(s.to_dict(), layout=s.layout(args.scale)))
+            save(folder, "map.png", s.map_image(args.map))
+            if args.cubemap or args.panorama:
+                sky_out(s.sky(), folder)
+            print(f"  system {s.name} ({s.star.kind}): {len(s.planets)} planets, {len(s.bodies)} bodies -> {folder}")
+        else:
+            shape = args.variant if args.variant not in ("", "random") else "spiral"
+            g = galaxy.generate(shape, seed, args.count)
+            folder = os.path.join(args.out, "space", "galaxies", f"{shape}_{seed}")
+            dump(folder, "galaxy.json", g.to_dict())
+            save(folder, "map.png", g.map_image(args.map))
+            for i in range(min(args.systems, len(g.systems))):
+                s = g.system(i)
+                sub_ = os.path.join(folder, "systems", f"{i:03d}_{s.name.lower()}")
+                dump(sub_, "system.json", dict(s.to_dict(), layout=s.layout(args.scale)))
+                save(sub_, "map.png", s.map_image(args.map // 2))
+                if args.cubemap or args.panorama:
+                    sky_out(g.sky(i), sub_)
+            print(f"  galaxy {shape} {seed}: {len(g.systems)} systems, {len(g.lanes)} lanes, "
+                  f"{len(g.factions)} factions -> {folder}")
+
+
 def cmd_sky(args):
     _need_numpy("sky")
     from . import pngio, sky
@@ -1151,6 +1239,25 @@ def main(argv=None):
     sp.add_argument("--tile", type=int, default=64, help="atlas tile size for the .glb files")
     sp.add_argument("--no-nature", action="store_true", help="leave out trees, bushes and rocks")
     sp.set_defaults(func=cmd_region)
+
+    sp = sub.add_parser("space", help="space: skyboxes, planets, stars, star systems and galaxies")
+    sp.add_argument("what", choices=["sky", "planet", "star", "system", "galaxy"])
+    sp.add_argument("variant", nargs="?", default="",
+                    help="sky: deep, nebula, core, void, dust, cluster; planet: terran, ocean, jungle, desert, arid, "
+                         "ice, tundra, lava, toxic, barren, crystal, city, gas_giant, ice_giant; star or system: a "
+                         "star class (yellow, red_dwarf...); galaxy: spiral, barred, elliptical, ring, irregular, "
+                         "cluster (comma lists for sky, planet and star)")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--width", type=int, default=1024, help="planet maps' width (equirectangular)")
+    sp.add_argument("--render", type=int, default=512, help="the planet or star seen from space, pixels")
+    sp.add_argument("--cubemap", type=int, default=0, help="sky cubemap face size (0: none; sky defaults to 512)")
+    sp.add_argument("--panorama", type=int, default=0, help="sky panorama width (0: none)")
+    sp.add_argument("--map", type=int, default=768, help="system and galaxy map size")
+    sp.add_argument("--count", type=int, default=150, help="galaxy: how many systems")
+    sp.add_argument("--systems", type=int, default=0, help="galaxy: also write the first N systems")
+    sp.add_argument("--scale", type=float, default=1.0, help="system layout scale")
+    sp.set_defaults(func=cmd_space)
 
     sp = sub.add_parser("rpg", help="villages, quests, NPC dialogue, item and enemy stats (.json)")
     sp.add_argument("--out", default="assets")
