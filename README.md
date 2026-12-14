@@ -72,7 +72,7 @@ assets/
 ```
 
 Run `python -m procibattle <command> -h` for the options of each command: `models`, `textures`,
-`sprites`, `preview`, `names`, `sfx`, `music`, `effects`, `decals`, `weather`, `emblems`, `ui`,
+`sprites`, `preview`, `names`, `sfx`, `music`, `effects`, `decals`, `weather`, `nav`, `emblems`, `ui`,
 `map`, `dungeon`, `landscape`, `sky`, `rpg`, `faction`, `export`, `kits`, `kit`, `recipe`, `gui` and
 `all`.
 
@@ -1353,6 +1353,43 @@ frames, info = weather.overlay("rain", size=256)
 python -m procibattle weather --sprites snow,rain,lightning --overlays rain,fog
 ```
 
+## Walkable areas
+
+![rooms, an entrance and a dungeon with their walkable floor in green and paths in yellow](docs/nav.png)
+
+`procibattle.nav` works out where a walker can go in any model: a furnished room, a dungeon, an
+entrance, a building, a landscape. The model is cut into cells (0.25 m by default), and each
+cell can hold more than one floor, one above another (a tunnel under the ground, a gallery over
+a hall). A floor is any face turned up no steeper than `max_slope`, with `agent_height` of room
+above it. Floors in neighbouring cells join when their heights differ by at most `max_step`, so
+stairs join up and table tops don't. The walkable area is then shrunk by `agent_radius` away
+from walls and drops. Doors, hatches and lids (the model's joints) are left out, since they
+open.
+
+- `from_model(model, cell, agent_height, agent_radius, max_step, max_slope)` or
+  `for_asset("interior/room", "tavern", seed)` builds a `NavGrid`.
+- `path(start, goal)` runs A\* between two world points and gives `[(x, y, z), ...]`, with the
+  corners cut where the straight line is clear, or `None`.
+- `regions()` labels the areas that join up; `nearest`, `is_walkable` and `height_at` answer
+  queries for a point.
+- `to_dict()` is JSON for an engine: per layer, each cell's height and walk flag, plus the
+  regions. `image()` and `ascii()` draw a top view.
+
+```python
+from procibattle import nav, registry
+room = registry.build("interior/room", "tavern", 3)
+grid = nav.from_model(room, agent_radius=0.3)
+spots = room.meta["spots"]
+route = grid.path(spots["door"][:3], spots["keeper"][:3])
+```
+
+```sh
+python -m procibattle nav dungeon/dungeon --variant crypt --param size=24 --path "0,0,0;6,0,4"
+```
+
+Rooms are furnished so that the keeper, the hearth and every workplace can be reached from the
+door.
+
 ## Emblems and flags
 
 ![emblems and flags](docs/emblems.png)
@@ -1600,6 +1637,7 @@ python tools/make_docs.py creatures   # only the creature images
 python tools/make_docs.py fps         # only the first-person weapon images
 python tools/make_docs.py interiors   # only the interior and entrance images
 python tools/make_docs.py weather     # only the decal and weather images
+python tools/make_docs.py nav         # only the walkable-area image
 python tools/make_docs.py landscape   # only the landscape, sky and water images
 ```
 
@@ -1640,6 +1678,10 @@ The tests check that:
 - every decal fades out before its edges (or runs on into the next tile, for trails), with a
   flat normal map round it; weather overlays tile and loop, presets name real sprites, skies and
   sounds, and particles stay in their box round a moving camera
+- walkable grids keep a walker out of walls and off table tops but up stairs, paths go round
+  walls without cutting through them, every room's keeper, hearth and workplaces can be reached
+  from its door, every entrance leads from its mouth down to its foot, dungeons join start to
+  exit and room to room, and steep mountainsides are left out
 - landscapes have their style's relief and water share, queries match the vertices, scatter
   spots keep their spacing above the water, meshes face up in the wilds atlas, water tiles and
   loops; sky faces meet at their edges and the sun is where the lighting says

@@ -143,6 +143,7 @@ def main():
     fps_docs()
     interior_docs()
     weather_docs()
+    nav_docs()
     landscape_docs()
     recipes_docs()
     voxel_docs()
@@ -747,6 +748,38 @@ def weather_docs():
     save("weather.png", grid([sprites, grid(tiles, 1, 4)], 2, 8))
 
 
+def nav_docs():
+    from procibattle import assembly as asm
+    from procibattle import nav, registry
+
+    def picture(model, ends, scale, y=0.0):
+        g = nav.from_model(model)
+        img = g.image(scale, y)
+        route = g.path(*ends) if ends else None
+        for a, b in zip(route or [], (route or [])[1:]):
+            for t in np.linspace(0.0, 1.0, 200):
+                x, z = a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t
+                px = int((x - g.origin[0]) / g.cell * scale)
+                pz = int((z - g.origin[1]) / g.cell * scale)
+                img[max(pz - 1, 0):pz + 2, max(px - 1, 0):px + 2] = (250, 210, 60)
+        return img
+
+    def at(model, name):
+        return tuple(float(v) for v in np.array(asm.socket_matrix(model, name))[:3, 3])
+
+    shots = []
+    for variant in ("tavern", "chapel", "smithy"):
+        m = registry.build("interior/room", variant, 1)
+        spots = m.meta["spots"]
+        goal = spots.get("keeper") or spots.get("hearth") or spots["work"][0]
+        shots.append(picture(m, (spots["door"][:3], goal[:3]), 8))
+    m = registry.build("interior/entrance", "crypt", 0)
+    shots.append(picture(m, (at(m, "mouth"), at(m, "inside")), 8, None))
+    m = registry.build("dungeon/dungeon", "crypt", 1, size=20)
+    dungeon = picture(m, (at(m, "start"), at(m, "exit")), 4)
+    save("nav.png", grid([grid(shots, 2, 8), dungeon], 2, 8))
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kits"]:
         kit_docs()
@@ -780,6 +813,8 @@ if __name__ == "__main__":
         interior_docs()
     elif sys.argv[1:] == ["weather"]:
         weather_docs()
+    elif sys.argv[1:] == ["nav"]:
+        nav_docs()
     elif sys.argv[1:] == ["landscape"]:
         landscape_docs()
     elif sys.argv[1:] == ["recipes"]:

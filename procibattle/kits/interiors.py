@@ -658,17 +658,55 @@ ROOM_TYPES = list(ROOMS)
 SIDES = {"n": (0.0, 0.0), "s": (math.pi, 0.0), "w": (math.pi / 2, 0.0), "e": (-math.pi / 2, 0.0)}
 
 
+WALK_CELL, WALKER = 0.25, 0.5  # the placer's walk mask: its cell, and how far to keep clear of furniture
+# (a walker of radius 0.3 on a 0.25 m nav grid needs about a metre between two pieces)
+
+
 class _Placer:
     """Puts things into a room without overlaps: each placed thing's
     footprint (a box on the floor) is kept, with keep-out boxes (the
-    doorway, the front of a hearth)."""
+    doorway, the front of a hearth). It also keeps the floor in one piece:
+    a coarse walk mask (furniture grown by a walker's radius) must leave
+    every open patch reachable from the door, or the spot is refused."""
 
-    def __init__(self, out, w, d, seed):
+    def __init__(self, out, w, d, seed, door=(0.0, 0.0)):
         self.out, self.w, self.d, self.seed = out, w, d, seed
         self.taken = []
         self.cache = {}
         self.count = {}
         self.spots = {"seats": [], "beds": [], "work": []}
+        self.nx, self.nz = int(round(w / WALK_CELL)), int(round(d / WALK_CELL))
+        self.blocked = {(i, j) for i in range(self.nx) for j in range(self.nz)
+                        if abs(self._x(i)) > w / 2 - WALKER or abs(self._z(j)) > d / 2 - WALKER}
+        self.door = (int((door[0] + w / 2) / WALK_CELL), int((door[1] + d / 2) / WALK_CELL))
+
+    def _x(self, i):
+        return -self.w / 2 + (i + 0.5) * WALK_CELL
+
+    def _z(self, j):
+        return -self.d / 2 + (j + 0.5) * WALK_CELL
+
+    def _cells(self, r):
+        """The mask cells a footprint blocks, grown by the walker's radius."""
+        x0, z0, x1, z1 = r[0] - WALKER, r[1] - WALKER, r[2] + WALKER, r[3] + WALKER
+        i0, i1 = max(int((x0 + self.w / 2) / WALK_CELL), 0), min(int((x1 + self.w / 2) / WALK_CELL), self.nx - 1)
+        j0, j1 = max(int((z0 + self.d / 2) / WALK_CELL), 0), min(int((z1 + self.d / 2) / WALK_CELL), self.nz - 1)
+        return {(i, j) for i in range(i0, i1 + 1) for j in range(j0, j1 + 1)
+                if x0 < self._x(i) < x1 and z0 < self._z(j) < z1}
+
+    def connected(self, extra):
+        """Would the open floor still be one piece (bar a few stray cells) with `extra` blocked?"""
+        blocked = self.blocked | extra
+        if self.door in blocked:
+            return False
+        seen, todo = {self.door}, [self.door]
+        while todo:
+            i, j = todo.pop()
+            for c in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                if c not in seen and c not in blocked and 0 <= c[0] < self.nx and 0 <= c[1] < self.nz:
+                    seen.add(c)
+                    todo.append(c)
+        return self.nx * self.nz - len(blocked) - len(seen) <= 4
 
     def model(self, name, k=0):
         key = (name, (self.seed + k) % 3)
@@ -695,10 +733,12 @@ class _Placer:
     def put(self, name, pos, turn, bounds=None, k=0, solid=True):
         mm, b = self.model(name, k)
         r = self.rect(bounds or b, pos, turn)
-        if solid and not self.fits(r):
-            return None
         if solid:
+            cells = self._cells(r)
+            if not self.fits(r) or not self.connected(cells):
+                return None
             self.taken.append(r)
+            self.blocked |= cells
         self.count[name] = self.count.get(name, 0) + 1
         nm = f"{name.replace(':', '_')}_{self.count[name]}"
         asm.place(self.out, mm, pos, turn, nm)
@@ -839,10 +879,10 @@ def _fill(p, variant, w, d, rng, hearth_side):
     if variant == "tavern":
         bar_x = hw * 0.35
         p.wall("bottle_shelf", "n", bar_x)
-        got = p.wall("bar_counter", "n", bar_x, off=1.1)
+        got = p.wall("bar_counter", "n", bar_x, off=1.4)  # 1.1 m clear behind it, past the shelf
         if got:
             (x, _, z), _ = got
-            p.spots["keeper"] = [round(x, 3), 0.0, round(-hd + 0.55, 3), 0.0]
+            p.spots["keeper"] = [round(x, 3), 0.0, round(-hd + 0.85, 3), 0.0]
             p.keep_out(x - 1.6, -hd, x + 1.6, z)  # behind the bar
         p.wall("keg_rack", "n", -hw + 1.2, off=0.0)
         for k, near in enumerate([(-hw * 0.4, 0.3), (hw * 0.35, hd * 0.35), (-hw * 0.05, -0.6), (hw * 0.7, -0.2)]):
@@ -859,12 +899,12 @@ def _fill(p, variant, w, d, rng, hearth_side):
         p.wall("barrel", "w", hd - 1.4)
         p.wall("cradle", "n", -hw + 1.8)
     elif variant == "shop":
-        got = p.wall("display_counter", "n", 0.0, off=1.0)
+        got = p.wall("display_counter", "n", 0.0, off=1.5)
         if got:
             (x, _, z), _ = got
-            p.spots["keeper"] = [round(x, 3), 0.0, round(-hd + 0.6, 3), 0.0]
+            p.spots["keeper"] = [round(x, 3), 0.0, round(-hd + 0.97, 3), 0.0]
         p.wall("goods_shelf", "n", 0.0)
-        p.keep_out(-1.4, -hd, 1.4, -hd + 1.0)
+        p.keep_out(-1.6, -hd, 1.6, -hd + 1.5)
         for side in ("w", "e"):
             for t in (-hd + 1.2, -hd + 3.2):
                 p.wall("goods_shelf", side, t)
@@ -891,14 +931,14 @@ def _fill(p, variant, w, d, rng, hearth_side):
         if got:
             p.spots["keeper"] = [0.0, 0.0, round(got[0][2] - 0.9, 3), 0.0]
         p.keep_out(-0.7, -hd + 2.0, 0.7, hd)  # the aisle
+        half = p.model("pew")[1][1][0]
         z = -hd + 3.6
-        while z < hd - 1.6:
+        while z < hd - 1.6:  # rows either side of the aisle, facing the altar
             for sx in (-1, 1):
-                pos = p.free("pew", (sx * (hw / 2 + 0.25), z), math.pi)
-                if pos:
-                    (x, _, zz), _ = pos
+                x = sx * (0.8 + half)
+                if p.put("pew", (x, 0.0, z), math.pi):
                     for k in (-1, 0, 1):
-                        p.spots["seats"].append([round(x + k * 0.7, 3), 0.0, round(zz, 3), math.pi])
+                        p.spots["seats"].append([round(x + k * 0.7, 3), 0.0, round(z, 3), math.pi])
             z += 1.4
         for side in ("w", "e"):
             p.wall("banner", side, -hd + 1.2)
@@ -932,7 +972,7 @@ def room(variant="tavern", seed=0, width=0, depth=0, cutaway="front", furnished=
     out.meta["kind"] = "room"
     _room_shell(out, cfg, w, d, cutaway, -door_x, windows)
     door_world = (door_x, 0.0, d / 2)
-    p = _Placer(out, w, d, seed)
+    p = _Placer(out, w, d, seed, (door_world[0], d / 2 - 1.0))
     p.keep_out(door_world[0] - 1.0, d / 2 - 1.6, door_world[0] + 1.0, d / 2)  # the way in
     if furnished:
         _fill(p, variant, w, d, rng, hearth_side)
@@ -1160,7 +1200,7 @@ def _dress(m, variant, cfg, z0, zc, zend, rng, seed):
         n = 18
         for k in range(n):
             a = 2 * math.pi * (k + 0.5) / n
-            if abs(math.atan2(math.cos(a), math.sin(a))) < 0.3:  # the doorway, toward +z
+            if abs(math.atan2(math.cos(a), math.sin(a))) < 0.4:  # the doorway, three stones wide, toward +z
                 continue
             h = max(0.4, 2.0 + 3.0 * math.sin(a * 2 + rng.uniform(0, 1)) + rng.uniform(-0.8, 0.8))
             seg = box(2 * math.pi * r / n + 0.05, h, 0.7, "fieldstone", center=(0.0, h / 2, 0.0))
@@ -1186,7 +1226,7 @@ def entrance(variant="cave", seed=0):
     m = model(f"entrance_{variant}_{seed}", "entrance", variant=variant)
     passage, z0, zc, zend, depth, cols = _passage(cfg)
     hw = cfg["width"] / 2 + D.THICK
-    extent = (-4.0, 4.0, -4.0, 4.0) if variant == "cellar" else (-6.0, 6.0, -11.0, 5.0)
+    extent = {"cellar": (-4.0, 4.0, -4.0, 4.0), "tower": (-6.0, 6.0, -11.0, 7.0)}.get(variant, (-6.0, 6.0, -11.0, 5.0))
     m.add("ground", _ground(cfg, (-hw, hw, zc, z0), extent))
     m.add("passage", passage)
     _dress(m, variant, cfg, z0, zc, zend, rng, seed)

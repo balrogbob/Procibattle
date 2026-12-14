@@ -16,6 +16,9 @@
             with normal maps, one atlas of them, and their sizes (.json)
   weather   rain, snow, hail, leaf, ember, lightning... sprites, looping
             screen overlays, and the weather presets (.json)
+  nav       the walkable-area grid of any kit asset (a room, a dungeon, an
+            entrance, a building...): layered heights, walk flags and
+            regions (.json), a top view (.png) and an optional path
   emblems   faction emblems and flags (.png) + their design specs (.json)
   ui        HUD kit (panels, buttons, bars, selection rings, markers, cursors,
             icons, rank badges, pixel font) and unit portraits / build icons
@@ -440,6 +443,41 @@ def cmd_weather(args):
     with open(os.path.join(out, "weather.json"), "w", encoding="utf-8") as f:
         json.dump(index, f, indent=1)
     print(f"weather -> {out}")
+
+
+def cmd_nav(args):
+    _need_numpy("nav")
+    from . import nav, pngio, registry
+
+    params = {}
+    for item in args.param or []:
+        if "=" not in item:
+            sys.exit(f"--param takes name=value, not {item!r}")
+        k, v = item.split("=", 1)
+        params[k.strip()] = v.strip()
+    try:
+        model = registry.build(args.asset, args.variant, args.seed, **params)
+    except (KeyError, ValueError) as e:
+        sys.exit(f"{e} (the kits command lists the assets, variants and params)")
+    grid = nav.from_model(model, args.cell, agent_height=args.height, agent_radius=args.radius,
+                          max_step=args.step, max_slope=args.slope)
+    out = os.path.join(args.out, "nav")
+    os.makedirs(out, exist_ok=True)
+    stem = f"{args.asset.replace('/', '_')}_{args.variant or 'default'}_{args.seed}"
+    data = grid.to_dict()
+    if args.path:
+        ends = [tuple(float(v) for v in p.split(",")) for p in args.path.split(";")]
+        if len(ends) != 2 or any(len(e) != 3 for e in ends):
+            sys.exit("--path takes x,y,z;x,y,z")
+        data["path"] = grid.path(*ends)
+        route = data["path"]
+        print("  path: none" if route is None else f"  path: {len(route)} points")
+    with open(os.path.join(out, stem + ".json"), "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    pngio.write_png(os.path.join(out, stem + ".png"), grid.image(args.scale))
+    walk = int(grid.walk.sum())
+    print(f"  nav/{stem}.json  {grid.size[0]}x{grid.size[1]} cells, {len(grid.node_y)} floors, {walk} walkable")
+    print(f"nav -> {out}")
 
 
 def cmd_emblems(args):
@@ -902,6 +940,21 @@ def main(argv=None):
     sp.add_argument("--frames", type=int, default=16, help="overlay frames")
     sp.add_argument("--seed", type=int, default=0)
     sp.set_defaults(func=cmd_weather)
+
+    sp = sub.add_parser("nav", help="walkable-area grid of an asset")
+    sp.add_argument("asset", help="asset id, e.g. interior/room or dungeon/dungeon")
+    sp.add_argument("--variant", default=None)
+    sp.add_argument("--seed", type=int, default=0)
+    sp.add_argument("--param", action="append", metavar="NAME=VALUE", help="asset parameter (repeatable)")
+    sp.add_argument("--cell", type=float, default=0.25, help="cell size in metres")
+    sp.add_argument("--height", type=float, default=1.8, help="walker height")
+    sp.add_argument("--radius", type=float, default=0.3, help="walker radius")
+    sp.add_argument("--step", type=float, default=0.35, help="highest step")
+    sp.add_argument("--slope", type=float, default=40.0, help="steepest slope (degrees)")
+    sp.add_argument("--path", default=None, help="find a path: x,y,z;x,y,z")
+    sp.add_argument("--scale", type=int, default=4, help="pixels per cell in the .png")
+    sp.add_argument("--out", default="assets")
+    sp.set_defaults(func=cmd_nav)
 
     sp = sub.add_parser("emblems", help="faction emblems and flags")
     sp.add_argument("--out", default="assets")
