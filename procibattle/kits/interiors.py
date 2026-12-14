@@ -899,12 +899,20 @@ def _fill(p, variant, w, d, rng, hearth_side):
         p.wall("barrel", "w", hd - 1.4)
         p.wall("cradle", "n", -hw + 1.8)
     elif variant == "shop":
-        got = p.wall("display_counter", "n", 0.0, off=1.5)
-        if got:
-            (x, _, z), _ = got
-            p.spots["keeper"] = [round(x, 3), 0.0, round(-hd + 0.97, 3), 0.0]
-        p.wall("goods_shelf", "n", 0.0)
-        p.keep_out(-1.6, -hd, 1.6, -hd + 1.5)
+        for side in ("n", "w", "e"):  # the back wall, else a side one (a stair may be on the back)
+            got = p.wall("display_counter", side, 0.0, off=1.5)
+            if got:
+                (x, _, z), _ = got
+                if side == "n":
+                    p.spots["keeper"] = [round(x, 3), 0.0, round(-hd + 0.97, 3), 0.0]
+                    p.wall("goods_shelf", "n", x)
+                    p.keep_out(x - 1.6, -hd, x + 1.6, -hd + 1.5)
+                else:
+                    sx = -1.0 if side == "w" else 1.0
+                    p.spots["keeper"] = [round(sx * (hw - 0.97), 3), 0.0, round(z, 3), round(-sx * math.pi / 2, 4)]
+                    p.wall("goods_shelf", side, z)
+                    p.keep_out(min(sx * hw, sx * (hw - 1.5)), z - 1.6, max(sx * hw, sx * (hw - 1.5)), z + 1.6)
+                break
         for side in ("w", "e"):
             for t in (-hd + 1.2, -hd + 3.2):
                 p.wall("goods_shelf", side, t)

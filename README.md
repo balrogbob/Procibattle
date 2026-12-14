@@ -133,6 +133,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `fps` | `folk` (8x20) | gun, bow, melee, magic, tool, fists |
 | `dungeon` | `dungeon` (8x16) | floor, wall, corner, door, stairs, prop, room, dungeon (generated layouts) |
 | `interior` | `dungeon` (8x16) | floor, wall, ceiling, stairs, fireplace, furniture, room, entrance |
+| `walkable` | `rustic` (8x16) | medieval: cottage, townhouse, tavern, smithy, chapel, watch_tower (storeys, stairs, doors) |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -754,6 +755,62 @@ print(cave.meta["sockets"]["inside"]["pos"])     # [0.0, -3.0, -5.0]
 ![furniture and fireplaces](docs/interior_furniture.png)
 
 ![walls (plain, window, door), floors, ceilings and stairs](docs/interior_pieces.png)
+
+### Walkable buildings
+
+The `walkable` kit builds whole buildings you can go into: every storey furnished, joined by
+stairs, with doors that open. It works in two steps, and the first one is plain data:
+
+- `procibattle.plan` lays a building out on the 2 m grid. A plan has a footprint, its storeys
+  (each with a height), the rooms on each storey (rectangles of cells, each of a kind), the doors
+  between rooms and the one to the outside, the windows, and the links between storeys: a
+  `straight` flight (with an approach cell in front and a landing past its top), a `spiral`
+  stair in a 2 x 2 shaft (spirals stack, one storey over the next), or a `ladder`. A link cuts
+  a hole in the floor above it. Stairs go next to walls and prefer to come up in a passage
+  (a corridor, landing or hall), not a bedroom. `plan.generate(program, seed)` gives the
+  same plan for the same seed, checks every room can be reached from the front door, and
+  `plan.ascii(floor)` draws a storey as text. A program names the footprint size, the
+  storey heights, the link and each storey's layout: `split` (rooms by area), `corridor` (a
+  corridor down the long side, two cells wide in wide buildings, rooms off both sides) or
+  `single`.
+- `walkable.build(plan, style, seed)` turns a plan into a model: a foundation, per storey a
+  floor (with its holes), outer walls with windows, inner walls, doors (`f0_door_1`... joints
+  that swing open, with `clips`), rails round the holes, a beamed ceiling, the stairs, each
+  room furnished by the interior kit (furniture keeps clear of doors, stairs and the way
+  through), and a roof. Parts are named by storey (`f1_walls`, `f1_room3/...`), so
+  `cutaway_floor` leaves out the storeys above one, the roof and that storey's ceiling.
+
+`walkable/medieval` has a `cottage`, a three-storey `townhouse` (a shop under two floors of
+rooms), a `tavern` (the hall and kitchen downstairs, bedrooms off a corridor upstairs), a
+`smithy`, a `chapel` and a four-storey `watch_tower` with a spiral stair. `floors` overrides
+the number of storeys and `furnished` false leaves the rooms empty. `meta` holds the plan,
+the storeys (`y`, `height`, part prefix), the rooms (kind, rectangle in metres, their own
+spots), the doors (part, rooms, position), the links (with points at their foot and top) and
+`spots` for the whole building: `entrance` (outside the front door, facing in), `keeper`,
+`seats`, `beds`, `hearth` and `work`. `nav.from_model` sees every storey as one grid: the
+stairs connect them, and the tests walk from the door to every room.
+
+```sh
+python -m procibattle kit --kits walkable --variants tavern,watch_tower --formats glb
+python -m procibattle kit --kits walkable --variants townhouse --param cutaway_floor=1 --formats glb
+```
+
+```python
+from procibattle import nav, registry
+from procibattle.kits import walkable
+
+inn = registry.build("walkable/medieval", "tavern", 3)
+grid = nav.from_model(inn)                       # every storey, stairs between
+route = grid.path(inn.meta["spots"]["keeper"][0][:3], inn.meta["spots"]["beds"][0][:3])
+upstairs = walkable.cutaway(inn, 1)              # for a camera looking down into storey 1
+print(walkable.plan_for("medieval", "tavern", 3).ascii(1))
+```
+
+![walkable buildings: cottage, townhouse, tavern, smithy, chapel, watch tower](docs/walkable.png)
+
+![cut away: the tavern's two storeys, the townhouse's shop and rooms, the watch tower, the chapel](docs/walkable_cutaway.png)
+
+![the tavern's walk grid, ground floor and upstairs: a route from the door to a bed](docs/walkable_nav.png)
 
 ### Recipes
 
@@ -1636,6 +1693,7 @@ python tools/make_docs.py folk        # only the folk atlas, items and character
 python tools/make_docs.py creatures   # only the creature images
 python tools/make_docs.py fps         # only the first-person weapon images
 python tools/make_docs.py interiors   # only the interior and entrance images
+python tools/make_docs.py walkable    # only the walkable building images
 python tools/make_docs.py weather     # only the decal and weather images
 python tools/make_docs.py nav         # only the walkable-area image
 python tools/make_docs.py landscape   # only the landscape, sky and water images

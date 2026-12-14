@@ -716,6 +716,35 @@ def interior_docs():
     save("entrances.png", render.contact_sheet(shots, 4))
 
 
+def walkable_docs():
+    from procibattle import nav
+    atl = texgen.atlas_image(layout="rustic", tile=64)
+    shots = [render.render(registry.build("walkable/medieval", v, 0), atl, 300, 35, 25, shadow="under")
+             for v in registry.get("walkable/medieval").variants]
+    save("walkable.png", render.contact_sheet(shots, 3))
+    shots = [render.render(registry.build("walkable/medieval", v, s, cutaway_floor=f), atl, 360, 30, 55)
+             for v, s, f in (("tavern", 0, 0), ("tavern", 0, 1), ("townhouse", 0, 0), ("townhouse", 0, 1),
+                             ("watch_tower", 0, 0), ("chapel", 0, 0))]
+    save("walkable_cutaway.png", render.contact_sheet(shots, 3))
+    m = registry.build("walkable/medieval", "tavern", 1)
+    g = nav.from_model(m)
+    x, y, z, a = m.meta["spots"]["entrance"][0]
+    start, goal = (x + np.sin(a) * 2.5, y, z + np.cos(a) * 2.5), m.meta["spots"]["beds"][0][:3]
+    route = g.path(start, goal) or []
+    imgs = []
+    for fl in m.meta["floors"]:
+        img = g.image(8, fl["y"] + 0.01)
+        for p, q in zip(route, route[1:]):
+            if abs((p[1] + q[1]) / 2 - fl["y"]) > 1.6:
+                continue
+            for t in np.linspace(0.0, 1.0, 200):
+                px = int((p[0] + (q[0] - p[0]) * t - g.origin[0]) / g.cell * 8)
+                pz = int((p[2] + (q[2] - p[2]) * t - g.origin[1]) / g.cell * 8)
+                img[max(pz - 1, 0):pz + 2, max(px - 1, 0):px + 2] = (250, 210, 60)
+        imgs.append(img)
+    save("walkable_nav.png", grid(imgs, 2, 8))
+
+
 def weather_docs():
     from procibattle import decals, weather
 
@@ -793,6 +822,7 @@ if __name__ == "__main__":
         fps_docs()
         dungeon_docs()
         interior_docs()
+        walkable_docs()
         recipes_docs()
         voxel_docs()
     elif sys.argv[1:] == ["towns"]:
@@ -811,6 +841,8 @@ if __name__ == "__main__":
         fps_docs()
     elif sys.argv[1:] == ["interiors"]:
         interior_docs()
+    elif sys.argv[1:] == ["walkable"]:
+        walkable_docs()
     elif sys.argv[1:] == ["weather"]:
         weather_docs()
     elif sys.argv[1:] == ["nav"]:
