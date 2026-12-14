@@ -22,6 +22,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
 | [Sound effects](#sound-effects) | `sfx`, `foley` | 77 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, jingles and ambient loops | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
+| [RPG content](#rpg-content) | `rpg` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees | stdlib |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
 | [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber`, `items`, `characters`, `creatures`, `dungeon` | stdlib |
@@ -1317,6 +1318,42 @@ python -m procibattle music --mood dungeon --seeds 0-1
 terrain), places, operations, commanders, callsigns, unit names like "KT-7 Bulwark" and short
 mission briefings.
 
+## RPG content
+
+`procibattle.rpg` writes the numbers and words an RPG needs, as plain JSON-ready dicts. It needs
+only the standard library. Every item, enemy and NPC names the kit model that goes with it.
+
+- **Items.** Stats for every weapon, shield, helmet, staff, consumable, tool and treasure in the
+  items kit, scaled by level. There are five rarities (common to legendary) that add prefix and
+  suffix affixes ("Venomous Longsword of the Fox") and raise the value. Legendaries get names
+  of their own.
+- **Enemies.** Health, damage, armour, attack rate and range, behaviour, resistances and
+  weaknesses, XP and a loot table for all 35 creatures, in four tiers by level. Elites are
+  named ("Ragash the Old") and tougher.
+- **Loot.** Weighted tables per creature family, plus chests, barrels and crates.
+- **Heroes.** Starting stats and kit for the fantasy character classes, and an XP curve.
+- **Quests.** Slay, boss, fetch, deliver, rescue and explore quests, with a title, the giver's
+  pitch, objectives, rewards, and lines for accept, decline, progress and complete.
+- **NPCs.** Ten roles (innkeeper, blacksmith, guard, priest...) with six personalities. Each NPC
+  has greetings, rumours, a shop with prices, and a dialogue tree whose options carry actions
+  (`open_shop`, `accept_quest:<id>`).
+- **Names.** People in four cultures, plus towns, taverns, dungeons and regions.
+
+```python
+from procibattle import rpg
+rpg.item("longsword", level=5, rarity="rare", seed=2)   # {"name": "Venomous Longsword of the Fox",
+                                                        #  "asset": "items/melee", "stats": {...}, ...}
+rpg.enemy("dire_wolf", level=6)          # health, damage, behaviour, xp, loot table...
+rpg.loot("chest", level=3, seed=9)       # {"gold": 39, "items": [...]}
+village = rpg.village(seed=1, level=2)   # town, tavern, dungeon, NPCs and their quests
+npc = village["npcs"][0]
+node = npc["tree"]["start"]              # {"text": ..., "options": [{"text", "next", "action"}]}
+```
+
+```sh
+python -m procibattle rpg --seeds 0-2 --level 4   # village_<seed>.json and tables_level4.json
+```
+
 ## Factions
 
 ![faction cards](docs/factions.png)
@@ -1445,6 +1482,9 @@ The tests check that:
 - landscapes have their style's relief and water share, queries match the vertices, scatter
   spots keep their spacing above the water, meshes face up in the wilds atlas, water tiles and
   loops; sky faces meet at their edges and the sun is where the lighting says
+- every RPG item, enemy, hero and NPC names a real kit model, and all 35 creatures have stats;
+  rarity adds affixes and value; quest text has no gaps, and dialogue trees only lead to their
+  own nodes
 - recipes build the same model from the same seed, and a new seed changes both the base and the
   added parts; pieces stand on sockets and drop onto surfaces, scaling keeps joints working,
   added parts ride the base's animations, and recipes in a folder load as the custom kit, in

@@ -21,6 +21,8 @@
             swamp, tundra): heightmap, splat texture, layer weights, walk
             grid and scatter points (.json), the wilds-textured .glb and a
             looping water texture
+  rpg       RPG content as JSON: villages (NPCs with dialogue trees and shops,
+            quests), items with rarity and affixes, enemy stats, loot, heroes
   sky       skies (day, dawn, dusk, night, overcast, storm): cubemap faces,
             a panorama and the matching lighting (.json)
   faction   complete factions: name, colours, emblem, doctrine, named roster
@@ -542,6 +544,26 @@ def cmd_sky(args):
             print(f"  {preset} {seed}: 6 x {args.size}px faces -> {folder}")
 
 
+def cmd_rpg(args):
+    from . import rpg
+
+    folder = os.path.join(args.out, "rpg")
+    os.makedirs(folder, exist_ok=True)
+    for seed in _seeds(args.seeds):
+        v = rpg.village(seed, args.level, args.quests)
+        with open(os.path.join(folder, f"village_{seed}.json"), "w", encoding="utf-8") as f:
+            json.dump(v, f, indent=1)
+        print(f"  {v['town']}: {len(v['npcs'])} NPCs, {len(v['quests'])} quests near {v['dungeon']}")
+    tables = {"items": {v: rpg.item(v, args.level, "common") for v in rpg.item_variants()},
+              "enemies": {v: rpg.enemy(v, args.level) for v in rpg.ENEMIES},
+              "heroes": {v: rpg.hero(v, args.level) for v in rpg.CLASSES},
+              "loot_tables": rpg.LOOT_TABLES, "rarities": rpg.RARITIES,
+              "xp_to_next": {n: rpg.xp_to_next(n) for n in range(1, 31)}}
+    with open(os.path.join(folder, f"tables_level{args.level}.json"), "w", encoding="utf-8") as f:
+        json.dump(tables, f, indent=1)
+    print(f"  {len(tables['items'])} items, {len(tables['enemies'])} enemies at level {args.level} -> {folder}")
+
+
 def cmd_kits(args):
     from . import registry
 
@@ -870,6 +892,13 @@ def main(argv=None):
     sp.add_argument("--tile", type=int, default=64, help="atlas tile size for the .glb")
     sp.add_argument("--water", type=int, default=128, help="water texture size (0: none)")
     sp.set_defaults(func=cmd_landscape)
+
+    sp = sub.add_parser("rpg", help="villages, quests, NPC dialogue, item and enemy stats (.json)")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0", help="one village per seed")
+    sp.add_argument("--level", type=int, default=1)
+    sp.add_argument("--quests", type=int, default=3, help="quests per village")
+    sp.set_defaults(func=cmd_rpg)
 
     sp = sub.add_parser("sky", help="skies: cubemap faces, panorama and lighting")
     sp.add_argument("--out", default="assets")
