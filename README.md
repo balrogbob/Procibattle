@@ -134,6 +134,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `dungeon` | `dungeon` (8x16) | floor, wall, corner, door, stairs, prop, room, dungeon (generated layouts) |
 | `interior` | `dungeon` (8x16) | floor, wall, ceiling, stairs, fireplace, furniture, room, entrance |
 | `walkable` | `rustic` (8x16) | medieval: cottage, townhouse, tavern, smithy, chapel, watch_tower (storeys, stairs, doors) |
+| `walkable` (modern) | `modern` (8x16) | modern: office_block, office_tower, apartment_block, walkup, mixed_use (lifts, flats, offices) |
+| `modern` | `modern` (8x16) | furniture: desks, chairs, sofas, beds, kitchens, bathrooms, shop and roof fittings |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -191,6 +193,17 @@ every glyph and word is drawn large enough to stay crisp on a 64 px tile: glyphs
 14 px with 2 px strokes, and words use the 5 x 7 font at full size.
 
 ![the neon atlas, textured and flat](docs/neon_atlas.png)
+
+The `modern` layout (8x16) is for modern buildings. Next to the shared materials (concrete,
+brick, office glass, steel, chrome, paving, lawn, wood, books, cloth, screens, solar panels…)
+it has carpets, carpet tiles, porcelain and slate tiles, terrazzo, laminate, parquet and vinyl;
+drywall, four paints, ceiling tiles and LED panels; veneer, flush, glass and lift doors, a lift
+call panel, exit and floor signs and a lobby name wall (in made-up words); four upholstery
+fabrics, linen, a duvet, a monitor, a TV, a whiteboard, a cork board and two pictures; white
+goods, a worktop, kitchen and bathroom tiles, a mirror, porcelain and mailboxes; and render,
+cladding panels and spandrel glass. Light panels, signs and screens are unlit.
+
+![the modern atlas, textured and flat](docs/modern_atlas.png)
 
 The `folk` layout (8x20) is for characters, items and creatures: six skin tones (plus green and grey),
 nine hair colours, six faces (realistic, stylized and chibi, each calm and expressive), cloth in
@@ -881,6 +894,70 @@ lay = castle.layout("fortress", 2)               # the site as data, before any 
 ![the castle cut away: the ground floor, the wall walks, the cellars and tunnel, the dungeon](docs/castle_cutaway.png)
 
 ![the pieces: gatehouse, wall tower, the keep and its dungeon](docs/castle_parts.png)
+
+### Modern buildings: offices and flats
+
+`walkable/modern` builds modern buildings you can walk through, from the cellar-less ground
+floor to the roof. The plans come from `procibattle.floorplan` and are laid out the way such
+buildings usually are:
+
+- **A core** at the back of the middle: a switchback stair (two flights round a half landing,
+  stacked up every storey), lift shafts, and in offices the toilets.
+- **A corridor** across the building in front of the core.
+- **The rest of each storey** around them:
+  - in offices: an open office (open to the corridor and full of desk pods), meeting rooms
+    behind glass, private offices and a break room;
+  - in flats: each flat with its own door off the corridor, a living room (with a kitchenette,
+    or a separate kitchen in bigger flats), bedrooms, a bathroom and often a balcony you can
+    step out onto.
+- **The ground floor:** a lobby behind glass doors on the front (a reception desk, or
+  mailboxes in flats) with shops, a cafe, a mail room or flats on either side.
+- **The roof:** a parapet, solar panels, plant and a stair head with a door out.
+
+The variants are:
+
+| Variant | Storeys | Lifts | Floors above the lobby |
+|---|---|---|---|
+| `office_block` | 2 to 3 | 1 | offices |
+| `office_tower` | 5 to 8 | 2 | offices |
+| `apartment_block` | 3 to 5 | 1 | flats |
+| `walkup` | 3 to 4 | none | flats |
+| `mixed_use` | 3 to 5 | 1 | flats, with shops and a cafe at street level |
+
+Offices have curtain walls; flats have brick, buff brick, render or cladding, the same all the
+way up. Everything is in the `modern` atlas: carpets, tiles, terrazzo and parquet; painted
+walls and ceiling tiles with light panels; flush, glass and lift doors; upholstery, bedding,
+screens, whiteboards and art; kitchen and bathroom fittings.
+
+The lifts work. Each car is a part that slides up its shaft (a `slide` joint on `y`), and each
+lift door is a pair of leaves that slide apart. `meta["lifts"]` gives each car's part, its
+place, the height of every stop and the door parts at each stop, so a game can call a lift and
+ride it. The rest of the meta is the walkable kit's: plan, rooms, doors, links, floors and
+spots. The spots are `entrance`, `work` (a desk or worktop), `seats`, `beds` and `keeper` (the
+reception desk or a counter). `cutaway_floor` opens up any storey, and `procgen.nav` /
+`nav.from_model` walks all of it, stairs included. Every piece of furniture is also an asset of
+its own: `modern/furniture`.
+
+```python
+from procibattle import floorplan, registry
+from procibattle.kits.walkable import cutaway
+
+p = floorplan.generate("office_tower", seed=2)       # just the plan: print(p.ascii(1))
+m = registry.build("walkable/modern", "apartment_block", 4)
+lift = m.meta["lifts"][0]                            # {"car", "stops", "doors", ...}
+second = cutaway(m, 1)                               # the first floor up, opened from above
+```
+
+```sh
+python -m procibattle kit --kits walkable --assets modern --variants office_tower,walkup --formats glb
+python -m procibattle kit --kits modern --formats glb                     # every piece of furniture
+```
+
+![modern buildings: an office block, an office tower, an apartment block, a walk-up, shops with flats over them](docs/modern.png)
+
+![inside: an office lobby and an office floor, flats, a walk-up, shops and a cafe, the roof](docs/modern_cutaway.png)
+
+![modern furniture](docs/modern_furniture.png)
 
 ### Arenas: interior battlefields for RTS games
 

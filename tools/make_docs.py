@@ -756,6 +756,26 @@ def arena_docs():
     save("arena_maps.png", grid(maps, 2, 6))
 
 
+def modern_docs():
+    atl = texgen.atlas_image(layout="modern", tile=64)
+    save("modern_atlas.png", grid([texgen.atlas_image(layout="modern", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+    a = "walkable/modern"
+    shots = [render.render(registry.build(a, v, s), atl, 420, yaw, pitch, shadow="under")
+             for v, s, yaw, pitch in (("office_block", 0, 35, 25), ("office_tower", 1, 35, 20),
+                                      ("apartment_block", 0, 35, 25), ("walkup", 0, 35, 25),
+                                      ("mixed_use", 0, 35, 25), ("apartment_block", 2, 215, 25))]
+    save("modern.png", render.contact_sheet(shots, 3))
+    shots = [render.render(registry.build(a, v, s, cutaway_floor=f), atl, 420, yaw, pitch)
+             for v, s, f, yaw, pitch in (("office_block", 0, 0, 30, 60), ("office_tower", 1, 2, 30, 60),
+                                         ("apartment_block", 0, 1, 30, 60), ("walkup", 0, 1, 30, 60),
+                                         ("mixed_use", 0, 0, 30, 60), ("office_block", 0, 3, 30, 55))]
+    save("modern_cutaway.png", render.contact_sheet(shots, 3))
+    from procibattle.kits import modern
+    shots = [render.render(registry.build("modern/furniture", v, 0), atl, 128, 35, 25) for v in modern.PIECES]
+    save("modern_furniture.png", render.contact_sheet(shots, 10))
+
+
 def castle_docs():
     atl = texgen.atlas_image(layout="rustic", tile=64)
     shots = [render.render(registry.build("castle/castle", v, s), atl, 420, yaw, 30, shadow="under")
@@ -853,6 +873,7 @@ if __name__ == "__main__":
         interior_docs()
         walkable_docs()
         castle_docs()
+        modern_docs()
         arena_docs()
         recipes_docs()
         voxel_docs()
@@ -878,6 +899,8 @@ if __name__ == "__main__":
         castle_docs()
     elif sys.argv[1:] == ["arena"]:
         arena_docs()
+    elif sys.argv[1:] == ["modern"]:
+        modern_docs()
     elif sys.argv[1:] == ["weather"]:
         weather_docs()
     elif sys.argv[1:] == ["nav"]:
