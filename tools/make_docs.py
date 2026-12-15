@@ -1079,7 +1079,15 @@ def alien_docs():
 
 
 def furrian_docs(atl):
-    from procibattle import alien, furrian, landing, space
+    from procibattle import alien, civ, furrian, landing, space
+    # one race in each era, every caste
+    shots, labels = [], []
+    for era in civ.ERAS:
+        sp = alien.species("furrian", 2, 1, era)
+        for caste in civ.CASTES:
+            shots.append(render.render(alien.build(sp, 2, caste), atl, 170, 60, 15))
+            labels.append(f"{era} {civ.title(era, caste)}")
+    save("furrian_eras.png", render.contact_sheet(shots, 5, labels=labels))
     # every race, as a worker, a hunter, a warrior and an elder
     shots, labels = [], []
     for a in [a for a, d in furrian.ARCHETYPES.items() if d.get("folk")]:
@@ -1093,11 +1101,14 @@ def furrian_docs(atl):
     shots = [render.render(alien.build(sp, 1, "warrior" if sp.get("culture") else None), atl, 200, 60, 20)
              for sp in rows]
     save("furrian_world.png", render.contact_sheet(shots, 4, labels=[f"{sp['name']} ({sp['label']})" for sp in rows]))
-    # on all fours, then reared up: walk, walk_up, run_up, attack_up, die_up
+    # on all fours, then reared up: walk, rise, walk_up, attack_up, die_up; a modern soldier's shoot_up
     m = alien.build(alien.species("furrian", 2, 1), 3, "warrior")
-    c = alien.clips(m, ["walk", "rise", "walk_up", "attack_up", "die_up"])
+    kinds = ["walk", "rise", "walk_up", "attack_up", "die_up"]
+    c = alien.clips(m, kinds)
+    c["shoot_up"] = alien.clips(alien.build(alien.species("furrian", 2, 1, "modern"), 3, "warrior"),
+                                ["shoot_up"])["shoot_up"]
     shots = []
-    for k in ("walk", "rise", "walk_up", "attack_up", "die_up"):
+    for k in kinds + ["shoot_up"]:
         fr = c[k]["models"]
         shots += [render.render(f, atl, 150, 75, 10, centre=None) for f in fr[::max(1, len(fr) // 6)][:6]]
     save("furrian_clips.png", render.contact_sheet(shots, 6))
@@ -1354,5 +1365,7 @@ if __name__ == "__main__":
         landscape_docs()
     elif sys.argv[1:] == ["recipes"]:
         recipes_docs()
+    elif sys.argv[1:] == ["furrian"]:
+        furrian_docs(texgen.atlas_image(layout="alien", tile=64))
     else:
         main()

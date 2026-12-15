@@ -866,12 +866,13 @@ def cmd_alien(args):
     os.makedirs(folder, exist_ok=True)
     img = None
     for world in _seeds(args.worlds):
-        rows = alien.roster(args.theme, world, args.count or None)
+        rows = alien.roster(args.theme, world, args.count or None, args.era)
         foes = alien.register_foes(rows)
-        out = {"theme": args.theme, "world": world, "species": rows,
+        out = {"theme": args.theme, "world": world, "era": args.era, "species": rows,
                "foes": {v: rpg.enemy(v, args.level) for v in foes},
                "models": {sp["id"]: alien.model_ref(sp) for sp in rows}}
-        path = os.path.join(folder, f"{args.theme}_world{world}.json")
+        stem = f"{args.theme}_world{world}" + (f"_{args.era}" if args.era else "")
+        path = os.path.join(folder, f"{stem}.json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(out, f, indent=1)
         print(f"  world {world}: " + ", ".join(f"{sp['name']} ({sp['label']})" for sp in rows))
@@ -885,7 +886,7 @@ def cmd_alien(args):
                 img = texgen.atlas_image(layout=alien.LAYOUT, tile=64)
             shots = [render.render(alien.build(sp, 1, "warrior" if sp.get("culture") else None), img, args.sheet,
                                    azimuth=60, elevation=20) for sp in rows]
-            pngio.write_png(os.path.join(folder, f"{args.theme}_world{world}.png"), render.contact_sheet(
+            pngio.write_png(os.path.join(folder, f"{stem}.png"), render.contact_sheet(
                 shots, 4, labels=[f"{sp['name']} ({sp['label']})" for sp in rows]))
     print(f"  -> {folder} (models: procibattle kit --kits alien --assets species --variants {args.theme} "
           f"--seeds WORLD --param index=N)")
@@ -1335,6 +1336,8 @@ def main(argv=None):
     sp.add_argument("--out", default="assets")
     sp.add_argument("--worlds", default="0", help="world seeds (one roster each)")
     sp.add_argument("--count", type=int, default=0, help="species per world (0: the theme's own)")
+    sp.add_argument("--era", default=None, choices=["tribal", "modern", "scifi", "space"],
+                    help="how far the world's folk have come (default tribal)")
     sp.add_argument("--level", type=int, default=1, help="level of the foe stats")
     sp.add_argument("--sheet", type=int, default=160, help="picture of each world's species, pixels a cell (0: none)")
     sp.set_defaults(func=cmd_alien)

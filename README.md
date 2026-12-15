@@ -1649,9 +1649,10 @@ their wildlife.
 - **A world's roster.** `roster(theme, world)` gives a world its species, one for each of the
   theme's slots (grazers, hunters, an apex, critters and flyers). The species are different
   archetypes where possible. Ids are `"<theme>-<world>-<k>"`.
-- **Building.** `build(species, individual)` makes the model in the `alien` atlas (111
+- **Building.** `build(species, individual)` makes the model in the `alien` atlas (137
   materials: scales, hides, down, chitin, membranes, eyes, prehistoric plants, rocks, ores,
-  and the furrian folk's fur, cloth, leather, metals and woods). `individual` varies each
+  and the folk's fur, cloth, leather, metals and woods, plus uniforms, camouflage, kevlar,
+  space suits, plate armour, tech panels, visors and glowing energy). `individual` varies each
   animal's size a little. `clips(model)` gives `idle`, `walk`,
   `run`, `attack`, `hit` and `die`. The feet stay on the ground, and flyers hover. Every model
   carries a `voice` of foley sounds (bellow, screech and honk are new).
@@ -1677,11 +1678,14 @@ registry.build("alien/species", "prehistoric", 7, index=2, individual=5)   # the
 ```
 
 **Planets.** `space.planet()` gives some worlds with life a `theme`. Of the terran, ocean and
-jungle worlds without cities, about 45% are `"prehistoric"` and 30% `"furrian"`. Settled worlds
-keep their towns. Pass `theme=` to choose. On a themed world, `Landing` swaps temperate, swamp, coast and
-highland sites for the theme's region style (`space.THEME_STYLES`); its deserts and ice stay.
-`Landing.wildlife()` populates the site, away from the pad, and `preview.landing_view` draws
-the animals.
+jungle worlds without cities, about 45% are `"prehistoric"` and 30% `"furrian"` (tribal). About
+40% of settled life worlds are home to a race instead of humans: `"furrian"`, with an `era` of
+`modern`, `scifi` or `space` (see eras, below). Their towns follow it: `modern` towns, or
+`cyber` towns for the later eras. The other settled worlds keep human towns. Pass `theme=` and
+`era=` to choose; `Planet.info()` and galaxy bodies carry both. On a themed world, `Landing`
+swaps temperate, swamp, coast and highland sites for the theme's region style
+(`space.THEME_STYLES`); its deserts and ice stay. `Landing.wildlife()` populates the site, away
+from the pad, and `preview.landing_view` draws the animals.
 
 **The prehistoric region style** has moss and fern ground, mud flats, tree-fern and conifer
 forest, and rivers. It is filled from the `prehistoric` kit (alien atlas):
@@ -1731,7 +1735,7 @@ furred animals of their world. Each world has three races and five kinds of anim
   `beast.clips(wolf, beast.UPRIGHT)`.
 - **Culture.** Each race has its own culture: two cloth dyes, a leather, its metalwork (stone,
   bronze or iron, which sets blades, fittings and armour), an ornament, face paint, and the
-  arms each caste carries.
+  arms each caste carries. A culture belongs to an era (below).
 - **Castes.** `build(species, individual, caste)` dresses one:
   - `worker`: a belt, a satchel and a tool
   - `hunter`: a harness, a quiver, and a spear or bow
@@ -1741,15 +1745,17 @@ furred animals of their world. Each world has three races and five kinds of anim
 
   The held item is the part `held_r`, in the right hand's socket. The shield is the part
   `shield`, on the left forearm. `meta["held"]` names both, and `meta["damage_type"]` follows
-  the weapon.
+  the weapon. Reared up, the held item is carried upright whatever the arm does, swung in
+  `attack_up`, and shouldered and fired in `shoot_up`.
 - **Animals:** antlerbuck and woolback (grazers), prowler and packhound (hunters), burrower
   (critters) and duskwing (bat-winged flyers).
 - **On a world.** A furrian world keeps the ordinary landscapes: grassland, forest and hills.
   `Landing.wildlife()` adds the herds, plus bands of folk out hunting (hunters led by a
   warrior). Each band member has a `caste`.
 - **As foes.** `register_foes` adds each race's fighting castes as `"<id>-hunter"` (a pack, or
-  ranged with a bow), `"<id>-warrior"` and `"<id>-chief"` (a boss). Their models are dressed
-  for the caste.
+  ranged with a bow or gun), `"<id>-warrior"` and `"<id>-chief"` (a boss). Their models are
+  dressed for the caste. In a later era the ids are `"<id>-<era>-<caste>"`, with more health
+  and harder-hitting arms, and the display name uses the era's title ("Vargen marine").
 
 ```python
 from procibattle import alien, registry
@@ -1760,11 +1766,44 @@ m.meta["held"]                                       # {"right": "axe", "left": 
 registry.build("alien/species", "furrian", 2, index=0, individual=5, caste="elder")
 ```
 
+##### Eras: from spears to starships
+
+`procibattle.civ` dresses any intelligent race (the furrian folk now, and later themes) for
+how far its people have come. The body stays the same; the clothes, kit, arms and titles change:
+
+| era | titles (worker, hunter, warrior, elder, chief) | dress | arms |
+| --- | --- | --- | --- |
+| `tribal` | worker, hunter, warrior, elder, chief | belts, harness, tunics, mantles | tools, spears, bows, axes |
+| `modern` | worker, scout, soldier, elder, commander | jackets, flak, helmets, caps | wrenches, rifles, shotguns |
+| `scifi` | technician, ranger, trooper, sage, commander | jumpsuits, armour, visors | scanners, blasters |
+| `space` | crew, pilot, marine, envoy, captain | space suits, helmets, life packs | cutters, energy weapons |
+
+Each race's culture in an era picks its uniform and suit colours, armour, energy glow (blue,
+red, green or violet: blades, visors and energy shields) and the arms of each caste.
+
+- `alien.roster(theme, world, era=...)`, `alien.species(..., era=...)` and
+  `make_species(..., era=...)` give the same races at another level of development.
+- `build(species, individual, caste)` sets `meta["era"]`, `meta["title"]`, `meta["held"]`,
+  `meta["ranged"]` and `meta["damage_type"]`.
+- Both alien assets take `era`: `registry.build("alien/species", "furrian", 2, index=0,
+  era="space", caste="warrior")`.
+- `python -m procibattle alien furrian --worlds 2 --era scifi`.
+
+```python
+from procibattle import alien, civ
+sp = alien.species("furrian", 2, 1, era="modern")
+soldier = alien.build(sp, 3, "warrior")           # meta["title"] == "soldier"
+clips = alien.clips(soldier, ["shoot_up"])        # shoulders the rifle and fires
+civ.ERAS, civ.CASTES, civ.title("space", "chief")  # ..., "captain"
+```
+
+![one race in each era: tribal, modern, scifi and space, every caste](docs/furrian_eras.png)
+
 ![every race as a worker, hunter, warrior and elder](docs/furrian_folk.png)
 
 ![a furrian world's races and animals](docs/furrian_world.png)
 
-![a houndfolk warrior: walking on all fours, rising, walking reared up, striking and falling](docs/furrian_clips.png)
+![a warrior walking, rising, walking reared up, striking and falling; a modern soldier shooting](docs/furrian_clips.png)
 
 ![a hunting party in the woods of a furrian world](docs/furrian_landing.png)
 

@@ -6,7 +6,7 @@ landings and foes."""
 import importlib.util
 import unittest
 
-from procibattle import alien, atlas, beast, furrian, registry, rpg, space
+from procibattle import alien, atlas, beast, civ, registry, rpg, space
 
 ALIEN = set(atlas.layout("alien").slots)
 HAVE_NUMPY = importlib.util.find_spec("numpy") is not None
@@ -97,15 +97,16 @@ class FurrianTests(unittest.TestCase):
         self.assertTrue({"grazer", "hunter"} <= set(roles))
         self.assertEqual(len({sp["archetype"] for sp in rows[:3]}), 3)
         for sp in rows[:3]:
-            self.assertEqual(set(sp["castes"]), set(furrian.CASTES))
-            self.assertIn(sp["culture"]["tech"], furrian.TECHS)
+            self.assertEqual(set(sp["castes"]), set(civ.CASTES))
+            self.assertEqual(sp["era"], "tribal")
+            self.assertIn(sp["culture"]["tech"], civ.TECHS)
         self.assertNotEqual([sp["archetype"] for sp in rows[:3]],
                             [sp["archetype"] for sp in alien.roster("furrian", 9)[:3]])
 
     def test_castes_dress_and_arm(self):
         sp = alien.species("furrian", 4, 0)
         plain = alien.build(sp, 0, "worker")
-        for caste in furrian.CASTES:
+        for caste in civ.CASTES:
             with self.subTest(caste=caste):
                 m = alien.build(sp, 2, caste)
                 self.assertEqual(m.meta["caste"], caste)
@@ -170,6 +171,82 @@ class FurrianTests(unittest.TestCase):
         m = registry.build("alien/archetype", "pridefolk", 2, caste="elder")
         self.assertEqual(m.meta["caste"], "elder")
         self.assertIn("rise", registry.get("alien/archetype").clips("stagfolk", 1))
+
+
+class EraTests(unittest.TestCase):
+    def test_every_era_dresses_every_caste(self):
+        for era in civ.ERAS:
+            sp = alien.species("furrian", 4, 0, era)
+            self.assertEqual(sp["era"], era)
+            self.assertEqual(sp["culture"]["era"], era)
+            for caste in civ.CASTES:
+                with self.subTest(era=era, caste=caste):
+                    m = alien.build(sp, 2, caste)
+                    self.assertEqual(m.meta["era"], era)
+                    self.assertEqual(m.meta["title"], civ.title(era, caste))
+                    self.assertLessEqual(mats(m), ALIEN)
+                    self.assertAlmostEqual(low(m), 0.0, delta=0.03)
+                    held = m.meta["held"]["right"]
+                    self.assertEqual(held, sp["culture"]["arms"][caste])
+                    self.assertEqual(m.meta["ranged"], held in civ.RANGED)
+                    if held:
+                        self.assertIn(held, civ.DAMAGE)
+        # the same people: the body does not change with the era
+        a, b = alien.species("furrian", 4, 0), alien.species("furrian", 4, 0, "space")
+        self.assertEqual((a["name"], a["archetype"], a["spec"]), (b["name"], b["archetype"], b["spec"]))
+        self.assertIn(b["culture"]["arms"]["hunter"], civ.RANGED)  # spacefaring hunters shoot
+
+    def test_shoot_up_aims_the_held_item(self):
+        m = alien.build(alien.species("furrian", 4, 0, "modern"), 1, "warrior")
+        clips = alien.clips(m, ["shoot_up", "walk_up"])
+        self.assertIn("shoot_up", beast.UPRIGHT)
+
+        aim = clips["shoot_up"]["models"][4]
+        carry = clips["walk_up"]["models"][0]
+        for f, forward in ((aim, True), (carry, False)):
+            lo, hi = _bounds(f, "held_r")
+            span = [hi[i] - lo[i] for i in range(3)]
+            self.assertEqual(span[2] > span[1], forward)
+
+    def test_later_eras_are_harder_foes(self):
+        from procibattle import encounters
+        rows = alien.roster("furrian", 7, era="space")
+        ids = alien.register_foes(rows)
+
+        def forget():
+            for v in ids:
+                for table in (rpg.ENEMIES, rpg.ENEMY_ASSET, rpg.ENEMY_MODEL, rpg.DISPLAY):
+                    table.pop(v, None)
+            encounters.POOLS.pop("furrian-7", None)
+        self.addCleanup(forget)
+        folk = rows[0]
+        v = f"{folk['id']}-space-warrior"
+        self.assertIn(v, ids)
+        e = rpg.enemy(v, 3)
+        self.assertEqual(e["model"]["params"], {"index": 0, "era": "space", "caste": "warrior"})
+        self.assertIn("marine", rpg.DISPLAY[v])
+        m = registry.build(e["model"]["asset"], e["model"]["variant"], e["model"]["seed"], **e["model"]["params"])
+        self.assertEqual((m.meta["era"], m.meta["caste"]), ("space", "warrior"))
+
+    def test_settled_worlds_can_be_races(self):
+        self.assertEqual(space.ERAS, civ.ERAS)
+        seen = {(p.theme, p.era) for p in (space.planet("terran", s) for s in range(40)) if p.inhabited}
+        self.assertIn((None, None), seen)
+        self.assertTrue({e for t, e in seen if t == "furrian"} & {"modern", "scifi", "space"})
+        p = space.planet("terran", 3, theme="furrian", inhabited=True, era="scifi")
+        self.assertEqual(p.info()["era"], "scifi")
+        self.assertEqual(space.planet("terran", 3, theme="furrian", inhabited=False).era, "tribal")
+        self.assertIsNone(space.planet("terran", 3, theme="prehistoric").era)
+        with self.assertRaises(ValueError):
+            space.planet("terran", 3, theme="furrian", era="stone")
+
+
+def _bounds(f, part):
+    """The bounds of one part of a posed model, in the world."""
+    from procibattle.mesh import Mesh
+    out = Mesh()
+    out.merge(f.parts[part].mesh, f.world_matrix(part))
+    return out.bounds()
 
 
 class PlanTests(unittest.TestCase):
