@@ -1649,7 +1649,7 @@ their wildlife.
 - **A world's roster.** `roster(theme, world)` gives a world its species, one for each of the
   theme's slots (grazers, hunters, an apex, critters and flyers). The species are different
   archetypes where possible. Ids are `"<theme>-<world>-<k>"`.
-- **Building.** `build(species, individual)` makes the model in the `alien` atlas (170
+- **Building.** `build(species, individual)` makes the model in the `alien` atlas (176
   materials: scales, hides, down, chitin, membranes, eyes, prehistoric plants, rocks, ores,
   and the folk's fur, cloth, leather, metals and woods, plus uniforms, camouflage, kevlar,
   space suits, plate armour, tech panels, visors and glowing energy, and horror flesh, sinew,
@@ -1924,6 +1924,61 @@ python -m procibattle alien cybernetic --worlds 1-2 --era space
 
 ![landed on a cybernetic world](docs/cybernetic_landing.png)
 
+#### Robotic worlds: machines all the way through
+
+`procibattle.robotic` adds the `robotic` theme. Nothing here was ever flesh: bodies are painted
+panels over dark servo joints, even inside the mouth. Each world has three races and six kinds
+of machine that run wild.
+
+- **Robot parts** (in `alien.PARTS`, for any theme): `head_box` (the head in a box, its face a
+  screen with two lights or a lit visor slit), `chassis` (a boxy shell over the back),
+  `joint_caps` (servo balls over every limb joint), `power_core` (a glowing core in a chrome
+  ring) and `sensor_dish`. Robots also use the cybernetic parts: optics, jaw plates, spines,
+  back arms, vents, aerials and tail blades. Flyers can have `wings="metal"` (their coat).
+- **Materials** (6 more in the `alien` atlas): painted panels in white, yellow, red, blue and
+  black with seams, screws and chipped edges, and servo.
+- **Races** (role `folk`): boltfolk (boxy, screen-faced), sparkfolk (lean, a power core, many
+  aerials) and framefolk (big, a chassis, a back arm and a sensor dish). They are dressed by
+  `procibattle.civ` for their era like any folk; in space they fly `lattice` ships.
+- **Machines:** hauler (a loader with a visor and vents), hunterbot (a black or red stalker with
+  an optic and a tail blade), mite (small, box-headed), titan (a two-legged apex with two
+  machine arms), crawlbot (a plated walker on eight legs) and drone (metal wings, an optic).
+- **The ground.** The `robotic` region style: plated ground, iron, gravel and salt flats,
+  filled from the `robotic` kit:
+
+| asset | variants |
+| --- | --- |
+| `robotic/plant` | solar_tree, fiber_grass, beacon, crystal_array, dish_flower, conduit (crowns sway) |
+| `robotic/rock` | factory_shell, data_spire, walker_wreck, panel_slab, rail, dome |
+
+- **Planets.** About 3% of wild life worlds are `robotic`; settled worlds can be home to a
+  robotic race in a later era.
+
+`beast` bodies have a new material field, `mouth` (inside the jaw; default `maw`).
+
+```python
+from procibattle import alien, registry
+rows = alien.roster("robotic", world=2)               # three races, then six machines
+m = alien.build(rows[0], 2, caste="warrior")
+registry.build("robotic/rock", "walker_wreck", 4)
+```
+
+```sh
+python -m procibattle alien robotic --worlds 1-2 --era scifi
+```
+
+![a robotic world's races and machines](docs/robotic_world1.png)
+
+![another world](docs/robotic_world2.png)
+
+![every archetype and its parts](docs/robotic_archetypes.png)
+
+![one world's races as warriors in each era](docs/robotic_eras.png)
+
+![the robotic kit: built plants, spires and wrecks](docs/robotic_kit.png)
+
+![landed on a robotic world](docs/robotic_landing.png)
+
 #### Fleets: race ships, orbitals and space factions
 
 `procibattle.fleet` puts the spacefaring races into space. A **faction** is a people of the
@@ -1938,7 +1993,7 @@ builds looks (a hull **style**), its culture the trim and the colour of its driv
 | `augmented` | cybernetic | grey plates with grafted flesh and cables | delta | nozzles, red | railguns |
 | `lattice` | robotic | boxy modules in open trusses | solar panels | blocks, green | ion (tough, slow) |
 
-Cybernetic factions fly `augmented` ships; the robotic theme (next) will fly `lattice` ones.
+Each alien race flies its theme's style; humans fly `plated` ships.
 
 - **Ships** (`fleet.ship(cls, seed, style, trim, glow)`, along +z): fighter, scout, gunship,
   shuttle, freighter (containers), miner (drill and arms), frigate, cruiser (spine), carrier

@@ -28,14 +28,17 @@ back tentacles, ribbed pipes, bare ribs, an elongated crown, blisters,
 mandibles and one mismatched limb (a scythe, a claw or tentacles); and
 the cybernetic parts: a glowing optic, a jaw plate, riveted plating, a
 lit metal spine, a machine arm on the back, exhaust vents, cables, leg
-braces, aerials, a tail blade and grafted synthetic muscle.
+braces, aerials, a tail blade and grafted synthetic muscle; and the
+robotic parts: a boxed head with a screen face, a chassis, joint caps, a
+power core and a sensor dish.
 
 Themes: "prehistoric" (big reptiles and giant bugs, no intelligent life),
 "furrian" (four-legged folk of animal-like races who rear up on their
 hind legs, and furred animals; see procibattle.furrian) and "horror"
 (biomechanical cosmic horror: mismatched bodies, eyes by the dozen,
 tentacles, ribbed pipes; see procibattle.horror) and "cybernetic"
-(flesh and machine; see procibattle.cybernetic). Folk species
+(flesh and machine; see procibattle.cybernetic) and "robotic" (machines
+all the way through; see procibattle.robotic). Folk species
 (role "folk") have an era (procibattle.civ: tribal, modern, scifi or
 space) and a culture, and an individual is also a caste: build(sp, seed,
 caste="warrior") dresses and arms it, and clips() gives its clips on all
@@ -45,7 +48,7 @@ world's races at another level of development.
 
 import math
 
-from . import beast, civ, cybernetic, furrian, horror
+from . import beast, civ, cybernetic, furrian, horror, robotic
 from .beast import cone, eye, sheet, tube
 from .mesh import Mesh, box, cylinder, sphere
 from .names import Names
@@ -223,12 +226,15 @@ THEMES = {
     "furrian": furrian.THEME,
     "horror": horror.THEME,
     "cybernetic": cybernetic.THEME,
+    "robotic": robotic.THEME,
 }
 ARCHETYPES.update(furrian.ARCHETYPES)
 ARCHETYPES.update(horror.ARCHETYPES)
 ARCHETYPES.update(cybernetic.ARCHETYPES)
+ARCHETYPES.update(robotic.ARCHETYPES)
 COATS.update(horror.COATS)
 COATS.update(cybernetic.COATS)
+COATS.update(robotic.COATS)
 
 
 # --------------------------------------------------------------------------- species
@@ -285,7 +291,8 @@ def make_species(theme, archetype, seed=0, name=None, era=None):
                     belly=belly if rng.random() < 0.5 else None)
     elif plan == "flyer":
         glass = a.get("wings") == "glass"
-        wing = "membrane_dark" if a.get("wings") == "dark" else "membrane" if rng.random() < 0.5 else "membrane_pale"
+        wing = ("membrane_dark" if a.get("wings") == "dark" else coat if a.get("wings") == "metal"
+                else "membrane" if rng.random() < 0.5 else "membrane_pale")
         spec.update(eyes="eye_compound" if glass else eyes, wing_mat="membrane_pale" if glass else wing,
                     beak_mat=horn, feet="claw")
     spec.update(a.get("fixed", {}))
@@ -1246,10 +1253,85 @@ def muscle_graft(m, k, accent, spec, count=2):
             mesh.merge(box(w * 0.04, w * 0.12, w * 0.04, "chrome", center=p))
 
 
+# --------------------------------------------------------------------------- robotic parts
+#
+# Whole machines: a boxed head with a screen for a face, a chassis over the
+# back, caps over every joint, a glowing power core, a sensor dish. They
+# take the body's coat (a painted panel) and the species' light, spec["glow"].
+
+def head_box(m, k, accent, spec, face="screen"):
+    """The head inside a box, its front a screen (face "screen") or a visor slit ("visor")."""
+    name, mesh = _part_mesh(m, "head", "thorax")
+    (x0, y0, z0), (x1, y1, z1) = mesh.bounds()
+    w, h, d = (x1 - x0) * 1.1, (y1 - y0) * 0.85, (z1 - z0) * 0.75
+    c = ((x0 + x1) / 2, y0 + (y1 - y0) * 0.55, z1 - d * 0.55)
+    coat = spec.get("coat") or spec.get("shell") or "robo_white"
+    mesh.merge(box(w, h, d, {"default": coat, "front": "servo"}, center=c, top=(0.9, 0.9)))
+    if face == "visor":
+        mesh.merge(box(w * 0.8, h * 0.18, d * 0.05, _glow(spec), center=(c[0], c[1] + h * 0.1, c[2] + d * 0.5)))
+    else:
+        mesh.merge(box(w * 0.75, h * 0.6, d * 0.04, "screen", center=(c[0], c[1], c[2] + d * 0.5)))
+        for sd in (-1, 1):
+            mesh.merge(box(w * 0.12, h * 0.12, d * 0.05, _glow(spec), center=(c[0] + sd * w * 0.18, c[1] + h * 0.08,
+                                                                           c[2] + d * 0.52)))
+
+
+def chassis(m, k, accent, spec, size=1.0):
+    """A boxy shell over the back: the body becomes a machine's frame."""
+    name, mesh, w, z0, z1 = _back(m)
+    (_, y0, _), (_, y1, _) = mesh.bounds()
+    L = z1 - z0
+    yc = y0 + (y1 - y0) * 0.62
+    coat = spec.get("coat") or spec.get("shell") or "robo_white"
+    mesh.merge(box(w * 1.08 * size, (y1 - y0) * 0.5, L * 0.72, {"default": coat, "bottom": "servo"},
+                   center=(0.0, yc, (z0 + z1) / 2 + L * 0.03), top=(0.85, 0.92)))
+    mesh.merge(box(w * 0.3, (y1 - y0) * 0.06, L * 0.5, spec.get("belly", "robo_black"),
+                   center=(0.0, yc + (y1 - y0) * 0.27, (z0 + z1) / 2)))
+
+
+def joint_caps(m, k, accent, spec):
+    """A ball of servo over the top of every limb joint."""
+    for n, part in m.parts.items():
+        if not n.startswith(("upper_", "lower_", "arm_", "femur_")):
+            continue
+        mesh = part.mesh
+        (x0, y0, z0), (x1, y1, z1) = mesh.bounds()
+        r = max(0.01, max(x1 - x0, z1 - z0) * 0.55)
+        top = ((x0 + x1) / 2, y1 - r * 0.4, (z0 + z1) / 2)
+        mesh.merge(sphere(r, "servo", 3, 6, center=top))
+
+
+def power_core(m, k, accent, spec, size=0.2):
+    """A glowing core in a ring frame, set into the chest or the back."""
+    name, mesh, w, z0, z1 = _back(m)
+    shape = _verts(mesh)
+    L = z1 - z0
+    z = z1 - L * 0.4
+    y = _top(shape, z, L * 0.06)
+    r = max(w * 0.2, size * k * 0.3)
+    mesh.merge(cylinder(r * 1.25, r * 1.25, r * 0.35, "chrome", 10, "y", (0.0, y + r * 0.1, z)))
+    mesh.merge(cylinder(r, r, r * 0.45, _glow(spec), 10, "y", (0.0, y + r * 0.15, z)))
+
+
+def sensor_dish(m, k, accent, spec, size=0.3):
+    """A small dish on a mast over the hips."""
+    name, mesh, w, z0, z1 = _back(m)
+    shape = _verts(mesh)
+    L = z1 - z0
+    z = z0 + L * 0.3
+    y = _top(shape, z, L * 0.06)
+    s = max(w * 0.4, size * k)
+    mesh.merge(cylinder(s * 0.05, s * 0.05, s * 0.6, "servo", 6, "y", (0.0, y + s * 0.3, z)))
+    mesh.merge(cylinder(s * 0.08, s * 0.5, s * 0.18, "cyber_plate", 10, "y", (0.0, y + s * 0.7, z),
+                        cap_mats=("chrome", "cyber_plate")))
+    mesh.merge(sphere(s * 0.06, _glow(spec), 2, 5, center=(0.0, y + s * 0.9, z)))
+
+
 PARTS = {f.__name__: f for f in (frill, nose_horn, brow_horns, crest_tube, crest_fan, dome, extra_eyes, antennae,
                                   plates, sail, spikes, osteoderms, shoulder_spikes, quill_crest, tail_club,
                                   tail_spikes, tail_fan, tail_sting, long_abdomen, eye_cluster, body_eyes,
                                   stalk_eyes, face_tentacles, back_tentacles, pipes, ribs, crown, pustules,
                                   mandibles, odd_limb, cyber_eye, jaw_plate, plating, spine_rail, back_arm,
-                                  vents, cables, leg_braces, antenna_array, tail_blade, muscle_graft)}
+                                  vents, cables, leg_braces, antenna_array, tail_blade, muscle_graft, head_box,
+                                  chassis, joint_caps, power_core, sensor_dish)}
 

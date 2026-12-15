@@ -6,7 +6,7 @@ landings and foes."""
 import importlib.util
 import unittest
 
-from procibattle import alien, atlas, beast, civ, cybernetic, horror, registry, rpg, space
+from procibattle import alien, atlas, beast, civ, cybernetic, horror, registry, robotic, rpg, space
 
 ALIEN = set(atlas.layout("alien").slots)
 HAVE_NUMPY = importlib.util.find_spec("numpy") is not None
@@ -374,6 +374,55 @@ class CyberneticTests(unittest.TestCase):
         self.assertIn("cybernetic", {space.planet("terran", s).theme for s in range(80)})
         site = landing.Landing(space.planet("terran", 1, theme="cybernetic"), seed=1, size=64)
         self.assertEqual(site.style, "cybernetic")
+        self.assertTrue(site.wildlife())
+
+
+class RoboticTests(unittest.TestCase):
+    def test_roster_has_races_then_machines(self):
+        rows = alien.roster("robotic", 3)
+        self.assertEqual(len(rows), robotic.THEME["count"])
+        self.assertEqual([sp["role"] for sp in rows[:3]], ["folk"] * 3)
+        self.assertTrue({"grazer", "hunter", "apex", "critter", "flyer"} <= {sp["role"] for sp in rows})
+        self.assertEqual(rows, alien.roster("robotic", 3))
+
+    def test_machines_all_through(self):
+        parts = {p["part"] for arch in robotic.ARCHETYPES for s in range(4)
+                 for p in alien.make_species("robotic", arch, s)["parts"]}
+        self.assertTrue({"head_box", "chassis", "joint_caps", "power_core", "sensor_dish"} <= parts)
+        flesh = {"maw", "flesh_red", "flesh_pale", "membrane", "membrane_pale", "fur_grey", "belly_cream"}
+        for arch in robotic.ARCHETYPES:
+            with self.subTest(archetype=arch):
+                m = alien.build(alien.make_species("robotic", arch, 1))
+                self.assertLessEqual(mats(m), ALIEN)
+                self.assertFalse(mats(m) & flesh, "nothing here was ever flesh")
+                for kind, clip in alien.clips(m).items():
+                    self.assertGreater(min(beast.lowest(f) for f in clip["models"]), -1e-3, kind)
+        sp = alien.make_species("robotic", "boltfolk", 1)
+        head = {t[6] for t in alien.build(sp).parts["head"].mesh.tris}
+        self.assertTrue(head & {"screen", sp["glow"]})  # a face of light
+
+    def test_races_have_eras_and_fleets(self):
+        for era in civ.ERAS:
+            m = alien.build(alien.species("robotic", 5, 0, era), 1, "warrior")
+            self.assertEqual((m.meta["era"], m.meta["caste"]), (era, "warrior"))
+            self.assertAlmostEqual(low(m), 0.0, delta=0.03)
+        from procibattle import fleet
+        self.assertEqual(fleet.faction("robotic", 5, "space", 0)["style"], "lattice")
+
+    def test_kit_and_world(self):
+        for a in registry.assets(kit="robotic"):
+            for v in a.variants:
+                with self.subTest(asset=a.id, variant=v):
+                    m = a.build(v, 2)
+                    self.assertLessEqual(mats(m), ALIEN)
+                    self.assertLess(low(m), 0.06)
+                    self.assertGreater(m.meta["height"], 0.1)
+        self.assertIn("sway", registry.get("robotic/plant").clips("solar_tree", 1))
+        from procibattle import landing, region
+        self.assertEqual(region.STYLES["robotic"]["flora"], "robotic")
+        self.assertIn("robotic", {space.planet("terran", s).theme for s in range(120)})
+        site = landing.Landing(space.planet("terran", 1, theme="robotic"), seed=1, size=64)
+        self.assertEqual(site.style, "robotic")
         self.assertTrue(site.wildlife())
 
 

@@ -618,7 +618,7 @@ TEMPERAMENTS = {  # how a faction behaves towards strangers: (attitude, what it 
 CREW_CASTES = {"captain": "chief", "pilot": "hunter", "marine": "warrior", "crew": "worker", "envoy": "elder"}
 HUMAN_CREW = {"captain": "corpo", "pilot": "netrunner", "marine": "street_samurai", "crew": "medtech",
               "envoy": "corpo"}
-RACE_THEMES = ["human", "furrian", "horror", "cybernetic"]  # with a STYLE each; more as alien themes are added
+RACE_THEMES = ["human", "furrian", "horror", "cybernetic", "robotic"]  # each with a STYLE
 
 
 def faction(theme="human", world=0, era="space", seed=0, name=None, temperament=None):
@@ -796,7 +796,8 @@ def npc(f, role="trader", seed=0, player="traveller"):
 
 # --------------------------------------------------------------------------- in a galaxy
 
-GALAXY_RACES = {"human": 4, "furrian": 2, "horror": 2, "cybernetic": 2}  # how often a territory's faction is each race
+# how often a galaxy territory's faction is each race
+GALAXY_RACES = {"human": 4, "furrian": 2, "horror": 2, "cybernetic": 2, "robotic": 2}
 
 
 def galaxy_faction(g, k):

@@ -914,5 +914,51 @@ def cable(n, rng):
     return np.clip(img, 0, 255)
 
 
+# --------------------------------------------------------------------------- robotic
+
+def _robo(n, rng, colour):
+    """Painted robot panels: big plates with seams, a screw at each corner,
+    the paint chipped to bare metal at the edges."""
+    x, y = _xy(n)
+    img = shade(_fill(n, colour), 0.93 + 0.08 * fbm(n, rng, 4, 3) + 0.06 * (1 - y))
+    seam = (np.abs(x - 0.5) < 0.012) | (np.abs(y - 0.55) < 0.012) | (x < 0.012) | (y < 0.012)
+    img[seam] *= 0.5
+    fx, fy = (x * 2) % 1.0, (y * 2) % 1.0
+    screw = ((np.minimum(fx, 1 - fx) - 0.06) ** 2 + (np.minimum(fy, 1 - fy) - 0.06) ** 2) < 0.0006
+    img[screw] = (90, 92, 96)
+    chip = (fbm(n, rng, 9, 3) > 0.72) & (np.minimum(np.abs(x - 0.5), np.abs(y - 0.55)) < 0.06)
+    img[chip] = mix(img[chip], rgb((160, 162, 166))[0, 0], 0.8)
+    return img + speckle(n, rng, 3)[:, :, None]
+
+
+def robo_white(n, rng):
+    return _robo(n, rng, A["robo_white"])
+
+
+def robo_yellow(n, rng):
+    return _robo(n, rng, A["robo_yellow"])
+
+
+def robo_red(n, rng):
+    return _robo(n, rng, A["robo_red"])
+
+
+def robo_blue(n, rng):
+    return _robo(n, rng, A["robo_blue"])
+
+
+def robo_black(n, rng):
+    return _robo(n, rng, A["robo_black"])
+
+
+def servo(n, rng):
+    """Joints and mechanism: dark ribbed rubber over gears."""
+    x, y = _xy(n)
+    img = shade(_fill(n, A["servo"]), 0.75 + 0.35 * (0.5 + 0.5 * np.sin(y * 2 * np.pi * 8)))
+    teeth = np.abs(np.sin(x * 2 * np.pi * 12)) > 0.85
+    img[teeth & (np.abs(y - 0.5) < 0.1)] *= 1.4
+    return np.clip(img + speckle(n, rng, 3)[:, :, None], 0, 255)
+
+
 PAINTERS = {name: fn for name, fn in globals().items()
             if callable(fn) and not name.startswith("_") and name in A}

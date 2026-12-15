@@ -1357,6 +1357,8 @@ ALIEN_SLOTS = [
     "hull_light", "hull_grey", "hull_dark", "solar_panel", "window_lights",
     # cybernetic: grafted skin, boards, optics, plates, muscle and cable
     "cyber_skin", "cyber_skin_dark", "circuit", "optic", "cyber_plate", "synth_muscle", "cable",
+    # robotic: painted panels and joints
+    "robo_white", "robo_yellow", "robo_red", "robo_blue", "robo_black", "servo",
 ]
 
 ALIEN_COLOURS = {
@@ -1416,6 +1418,8 @@ ALIEN_COLOURS.update({
     "solar_panel": (40, 60, 120), "window_lights": (255, 220, 150),
     "cyber_skin": (196, 170, 156), "cyber_skin_dark": (110, 84, 72), "circuit": (40, 110, 70),
     "optic": (255, 60, 50), "cyber_plate": (150, 154, 160), "synth_muscle": (150, 60, 66), "cable": (34, 34, 38),
+    "robo_white": (222, 222, 216), "robo_yellow": (232, 182, 40), "robo_red": (196, 56, 44),
+    "robo_blue": (52, 96, 170), "robo_black": (44, 46, 52), "servo": (70, 72, 78),
 })
 
 ALIEN = register_layout(Layout(
