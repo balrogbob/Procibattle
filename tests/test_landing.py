@@ -183,7 +183,7 @@ class AlienRegionTest(unittest.TestCase):
             if not spec["liquid"]:
                 self.assertTrue(np.isnan(r.water).all(), style)
             for p in r.instances():
-                self.assertIn(p["asset"].split("/")[0], ("landing", "prehistoric", "horror"), style)
+                self.assertIn(p["asset"].split("/")[0], ("landing", "prehistoric", "horror", "cybernetic"), style)
                 registry.get(p["asset"])
             for kind in region.TYPES:
                 mat = region.ground_material(spec["palette"], "medieval", kind)

@@ -1649,7 +1649,7 @@ their wildlife.
 - **A world's roster.** `roster(theme, world)` gives a world its species, one for each of the
   theme's slots (grazers, hunters, an apex, critters and flyers). The species are different
   archetypes where possible. Ids are `"<theme>-<world>-<k>"`.
-- **Building.** `build(species, individual)` makes the model in the `alien` atlas (163
+- **Building.** `build(species, individual)` makes the model in the `alien` atlas (170
   materials: scales, hides, down, chitin, membranes, eyes, prehistoric plants, rocks, ores,
   and the folk's fur, cloth, leather, metals and woods, plus uniforms, camouflage, kevlar,
   space suits, plate armour, tech panels, visors and glowing energy, and horror flesh, sinew,
@@ -1870,6 +1870,60 @@ python -m procibattle alien horror --worlds 1-2 --era modern
 
 ![landed on a horror world](docs/horror_landing.png)
 
+#### Cybernetic worlds: flesh and machine
+
+`procibattle.cybernetic` adds the `cybernetic` theme: living bodies rebuilt with machines. Each
+world has three races and six kinds of rebuilt beast.
+
+- **Machine parts** (in `alien.PARTS`, for any theme): `cyber_eye` (one eye swapped for a
+  glowing optic), `jaw_plate`, `plating` (riveted plates down the back), `spine_rail` (metal
+  vertebrae with lights), `back_arm` (a jointed arm ending in a claw), `vents` (exhaust stacks),
+  `cables`, `leg_braces` (chrome struts and pistons), `antenna_array`, `tail_blade` and
+  `muscle_graft` (bands of bare synthetic muscle). Each species has a light colour,
+  `sp["glow"]`, that its optics, rails and vents share.
+- **Materials** (7 more in the `alien` atlas): skin with surgical seams and circuit traces (pale
+  and dark), circuit board, a glowing optic, riveted plate, synthetic muscle and cable.
+- **Races** (role `folk`): graftfolk (furred, an optic, a jaw plate, sometimes a back arm),
+  chromefolk (plated, lit spines, braced legs, aerials) and wirefolk (lean, cabled, vented).
+  Like the furrian folk they go on all fours, rear up, and are dressed by `procibattle.civ`
+  for their era. In space they fly `augmented` ships (see Fleets).
+- **Beasts:** plodder (plated, vented herd beasts), ripper (an optic, a steel jaw and a bladed
+  tail), skitter (small, with aerials), warframe (a two-legged apex with machine arms), drillmite
+  (a plated bug) and dronewing (a flyer with an optic).
+- **The ground.** The `cybernetic` region style: rust dust, cracked earth and slag, with pools
+  of glowing liquid. It is filled from the `cybernetic` kit:
+
+| asset | variants |
+| --- | --- |
+| `cybernetic/plant` | wire_tree, cable_bush, antenna_mast, lamp_pod, graft_tree, coil_fern (crowns sway) |
+| `cybernetic/rock` | scrap_heap, slag, pipe_ruin, server_stack, pylon, cooling_tower |
+
+- **Planets.** About 7% of wild life worlds are `cybernetic`; settled worlds can be home to a
+  cybernetic race in a later era.
+
+```python
+from procibattle import alien, registry
+rows = alien.roster("cybernetic", world=2)            # three races, then six beasts
+m = alien.build(rows[0], 2, caste="warrior")
+registry.build("cybernetic/plant", "wire_tree", 4)
+```
+
+```sh
+python -m procibattle alien cybernetic --worlds 1-2 --era space
+```
+
+![a cybernetic world's races and beasts](docs/cybernetic_world1.png)
+
+![another world](docs/cybernetic_world2.png)
+
+![every archetype and its machine parts](docs/cybernetic_archetypes.png)
+
+![one world's races as warriors in each era](docs/cybernetic_eras.png)
+
+![the cybernetic kit: plants, scrap and ruins](docs/cybernetic_kit.png)
+
+![landed on a cybernetic world](docs/cybernetic_landing.png)
+
 #### Fleets: race ships, orbitals and space factions
 
 `procibattle.fleet` puts the spacefaring races into space. A **faction** is a people of the
@@ -1884,7 +1938,7 @@ builds looks (a hull **style**), its culture the trim and the colour of its driv
 | `augmented` | cybernetic | grey plates with grafted flesh and cables | delta | nozzles, red | railguns |
 | `lattice` | robotic | boxy modules in open trusses | solar panels | blocks, green | ion (tough, slow) |
 
-The cybernetic and robotic themes are next; their factions will use these styles.
+Cybernetic factions fly `augmented` ships; the robotic theme (next) will fly `lattice` ones.
 
 - **Ships** (`fleet.ship(cls, seed, style, trim, glow)`, along +z): fighter, scout, gunship,
   shuttle, freighter (containers), miner (drill and arms), frigate, cruiser (spine), carrier

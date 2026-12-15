@@ -1367,7 +1367,8 @@ def main(argv=None):
     sp.set_defaults(func=cmd_space)
 
     sp = sub.add_parser("alien", help="alien worlds' species: rosters with stats and foe tables (.json), pictures")
-    sp.add_argument("theme", nargs="?", default="prehistoric", help="the theme (prehistoric, furrian, horror)")
+    sp.add_argument("theme", nargs="?", default="prehistoric",
+                    help="the theme (prehistoric, furrian, horror, cybernetic)")
     sp.add_argument("--out", default="assets")
     sp.add_argument("--worlds", default="0", help="world seeds (one roster each)")
     sp.add_argument("--count", type=int, default=0, help="species per world (0: the theme's own)")

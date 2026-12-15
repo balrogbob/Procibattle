@@ -6,7 +6,7 @@ landings and foes."""
 import importlib.util
 import unittest
 
-from procibattle import alien, atlas, beast, civ, horror, registry, rpg, space
+from procibattle import alien, atlas, beast, civ, cybernetic, horror, registry, rpg, space
 
 ALIEN = set(atlas.layout("alien").slots)
 HAVE_NUMPY = importlib.util.find_spec("numpy") is not None
@@ -317,6 +317,64 @@ class HorrorTests(unittest.TestCase):
         town = landing.Landing(space.planet("terran", 1, theme="horror", inhabited=True, era="scifi"), seed=1, size=64)
         self.assertNotEqual(town.style, "horror")  # their towns stand on ordinary ground
         self.assertEqual(town.era, "cyber")
+
+
+class CyberneticTests(unittest.TestCase):
+    def test_roster_has_races_then_beasts(self):
+        rows = alien.roster("cybernetic", 3)
+        self.assertEqual(len(rows), cybernetic.THEME["count"])
+        self.assertEqual([sp["role"] for sp in rows[:3]], ["folk"] * 3)
+        self.assertTrue({"grazer", "hunter", "apex", "critter", "flyer"} <= {sp["role"] for sp in rows})
+        self.assertEqual(rows, alien.roster("cybernetic", 3))
+        self.assertTrue(all(sp["glow"] in cybernetic.GLOWS for sp in rows))
+
+    def test_machine_parts_and_clips(self):
+        parts = {p["part"] for arch in cybernetic.ARCHETYPES for s in range(4)
+                 for p in alien.make_species("cybernetic", arch, s)["parts"]}
+        self.assertTrue({"cyber_eye", "jaw_plate", "plating", "spine_rail", "back_arm", "vents", "cables",
+                         "leg_braces", "antenna_array", "tail_blade", "muscle_graft"} <= parts)
+        for arch in cybernetic.ARCHETYPES:
+            with self.subTest(archetype=arch):
+                sp = alien.make_species("cybernetic", arch, 1)
+                m = alien.build(sp)
+                self.assertLessEqual(mats(m), ALIEN)
+                metal = mats(m) & {"cyber_plate", "gunmetal", "chrome", "carbon", "cable", "steel", "optic"}
+                self.assertTrue(metal, "every one of them has machine in it")
+                for kind, clip in alien.clips(m).items():
+                    self.assertGreater(min(beast.lowest(f) for f in clip["models"]), -1e-3, kind)
+        # the optic glows in the species' colour
+        sp = next(sp for sp in alien.roster("cybernetic", 2) if any(p["part"] == "cyber_eye" for p in sp["parts"]))
+        self.assertIn(sp["glow"], mats(alien.build(sp)))
+        # the parts work on other themes' bodies too
+        m = alien.build(dict(alien.make_species("prehistoric", "raptor", 1),
+                             parts=[{"part": n} for n in ("cyber_eye", "plating", "vents", "leg_braces")]))
+        self.assertTrue({"cyber_plate", "optic", "chrome"} <= mats(m))
+
+    def test_races_have_eras_and_fleets(self):
+        for era in civ.ERAS:
+            m = alien.build(alien.species("cybernetic", 5, 0, era), 1, "warrior")
+            self.assertEqual((m.meta["era"], m.meta["caste"]), (era, "warrior"))
+            self.assertAlmostEqual(low(m), 0.0, delta=0.03)
+        from procibattle import fleet
+        f = fleet.faction("cybernetic", 5, "space", 0)
+        self.assertEqual(f["style"], "augmented")
+        self.assertEqual(f["race"]["id"].split("-")[0], "cybernetic")
+
+    def test_kit_and_world(self):
+        for a in registry.assets(kit="cybernetic"):
+            for v in a.variants:
+                with self.subTest(asset=a.id, variant=v):
+                    m = a.build(v, 2)
+                    self.assertLessEqual(mats(m), ALIEN)
+                    self.assertLess(low(m), 0.06)
+                    self.assertGreater(m.meta["height"], 0.1)
+        self.assertIn("sway", registry.get("cybernetic/plant").clips("wire_tree", 1))
+        from procibattle import landing, region
+        self.assertEqual(region.STYLES["cybernetic"]["flora"], "cybernetic")
+        self.assertIn("cybernetic", {space.planet("terran", s).theme for s in range(80)})
+        site = landing.Landing(space.planet("terran", 1, theme="cybernetic"), seed=1, size=64)
+        self.assertEqual(site.style, "cybernetic")
+        self.assertTrue(site.wildlife())
 
 
 class PlanTests(unittest.TestCase):

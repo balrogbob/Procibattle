@@ -1077,6 +1077,7 @@ def alien_docs():
                                               fov=65))
     furrian_docs(atl)
     horror_docs(atl)
+    cybernetic_docs(atl)
     fleet_docs(atl)
 
 
@@ -1113,6 +1114,38 @@ def horror_docs(atl):
     look = np.array([x, y + 1.0, z])
     save("horror_landing.png", site.view({"pos": site.to_planet(eye), "look": site.to_planet(look)}, 800, 450,
                                          fov=60))
+
+
+def cybernetic_docs(atl):
+    from procibattle import alien, civ, cybernetic, landing, space
+    for w in (1, 2):
+        rows = alien.roster("cybernetic", w)
+        shots = [render.render(alien.build(sp, 1, "warrior" if sp.get("culture") else None), atl, 200, 55, 18)
+                 for sp in rows]
+        save(f"cybernetic_world{w}.png", render.contact_sheet(shots, 5, labels=[f"{sp['name']} ({sp['label']})"
+                                                                                for sp in rows]))
+    shots, labels = [], []
+    for a in cybernetic.ARCHETYPES:
+        sp = alien.make_species("cybernetic", a, 3)
+        shots.append(render.render(alien.build(sp, 0), atl, 300, 30, 12))
+        labels.append(a + ": " + ", ".join(p["part"] for p in sp["parts"][:2]))
+    save("cybernetic_archetypes.png", render.contact_sheet(shots, 3, labels=labels))
+    shots, labels = [], []
+    for era in civ.ERAS:
+        for sp in alien.roster("cybernetic", 1, 3, era):
+            shots.append(render.render(alien.build(sp, 2, "warrior"), atl, 170, 60, 15))
+            labels.append(f"{sp['label']} {civ.title(era, 'warrior')}")
+    save("cybernetic_eras.png", render.contact_sheet(shots, 6, labels=labels))
+    shots = [render.render(a.build(v, 1), atl, 160, 35, 18) for a in registry.assets(kit="cybernetic")
+             for v in a.variants]
+    save("cybernetic_kit.png", render.contact_sheet(shots, 6))
+    site = landing.Landing(space.planet("terran", 2, theme="cybernetic"), seed=1, size=128)
+    h = max([h for h in site.wildlife() if h["role"] in ("folk", "grazer")], key=lambda h: len(h["members"]))
+    x, y, z = h["pos"]
+    eye = np.array([x + 14.0, site.region().height_at(x + 14.0, z + 14.0) + 4.0, z + 14.0])
+    look = np.array([x, y + 1.0, z])
+    save("cybernetic_landing.png", site.view({"pos": site.to_planet(eye), "look": site.to_planet(look)}, 800, 450,
+                                             fov=60))
 
 
 def fleet_docs(atl):
@@ -1443,6 +1476,8 @@ if __name__ == "__main__":
         furrian_docs(texgen.atlas_image(layout="alien", tile=64))
     elif sys.argv[1:] == ["horror"]:
         horror_docs(texgen.atlas_image(layout="alien", tile=64))
+    elif sys.argv[1:] == ["cybernetic"]:
+        cybernetic_docs(texgen.atlas_image(layout="alien", tile=64))
     elif sys.argv[1:] == ["fleet"]:
         fleet_docs(texgen.atlas_image(layout="alien", tile=64))
     else:
