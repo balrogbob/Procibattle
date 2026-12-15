@@ -6,7 +6,7 @@ landings and foes."""
 import importlib.util
 import unittest
 
-from procibattle import alien, atlas, beast, registry, rpg, space
+from procibattle import alien, atlas, beast, furrian, registry, rpg, space
 
 ALIEN = set(atlas.layout("alien").slots)
 HAVE_NUMPY = importlib.util.find_spec("numpy") is not None
@@ -87,6 +87,89 @@ class SpeciesTests(unittest.TestCase):
             self.assertEqual(set(voice), {"alert", "attack", "hurt", "die"})
             for name, pitch in voice.values():
                 self.assertIn(name, known)
+
+
+class FurrianTests(unittest.TestCase):
+    def test_roster_has_folk_then_animals(self):
+        rows = alien.roster("furrian", 4)
+        roles = [sp["role"] for sp in rows]
+        self.assertEqual(roles[:3], ["folk"] * 3)
+        self.assertTrue({"grazer", "hunter"} <= set(roles))
+        self.assertEqual(len({sp["archetype"] for sp in rows[:3]}), 3)
+        for sp in rows[:3]:
+            self.assertEqual(set(sp["castes"]), set(furrian.CASTES))
+            self.assertIn(sp["culture"]["tech"], furrian.TECHS)
+        self.assertNotEqual([sp["archetype"] for sp in rows[:3]],
+                            [sp["archetype"] for sp in alien.roster("furrian", 9)[:3]])
+
+    def test_castes_dress_and_arm(self):
+        sp = alien.species("furrian", 4, 0)
+        plain = alien.build(sp, 0, "worker")
+        for caste in furrian.CASTES:
+            with self.subTest(caste=caste):
+                m = alien.build(sp, 2, caste)
+                self.assertEqual(m.meta["caste"], caste)
+                self.assertTrue(m.meta["upright"])
+                self.assertLessEqual(mats(m), ALIEN)
+                self.assertAlmostEqual(low(m), 0.0, delta=0.03)
+                held = sp["culture"]["arms"][caste]
+                self.assertEqual(m.meta["held"]["right"], held)
+                self.assertEqual("held_r" in m.parts, held is not None)
+                self.assertIn("hand_r", m.meta["sockets"])
+                self.assertIn({"name": "held_r", "parent": "foot_fr"} if held else
+                              {"name": "body", "parent": None}, m.meta["rig"]["bones"])
+        self.assertGreater(alien.build(sp, 0, "warrior").triangle_count(), plain.triangle_count())
+        with self.assertRaises(ValueError):
+            alien.build(sp, 0, "king")
+
+    def test_upright_clips_stand_on_the_hind_feet(self):
+        m = alien.build(alien.species("furrian", 4, 1), 3, "warrior")
+        clips = alien.clips(m)
+        self.assertEqual(list(clips), beast.CLIPS + beast.UPRIGHT)
+        rest_h = m.meta["height"]
+        for kind in beast.UPRIGHT:
+            with self.subTest(clip=kind):
+                for f in clips[kind]["models"]:
+                    self.assertGreater(beast.lowest(f), -1e-3)
+                if kind not in ("die_up", "rise", "drop"):
+                    f = clips[kind]["models"][0]
+                    self.assertLess(beast.lowest(f, ["foot_bl", "foot_br"]), 1e-3)
+                    self.assertGreater(f.world_mesh().bounds()[1][1], rest_h * 1.2)  # reared up, taller
+        last = clips["die_up"]["models"][-1]
+        self.assertLess(last.world_mesh().bounds()[1][1], rest_h * 0.9)
+
+    def test_any_beast_can_rear_up(self):
+        wolf = registry.build("creatures/beast", "wolf", 1)
+        clips = beast.clips(wolf, ["walk_up", "rise"])
+        self.assertEqual(len(clips["walk_up"]["models"]), beast.UPRIGHT_GAIT["walk_up"][0])
+
+    def test_folk_foes_and_bands(self):
+        from procibattle import encounters
+        rows = alien.roster("furrian", 6)
+        ids = alien.register_foes(rows)
+
+        def forget():
+            for v in ids:
+                for table in (rpg.ENEMIES, rpg.ENEMY_ASSET, rpg.ENEMY_MODEL, rpg.DISPLAY):
+                    table.pop(v, None)
+            encounters.POOLS.pop("furrian-6", None)
+        self.addCleanup(forget)
+        folk = rows[0]
+        warrior = rpg.enemy(f"{folk['id']}-warrior", 3)
+        chief = rpg.enemy(f"{folk['id']}-chief", 3)
+        self.assertEqual(warrior["model"]["params"], {"index": 0, "caste": "warrior"})
+        self.assertEqual(chief["behaviour"], "boss")
+        self.assertGreater(chief["health"], warrior["health"])
+        self.assertIn(f"{folk['id']}-hunter", encounters.POOLS["furrian-6"])
+        ref = warrior["model"]
+        m = registry.build(ref["asset"], ref["variant"], ref["seed"], **ref["params"])
+        self.assertEqual(m.meta["caste"], "warrior")
+
+    def test_planets_and_kit(self):
+        self.assertIn("furrian", {space.planet("terran", s).theme for s in range(12)})
+        m = registry.build("alien/archetype", "pridefolk", 2, caste="elder")
+        self.assertEqual(m.meta["caste"], "elder")
+        self.assertIn("rise", registry.get("alien/archetype").clips("stagfolk", 1))
 
 
 class PlanTests(unittest.TestCase):

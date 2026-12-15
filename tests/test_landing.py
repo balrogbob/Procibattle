@@ -112,7 +112,7 @@ class SiteTest(unittest.TestCase):
         self.assertIsNone(t.theme)
         self.assertIn(t.style, region.STYLES)
         self.assertFalse(region.STYLES[t.style].get("flora"))
-        self.assertEqual(site("terran", 1).style, "prehistoric")  # a themed world (procibattle.alien)
+        self.assertEqual(site("terran", 2).style, "prehistoric")  # a themed world (procibattle.alien)
 
     def test_landing_zone(self):
         s = site("barren")

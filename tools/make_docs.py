@@ -1061,12 +1061,13 @@ def alien_docs():
         shots = [render.render(alien.build(sp), atl, px, 60, 20) for sp in rows]
         return render.contact_sheet(shots, columns, labels=[f"{sp['name']} ({sp['label']})" for sp in rows])
     save("alien_species.png", labelled(alien.roster("prehistoric", 7), 4))
-    save("alien_archetypes.png", labelled([alien.make_species("prehistoric", a, 1) for a in alien.ARCHETYPES], 6, 160))
+    save("alien_archetypes.png", labelled([alien.make_species("prehistoric", a, 1)
+                                           for a in alien.THEMES["prehistoric"]["archetypes"]], 6, 160))
     shots = [render.render(a.build(v, 1), atl, 160, 35, 20) for a in registry.assets(kit="prehistoric")
              for v in a.variants]
     save("prehistoric_kit.png", render.contact_sheet(shots, 9))
     # landed on a prehistoric world, looking at a herd of grazers
-    site = landing.Landing(space.planet("terran", 1), seed=1, size=128)
+    site = landing.Landing(space.planet("terran", 1, theme="prehistoric"), seed=1, size=128)
     herds = [h for h in site.wildlife() if h["role"] == "grazer"]
     h = max(herds, key=lambda h: len(h["members"]))
     x, y, z = h["pos"]
@@ -1074,6 +1075,40 @@ def alien_docs():
     look = np.array([x, y + 2.0, z])
     save("prehistoric_landing.png", site.view({"pos": site.to_planet(eye), "look": site.to_planet(look)}, 800, 450,
                                               fov=65))
+    furrian_docs(atl)
+
+
+def furrian_docs(atl):
+    from procibattle import alien, furrian, landing, space
+    # every race, as a worker, a hunter, a warrior and an elder
+    shots, labels = [], []
+    for a in [a for a, d in furrian.ARCHETYPES.items() if d.get("folk")]:
+        sp = alien.make_species("furrian", a, 3)
+        for caste in ("worker", "hunter", "warrior", "elder"):
+            shots.append(render.render(alien.build(sp, 2, caste), atl, 170, 60, 15))
+            labels.append(f"{sp['name']} {caste}")
+    save("furrian_folk.png", render.contact_sheet(shots, 8, labels=labels))
+    # one world's races and animals
+    rows = alien.roster("furrian", 2)
+    shots = [render.render(alien.build(sp, 1, "warrior" if sp.get("culture") else None), atl, 200, 60, 20)
+             for sp in rows]
+    save("furrian_world.png", render.contact_sheet(shots, 4, labels=[f"{sp['name']} ({sp['label']})" for sp in rows]))
+    # on all fours, then reared up: walk, walk_up, run_up, attack_up, die_up
+    m = alien.build(alien.species("furrian", 2, 1), 3, "warrior")
+    c = alien.clips(m, ["walk", "rise", "walk_up", "attack_up", "die_up"])
+    shots = []
+    for k in ("walk", "rise", "walk_up", "attack_up", "die_up"):
+        fr = c[k]["models"]
+        shots += [render.render(f, atl, 150, 75, 10, centre=None) for f in fr[::max(1, len(fr) // 6)][:6]]
+    save("furrian_clips.png", render.contact_sheet(shots, 6))
+    # a hunting party in the woods of a furrian world
+    site = landing.Landing(space.planet("terran", 1, theme="furrian"), seed=1, size=128)
+    h = max([h for h in site.wildlife() if h["role"] == "folk"], key=lambda h: len(h["members"]))
+    x, y, z = h["pos"]
+    eye = np.array([x + 14.0, site.region().height_at(x + 14.0, z + 14.0) + 4.0, z + 14.0])
+    look = np.array([x, y + 1.0, z])
+    save("furrian_landing.png", site.view({"pos": site.to_planet(eye), "look": site.to_planet(look)}, 800, 450,
+                                          fov=60))
 
 
 def space_docs():

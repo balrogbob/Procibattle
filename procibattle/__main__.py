@@ -867,9 +867,9 @@ def cmd_alien(args):
     img = None
     for world in _seeds(args.worlds):
         rows = alien.roster(args.theme, world, args.count or None)
-        alien.register_foes(rows)
+        foes = alien.register_foes(rows)
         out = {"theme": args.theme, "world": world, "species": rows,
-               "foes": {sp["id"]: rpg.enemy(sp["id"], args.level) for sp in rows},
+               "foes": {v: rpg.enemy(v, args.level) for v in foes},
                "models": {sp["id"]: alien.model_ref(sp) for sp in rows}}
         path = os.path.join(folder, f"{args.theme}_world{world}.json")
         with open(path, "w", encoding="utf-8") as f:
@@ -883,7 +883,8 @@ def cmd_alien(args):
                 continue
             if img is None:
                 img = texgen.atlas_image(layout=alien.LAYOUT, tile=64)
-            shots = [render.render(alien.build(sp), img, args.sheet, azimuth=60, elevation=20) for sp in rows]
+            shots = [render.render(alien.build(sp, 1, "warrior" if sp.get("culture") else None), img, args.sheet,
+                                   azimuth=60, elevation=20) for sp in rows]
             pngio.write_png(os.path.join(folder, f"{args.theme}_world{world}.png"), render.contact_sheet(
                 shots, 4, labels=[f"{sp['name']} ({sp['label']})" for sp in rows]))
     print(f"  -> {folder} (models: procibattle kit --kits alien --assets species --variants {args.theme} "
@@ -1330,7 +1331,7 @@ def main(argv=None):
     sp.set_defaults(func=cmd_space)
 
     sp = sub.add_parser("alien", help="alien worlds' species: rosters with stats and foe tables (.json), pictures")
-    sp.add_argument("theme", nargs="?", default="prehistoric", help="the theme (prehistoric)")
+    sp.add_argument("theme", nargs="?", default="prehistoric", help="the theme (prehistoric, furrian)")
     sp.add_argument("--out", default="assets")
     sp.add_argument("--worlds", default="0", help="world seeds (one roster each)")
     sp.add_argument("--count", type=int, default=0, help="species per world (0: the theme's own)")

@@ -637,9 +637,10 @@ growl = sfx.make(name, seed=3, pitch=pitch)
 ```
 
 `procibattle.beast` holds the body plans (`Quad`, `Bug`, `Flyer`, `Blob`, and `Biped` and
-`Crawler` from [Alien worlds](#alien-worlds-species-wildlife-and-the-prehistoric-theme)) if you want your own
-creatures: change any measurement or material of a spec and build it with `beast.quadruped`,
-`beast.bug`, `beast.flyer` or `beast.blob`; `beast.clips` animates the result.
+`Crawler` from [Alien worlds](#alien-worlds-species-wildlife-and-the-prehistoric-theme)) if you
+want your own creatures: change any measurement or material of a spec and build it with
+`beast.quadruped`, `beast.bug`, `beast.flyer` or `beast.blob`; `beast.clips` animates the
+result. Any quadruped can also rear up onto its hind legs: `beast.clips(m, beast.UPRIGHT)`.
 
 ![every creature](docs/creatures.png)
 
@@ -1648,9 +1649,10 @@ their wildlife.
 - **A world's roster.** `roster(theme, world)` gives a world its species, one for each of the
   theme's slots (grazers, hunters, an apex, critters and flyers). The species are different
   archetypes where possible. Ids are `"<theme>-<world>-<k>"`.
-- **Building.** `build(species, individual)` makes the model in the `alien` atlas (70
-  materials: scales, hides, down, chitin, membranes, eyes, prehistoric plants, rocks and
-  ores). `individual` varies each animal's size a little. `clips(model)` gives `idle`, `walk`,
+- **Building.** `build(species, individual)` makes the model in the `alien` atlas (111
+  materials: scales, hides, down, chitin, membranes, eyes, prehistoric plants, rocks, ores,
+  and the furrian folk's fur, cloth, leather, metals and woods). `individual` varies each
+  animal's size a little. `clips(model)` gives `idle`, `walk`,
   `run`, `attack`, `hit` and `die`. The feet stay on the ground, and flyers hover. Every model
   carries a `voice` of foley sounds (bellow, screech and honk are new).
 - **Wildlife.** `populate(region, theme, world)` puts herds on the ground each role lives on:
@@ -1674,9 +1676,9 @@ model, placements = encounters.for_asset("dungeon/dungeon", "cave", 2, level=3, 
 registry.build("alien/species", "prehistoric", 7, index=2, individual=5)   # the same, as an asset
 ```
 
-**Planets.** `space.planet()` gives some worlds with life a `theme`: about 60% of the terran,
-ocean and jungle worlds that nobody lives on are `"prehistoric"`. Settled worlds keep their
-towns. Pass `theme=` to choose. On a themed world, `Landing` swaps temperate, swamp, coast and
+**Planets.** `space.planet()` gives some worlds with life a `theme`. Of the terran, ocean and
+jungle worlds without cities, about 45% are `"prehistoric"` and 30% `"furrian"`. Settled worlds
+keep their towns. Pass `theme=` to choose. On a themed world, `Landing` swaps temperate, swamp, coast and
 highland sites for the theme's region style (`space.THEME_STYLES`); its deserts and ice stay.
 `Landing.wildlife()` populates the site, away from the pad, and `preview.landing_view` draws
 the animals.
@@ -1696,6 +1698,7 @@ forest, and rivers. It is filled from the `prehistoric` kit (alien atlas):
 
 ```sh
 python -m procibattle alien prehistoric --worlds 0-3      # roster, foe stats and a picture for each world
+python -m procibattle alien furrian --worlds 2
 python -m procibattle kit --kits prehistoric,alien --preview
 ```
 
@@ -1710,6 +1713,60 @@ legs, plus antennae, jaws and cerci).
 ![the prehistoric kit: plants, rocks, minerals, nests and fossils](docs/prehistoric_kit.png)
 
 ![landed on a prehistoric world, a herd grazing among tree ferns](docs/prehistoric_landing.png)
+
+#### Furrian worlds: four-legged folk who rear up
+
+`procibattle.furrian` adds the `furrian` theme: intelligent races of animal-like folk and the
+furred animals of their world. Each world has three races and five kinds of animal.
+
+- **Races** (role `folk`): houndfolk, pridefolk, ursafolk, hornfolk, burrowfolk, slinkfolk,
+  vulpfolk and stagfolk. Each is a four-legged body with hands on its forepaws: hound-like,
+  cat-like, bear-like, horned, hare-like and so on, in seeded fur, ears, horns and antlers.
+  New ear shapes (`long`, `floppy`, `tufted`) and `antlers` are in `beast.Quad` for any beast.
+- **Two stances.** The folk go about on all fours, with the usual clips. They also rear up onto
+  their hind legs, hunched forward with their arms hanging, to work, carry and fight. Every clip
+  has a reared-up version in `beast.UPRIGHT`: `idle_up`, `walk_up` (a rolling, bow-legged
+  gait), `run_up`, `attack_up` (an overhead blow with whatever is held), `hit_up` and `die_up`,
+  plus `rise` and `drop` to change stance. Any quadruped can use them:
+  `beast.clips(wolf, beast.UPRIGHT)`.
+- **Culture.** Each race has its own culture: two cloth dyes, a leather, its metalwork (stone,
+  bronze or iron, which sets blades, fittings and armour), an ornament, face paint, and the
+  arms each caste carries.
+- **Castes.** `build(species, individual, caste)` dresses one:
+  - `worker`: a belt, a satchel and a tool
+  - `hunter`: a harness, a quiver, and a spear or bow
+  - `warrior`: a tunic or cuirass, pauldrons, a helmet, a weapon and often a shield
+  - `elder`: a woven mantle, a necklace, a feathered headdress and a staff
+  - `chief`: a mantle, a circlet, a necklace and fine arms
+
+  The held item is the part `held_r`, in the right hand's socket. The shield is the part
+  `shield`, on the left forearm. `meta["held"]` names both, and `meta["damage_type"]` follows
+  the weapon.
+- **Animals:** antlerbuck and woolback (grazers), prowler and packhound (hunters), burrower
+  (critters) and duskwing (bat-winged flyers).
+- **On a world.** A furrian world keeps the ordinary landscapes: grassland, forest and hills.
+  `Landing.wildlife()` adds the herds, plus bands of folk out hunting (hunters led by a
+  warrior). Each band member has a `caste`.
+- **As foes.** `register_foes` adds each race's fighting castes as `"<id>-hunter"` (a pack, or
+  ranged with a bow), `"<id>-warrior"` and `"<id>-chief"` (a boss). Their models are dressed
+  for the caste.
+
+```python
+from procibattle import alien, registry
+rows = alien.roster("furrian", world=2)              # three races, then the animals
+m = alien.build(rows[0], 5, caste="warrior")
+clips = alien.clips(m)                               # beast.CLIPS + beast.UPRIGHT
+m.meta["held"]                                       # {"right": "axe", "left": "shield"}
+registry.build("alien/species", "furrian", 2, index=0, individual=5, caste="elder")
+```
+
+![every race as a worker, hunter, warrior and elder](docs/furrian_folk.png)
+
+![a furrian world's races and animals](docs/furrian_world.png)
+
+![a houndfolk warrior: walking on all fours, rising, walking reared up, striking and falling](docs/furrian_clips.png)
+
+![a hunting party in the woods of a furrian world](docs/furrian_landing.png)
 
 ### Arenas: interior battlefields for RTS games
 
