@@ -1649,10 +1649,11 @@ their wildlife.
 - **A world's roster.** `roster(theme, world)` gives a world its species, one for each of the
   theme's slots (grazers, hunters, an apex, critters and flyers). The species are different
   archetypes where possible. Ids are `"<theme>-<world>-<k>"`.
-- **Building.** `build(species, individual)` makes the model in the `alien` atlas (137
+- **Building.** `build(species, individual)` makes the model in the `alien` atlas (158
   materials: scales, hides, down, chitin, membranes, eyes, prehistoric plants, rocks, ores,
   and the folk's fur, cloth, leather, metals and woods, plus uniforms, camouflage, kevlar,
-  space suits, plate armour, tech panels, visors and glowing energy). `individual` varies each
+  space suits, plate armour, tech panels, visors and glowing energy, and horror flesh, sinew,
+  biomechanical hide, ichor and eyes). `individual` varies each
   animal's size a little. `clips(model)` gives `idle`, `walk`,
   `run`, `attack`, `hit` and `die`. The feet stay on the ground, and flyers hover. Every model
   carries a `voice` of foley sounds (bellow, screech and honk are new).
@@ -1678,12 +1679,12 @@ registry.build("alien/species", "prehistoric", 7, index=2, individual=5)   # the
 ```
 
 **Planets.** `space.planet()` gives some worlds with life a `theme`. Of the terran, ocean and
-jungle worlds without cities, about 45% are `"prehistoric"` and 30% `"furrian"` (tribal). About
-40% of settled life worlds are home to a race instead of humans: `"furrian"`, with an `era` of
-`modern`, `scifi` or `space` (see eras, below). Their towns follow it: `modern` towns, or
-`cyber` towns for the later eras. The other settled worlds keep human towns. Pass `theme=` and
-`era=` to choose; `Planet.info()` and galaxy bodies carry both. On a themed world, `Landing`
-swaps temperate, swamp, coast and highland sites for the theme's region style
+jungle worlds without cities, about 45% are `"prehistoric"`, 30% `"furrian"` and 13% `"horror"`
+(tribal). About 40% of settled life worlds are home to a race instead of humans: `"furrian"` or
+`"horror"`, with an `era` of `modern`, `scifi` or `space` (see eras, below). Their towns follow
+it: `modern` towns, or `cyber` towns for the later eras. The other settled worlds keep human
+towns. Pass `theme=` and `era=` to choose; `Planet.info()` and galaxy bodies carry both. On a
+wild themed world, `Landing` swaps temperate, swamp, coast and highland sites for the theme's region style
 (`space.THEME_STYLES`); its deserts and ice stay. `Landing.wildlife()` populates the site, away
 from the pad, and `preview.landing_view` draws the animals.
 
@@ -1806,6 +1807,68 @@ civ.ERAS, civ.CASTES, civ.title("space", "chief")  # ..., "captain"
 ![a warrior walking, rising, walking reared up, striking and falling; a modern soldier shooting](docs/furrian_clips.png)
 
 ![a hunting party in the woods of a furrian world](docs/furrian_landing.png)
+
+#### Horror worlds: things put together wrong
+
+`procibattle.horror` adds the `horror` theme: biomechanical cosmic horror. Each world has three
+races and six kinds of horror.
+
+- **Mismatched bodies.** A horror's seed swaps parts of its body for another creature's, from
+  any theme, scaled to fit: its head, neck, legs or tail on a quadruped; head, neck, arms or
+  tail on a biped; head, tail or claws on a bug (`horror.MISMATCH`). `sp["mismatch"]` names
+  each donor, e.g. `{"head": "tyrant", "legs": "sailback"}`. Any archetype can set `mismatch`
+  (the chance per group).
+- **Horror parts** (in `alien.PARTS`, for any theme): `eye_cluster` (a crowd of eyes of every
+  kind), `body_eyes`, `stalk_eyes`, `face_tentacles`, `back_tentacles`, `pipes` (ribbed tubes
+  of gristle and black metal), `ribs`, `crown` (an elongated, ridged skull), `pustules`,
+  `mandibles` and `odd_limb` (one scythe, claw or bundle of tentacles on one shoulder).
+- **Materials** (21 more in the `alien` atlas): raw, pale, grey and bruised flesh, sinew,
+  veined skin, black, oily and bone biomechanical hide, ribbed tube, glowing green and violet
+  ichor, a tile of many eyes, milky and void eyes, blisters, teeth, tentacle skin, void skin
+  with stars under it, spore caps and dark membrane.
+- **Races** (role `folk`): seerfolk (many-eyed, tentacled mouths), huskfolk (crowned skulls,
+  pipes and ribs), mawfolk (mandibles, back tentacles, eyes along the body) and wrongfolk
+  (always mismatched). Like the furrian folk they go on all fours, rear up, and are dressed by
+  `procibattle.civ` for their era.
+- **Horrors:** lurcher (blistered, ribbed grazers with eyes on stalks), stalker (long-limbed,
+  crowned, with one scythe), gnawer (swarming critters), watcher (a two-legged apex crowned
+  with eyes and tentacles), weaver (an eyed spider) or crawlmaw (a centipede with a tentacled
+  mouth), and drifter (dark-winged, trailing tentacles).
+- **The ground.** The `horror` region style: ash, char and mud, obsidian outcrops, and pools of
+  glowing liquid. It is filled from the `horror` kit:
+
+| asset | variants |
+| --- | --- |
+| `horror/plant` | eye_stalk, tendril_bush, vein_tree, pod_cluster, spore_stalk, maw_bloom, flesh_mound (crowns sway) |
+| `horror/rock` | boulder, bone_spire, ribbed_pillar, monolith, egg_cluster, husk |
+
+- **Planets.** About 13% of wild life worlds are `horror` (tribal races). Settled worlds can be
+  home to a horror race in a later era; their towns stand on ordinary ground.
+
+```python
+from procibattle import alien, registry
+rows = alien.roster("horror", world=2)                 # three races, then six horrors
+rows[3]["mismatch"]                                    # {"head": "armoured", "legs": "sailback", ...}
+m = alien.build(rows[0], 2, caste="warrior")
+rows = alien.roster("horror", 2, era="space")          # the same races, spacefaring
+registry.build("horror/plant", "eye_stalk", 4)
+```
+
+```sh
+python -m procibattle alien horror --worlds 1-2 --era modern
+```
+
+![a horror world's races and horrors](docs/horror_world1.png)
+
+![another world: other races, other horrors](docs/horror_world2.png)
+
+![every horror archetype and what it borrowed](docs/horror_archetypes.png)
+
+![one world's races as warriors in each era](docs/horror_eras.png)
+
+![the horror kit: plants, rocks and remains](docs/horror_kit.png)
+
+![landed on a horror world](docs/horror_landing.png)
 
 ### Arenas: interior battlefields for RTS games
 

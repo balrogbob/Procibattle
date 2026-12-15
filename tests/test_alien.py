@@ -6,7 +6,7 @@ landings and foes."""
 import importlib.util
 import unittest
 
-from procibattle import alien, atlas, beast, civ, registry, rpg, space
+from procibattle import alien, atlas, beast, civ, horror, registry, rpg, space
 
 ALIEN = set(atlas.layout("alien").slots)
 HAVE_NUMPY = importlib.util.find_spec("numpy") is not None
@@ -249,6 +249,76 @@ def _bounds(f, part):
     return out.bounds()
 
 
+class HorrorTests(unittest.TestCase):
+    def test_roster_has_races_then_horrors(self):
+        rows = alien.roster("horror", 3)
+        self.assertEqual(len(rows), horror.THEME["count"])
+        self.assertEqual([sp["role"] for sp in rows[:3]], ["folk"] * 3)
+        self.assertTrue({"grazer", "hunter", "apex", "critter", "flyer"} <= {sp["role"] for sp in rows})
+        self.assertEqual(rows, alien.roster("horror", 3))
+        self.assertNotEqual([sp["name"] for sp in rows], [sp["name"] for sp in alien.roster("horror", 4)])
+
+    def test_bodies_are_mismatched(self):
+        borrowed = []
+        for arch, a in horror.ARCHETYPES.items():
+            for seed in range(4):
+                sp = alien.make_species("horror", arch, seed)
+                for group, donor in sp.get("mismatch", {}).items():
+                    self.assertIn(group, horror.MISMATCH[sp["plan"]])
+                    self.assertEqual(alien.ARCHETYPES[donor]["plan"], sp["plan"])
+                    self.assertNotEqual(donor, arch)
+                    borrowed.append(donor)
+        self.assertGreater(len(borrowed), 20)
+        self.assertGreater(len(set(borrowed)), 8)  # from many creatures, across themes
+        self.assertTrue(set(borrowed) & set(alien.THEMES["prehistoric"]["archetypes"]))
+        sp = alien.make_species("horror", "wrongfolk", 2)
+        self.assertTrue(sp["mismatch"])  # wrongfolk always borrow
+        self.assertTrue(sp["spec"]["hands"])  # and keep their hands
+
+    def test_horror_parts_and_clips(self):
+        parts = {p["part"] for arch in horror.ARCHETYPES for s in range(3)
+                 for p in alien.make_species("horror", arch, s)["parts"]}
+        self.assertTrue({"eye_cluster", "body_eyes", "stalk_eyes", "face_tentacles", "back_tentacles", "pipes",
+                         "ribs", "crown", "pustules", "mandibles", "odd_limb"} <= parts)
+        for arch in ("watcher", "stalker", "weaver", "crawlmaw", "drifter", "lurcher"):
+            with self.subTest(archetype=arch):
+                m = alien.build(alien.make_species("horror", arch, 1))
+                self.assertLessEqual(mats(m), ALIEN)
+                for kind, clip in alien.clips(m).items():
+                    self.assertGreater(min(beast.lowest(f) for f in clip["models"]), -1e-3, kind)
+        eyes = {t[6] for t in alien.build(alien.make_species("horror", "seerfolk", 1)).parts["head"].mesh.tris}
+        self.assertGreaterEqual(len(eyes & set(alien.HORROR_EYES + horror.EYES)), 2)  # many kinds of eye
+
+    def test_races_have_eras(self):
+        for era in civ.ERAS:
+            sp = alien.species("horror", 5, 0, era)
+            m = alien.build(sp, 1, "warrior")
+            self.assertEqual((m.meta["era"], m.meta["caste"]), (era, "warrior"))
+            self.assertTrue(m.meta["upright"])
+            self.assertLessEqual(mats(m), ALIEN)
+            self.assertAlmostEqual(low(m), 0.0, delta=0.03)
+        self.assertIn("shoot_up", alien.clips(m))
+
+    def test_kit_and_world(self):
+        for a in registry.assets(kit="horror"):
+            for v in a.variants:
+                with self.subTest(asset=a.id, variant=v):
+                    m = a.build(v, 2)
+                    self.assertLessEqual(mats(m), ALIEN)
+                    self.assertLess(low(m), 0.06)
+                    self.assertGreater(m.meta["height"], 0.1)
+        self.assertIn("sway", registry.get("horror/plant").clips("vein_tree", 1))
+        from procibattle import landing, region
+        self.assertEqual(region.STYLES["horror"]["flora"], "horror")
+        self.assertIn("horror", {space.planet("terran", s).theme for s in range(40)})
+        site = landing.Landing(space.planet("terran", 1, theme="horror"), seed=1, size=64)
+        self.assertEqual(site.style, "horror")
+        self.assertTrue(site.wildlife())
+        town = landing.Landing(space.planet("terran", 1, theme="horror", inhabited=True, era="scifi"), seed=1, size=64)
+        self.assertNotEqual(town.style, "horror")  # their towns stand on ordinary ground
+        self.assertEqual(town.era, "cyber")
+
+
 class PlanTests(unittest.TestCase):
     def test_biped_and_crawler(self):
         b = beast.biped(beast.Biped(), "walker")
@@ -269,6 +339,7 @@ class KitTests(unittest.TestCase):
         self.assertEqual({a.name for a in registry.assets(kit="alien")}, {"species", "archetype"})
         self.assertEqual({a.name for a in registry.assets(kit="prehistoric")},
                          {"plant", "rock", "mineral", "nest", "fossil"})
+        self.assertEqual({a.name for a in registry.assets(kit="horror")}, {"plant", "rock"})
 
     def test_species_asset_follows_the_roster(self):
         sp = alien.roster("prehistoric", 4)[3]
