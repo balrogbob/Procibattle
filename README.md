@@ -145,6 +145,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `ship` | `ship` (8x16) | furniture (27 pieces), boat: rowboat, sailboat, lifeboat, speedboat |
 | `spaceship` | `ship` (8x16) | furniture (19 pieces), craft: fighter, interceptor, pod, drone |
 | `space` | `space` (8x16) | planet (14 kinds), star (10 classes), asteroid, asteroid_field, station (8), warp_gate (5), prop (8), system |
+| `landing` | `space` (8x16) | formation (8 rock kinds), flora (5 alien plants), outpost: landing_pad, hab_dome, hab_module, greenhouse, comms_mast, solar_array, drill_rig, tank, colony; site (a landing site, per rocky planet kind) |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -1451,7 +1452,7 @@ everything is. Everything comes from the seed. The names and factions are made u
   `render(size, light)` draws it lit, with clouds, rings and their shadow, and a halo of air.
   `arrays(segments, relief)` gives a sphere mesh with the biome colours, and the surface raised
   if you want. `space.SURFACES` maps each biome to the landscape style, region style and hazard
-  to use when you land, which will feed planet landing later.
+  to use when you land (see [Planet landing](#planet-landing-from-orbit-to-the-ground)).
 - **Stars.** `space.star(kind, seed)` has 10 classes, from `blue_giant` to `red_dwarf`, plus
   `red_giant`, `white_dwarf` and `neutron`. Each has a temperature, its blackbody colour, radius
   and luminosity, the habitable zone and frost line, and a surface texture with granules and
@@ -1525,6 +1526,97 @@ python -m procibattle kit --kits space --seeds 0-1 --formats glb
 ![asteroid fields: a belt, debris and crystals](docs/asteroid_fields.png)
 
 ![the space atlas](docs/space_atlas.png)
+
+### Planet landing: from orbit to the ground
+
+`procibattle.landing` takes a `space.Planet` from a ball in the sky down to ground you can walk
+on. It works the same way on every rocky kind.
+
+- **The surface from far away.** `Surface` cuts the planet into a cube sphere: six faces,
+  each a quadtree of square patches. `select(eye)` gives the patches to draw from a camera
+  position. Patches near the camera split into four, down to a few hundred metres across.
+  Far patches stay big, and patches past the horizon are left out.
+  - `patch(key)` and `patches(keys)` (faster for many at once) give each patch as arrays for a
+    GPU: positions relative to the patch's origin (float32 is precise enough that way), normals,
+    colours, biomes, triangle indices, a skirt that hides cracks between levels, and the sea
+    surface over it.
+  - `patch_model(key)` gives the same patch as a textured model in the space atlas.
+  - Heights come from the planet's own fields, so the continents and seas are the ones on its
+    texture from orbit. Finer fractal detail is added at every scale, down to tens of metres.
+- **The landing site.** `Landing(planet, lat, lon)` picks a good site if you don't give one.
+  The site's biome sets the region style through `space.SURFACES`. Worlds without life use
+  the other-world styles instead.
+  - The ground at the site is a region, populated by the existing generators. A settled world
+    has farms, villages and towns of an era with roads between them. Others get alien plants,
+    crystals, vents and craters.
+  - A landing pad goes on the flattest dry ground near the middle, with a ship on it. On a
+    world nobody lives on, the pad is part of a colony: habitat domes and modules, a
+    greenhouse, a mast, solar arrays, tanks and a drill rig.
+  - Inside the region's square, the sphere lies exactly on the region's ground, so patches and
+    chunks meet. Over the next few km it bends back into the planet's curve, and its colours
+    fade into the planet's.
+- **Getting down.** `descent(steps)` gives camera positions from three radii out down to
+  40 m over the pad, each with its stage. `stage(altitude)` tells you what to draw:
+  - `space`: the planet as one body
+  - `orbit` and `high`: patches
+  - `low`: patches, plus the region's chunks
+  - `ground`: the region's chunks, sky and haze
+- **On the ground.**
+  - `sky()` gives the sky seen from the surface, tinted by the planet's air. A world without
+    air gets a black sky full of stars.
+  - `haze()` gives the colour and depth of the air.
+  - `gravity()` gives surface gravity from the planet's size and kind.
+  - `info()` gives the site's biome, style, hazard (vacuum, heat, toxic...), era and the
+    landing zone.
+- **Frames.** Positions are metres in the planet's frame. `to_local()` and `to_planet()`
+  convert to and from the region's frame (x east, y up, z south), where the chunks and their
+  instances live.
+- **Previews.** `view(step)` renders a frame of the descent in pure numpy. It is slow and is
+  only for docs and checks. A game draws the same arrays on the GPU.
+
+```python
+from procibattle import landing, space
+site = landing.Landing(space.planet("terran", 6), seed=6)
+site.info()                                   # biome "shore", style "coast", era "medieval", ...
+for step in site.descent(8):
+    keys = site.surface.select(step["pos"])   # what to draw from here
+    patches = site.surface.patches(keys)      # origin + float32 arrays each
+    if step["stage"] in ("low", "ground"):
+        ...                                   # and the region's chunks: site.chunk(ci, cj)
+r = site.region()                             # region.Region: settlements, chunks, instances...
+site.zone                                     # the pad (or colony) and ship placements
+landing.sites(space.planet("arid", 2), 6)     # six places worth landing, by biome
+```
+
+The `landing` kit (space atlas) has the pieces:
+
+| asset | variants |
+| --- | --- |
+| `landing/formation` | boulder, outcrop, basalt_column, vent (glowing lava), crystal_cluster, crystal_spire, hoodoo, ice_spike (`tone`: grey, dark, red, ice, pale) |
+| `landing/flora` | bulb, tendril, glowcap, spire, fan: alien plants, some glowing (with a light) |
+| `landing/outpost` | landing_pad (`meta["pad"]`, a `land` spot), hab_dome, hab_module, greenhouse, comms_mast, solar_array, drill_rig, tank, colony (all of them round a pad) |
+| `landing/site` | each rocky planet kind: the landing site's chunk as one prefab |
+
+```sh
+python -m procibattle space land terran,arid --seeds 0-2           # region, zone chunks, descent path
+python -m procibattle space land barren --lat 12 --lon -40 --engine godot --views 320
+```
+
+Each landing folder is a region folder (see [Regions](#regions)) with `landing.json` (the
+site), `sites.json` (other places worth landing) and `descent.json` added. `--views` also
+renders `descent.png`.
+
+![landing on a settled coast: from orbit down to the village by the pad](docs/landing_descent.png)
+
+![landing on a red desert world, by its colony](docs/landing_descent_rust.png)
+
+![the quadtree seen from 40 km up: each level a colour, finer near the camera](docs/landing_lod.png)
+
+![landing sites on barren, arid, toxic, crystal, ice and lava worlds](docs/landing_sites.png)
+
+![other-world regions: barren, rust, volcanic, toxic, crystal, frozen and dust](docs/landing_regions.png)
+
+![the landing kit: rock formations, alien plants and outpost buildings](docs/landing_kit.png)
 
 ### Arenas: interior battlefields for RTS games
 
@@ -2098,6 +2190,12 @@ groundwork for populating planet surfaces later on.
 
 - **Styles:** `temperate`, `autumn`, `highlands`, `coast`, `desert`, `arctic` and `swamp`.
   Each has its own ground, trees and rocks. Rivers run in carved valleys, with tributaries.
+  Other worlds have seven more (see [Planet landing](#planet-landing-from-orbit-to-the-ground)):
+  `barren` (cratered dust), `rust` (red dust and dry riverbeds), `volcanic` (ash, basalt
+  columns and rivers of lava), `toxic` (yellow mud, fungus forests and a poisonous sea),
+  `crystal` (crystal groves), `frozen` (ice fields and ice spikes) and `dust` (dunes and
+  hoodoos). They grow landing-kit rocks and plants, their seas and rivers hold their own liquid
+  (`region.json`'s `liquid`), and nobody settles them unless `settlements=` asks.
 - **Eras:** `modern`, `western`, `medieval` and `cyber`. Each era uses the buildings, road
   tiles and vehicles of its kits.
 - **Settlements:** farms, villages, towns and cities, laid on flattened ground with street

@@ -1009,6 +1009,50 @@ def ship_docs():
     save("ship_furniture.png", render.contact_sheet(shots, 8))
 
 
+def landing_docs():
+    from procibattle import landing, preview, region as R
+    from procibattle.kits import landing as K
+    atl = texgen.atlas_image(layout="space", tile=32)
+
+    def look(aid, v, px=200, az=35, el=25, **params):
+        return render.render(registry.build(aid, v, 1, **params), atl, px, az, el)
+    shots = [look("landing/formation", v) for v in K.FORMATIONS] + [look("landing/flora", v) for v in K.FLORA]
+    shots += [look("landing/outpost", v) for v in K.OUTPOSTS]
+    save("landing_kit.png", render.contact_sheet(shots, 6))
+    maps = [R.generate(st, "modern", 2, size=128).map_image(2) for st in R.ALIEN]
+    save("landing_regions.png", grid(maps, 7, 4))
+    # descents: a settled coast, a red desert colony
+    for name, kind, seed in (("landing_descent.png", "terran", 6), ("landing_descent_rust.png", "arid", 2)):
+        site = landing.Landing(kind, seed=seed)
+        frames = [site.view(s, 400, 225) for s in site.descent(6)]
+        save(name, grid(frames, 3, 4, (0, 0, 0)))
+    # the quadtree seen from 40 km up: each level its own colour, patches in a checker
+    site = landing.Landing("barren", seed=1)
+    surf = site.surface
+    eye_l = np.array([0.0, 40000.0, 60000.0])
+    eye = site.to_planet(eye_l)
+    tris, cols = [], []
+    palette = np.array([(230, 90, 70), (240, 170, 60), (220, 220, 80), (110, 200, 90), (70, 170, 210),
+                        (110, 110, 230), (190, 100, 220)], float)
+    for p in surf.patches(surf.select(eye), n=8):
+        P = site.to_local(p["positions"].astype(float) + p["origin"])
+        t = p["indices"][:128]
+        tone = 0.75 if (p["key"][2] + p["key"][3]) % 2 else 1.0
+        tris.append(P[t])
+        cols.append(np.tile(palette[p["level"] % len(palette)] * tone, (len(t), 1)) * 0.7
+                    + p["colours"].astype(float)[t].mean(1) * 0.3)
+    up = eye_l - site.to_local(np.zeros(3))
+    img = preview.rasterise(np.concatenate(tris), np.concatenate(cols), np.zeros(sum(map(len, cols)), np.int8),
+                            eye_l, np.array([0.0, 0.0, -40000.0]), up / np.linalg.norm(up), 800, 450, 70.0,
+                            np.zeros((450, 800, 3)), (0.3, 0.8, 0.4))
+    save("landing_lod.png", img.astype(np.uint8))
+    shots = []
+    for kind in ("barren", "arid", "toxic", "crystal", "ice", "lava"):
+        m = registry.build("landing/site", kind, 1, size=128)
+        shots.append(render.render(m, texgen.atlas_image(layout=m.meta["atlas"], tile=32), 300, 30, 40))
+    save("landing_sites.png", render.contact_sheet(shots, 3))
+
+
 def space_docs():
     """Skyboxes, planets and stars, the space kit, star systems and galaxies."""
     from procibattle import galaxy, space
@@ -1189,6 +1233,7 @@ if __name__ == "__main__":
         region_docs()
         ship_docs()
         space_docs()
+        landing_docs()
         arena_docs()
         recipes_docs()
         voxel_docs()
@@ -1212,6 +1257,8 @@ if __name__ == "__main__":
         ship_docs()
     elif sys.argv[1:] == ["space"]:
         space_docs()
+    elif sys.argv[1:] == ["landing"]:
+        landing_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:

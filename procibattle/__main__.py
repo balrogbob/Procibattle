@@ -35,7 +35,9 @@
   space     space: skyboxes (stars, the galaxy's band, nebulae) as cubemaps
             or panoramas; planets (surface, night glow, clouds, rings, a
             render from orbit, biomes); stars; star systems (bodies, orbits,
-            a map, the sky); galaxies (systems, warp lanes, territories, map)
+            a map, the sky); galaxies (systems, warp lanes, territories, map);
+            landing sites (the region round a pad or colony, its chunks, a
+            descent path from orbit and, with --views, renders of it)
   rpg       RPG content as JSON: villages (NPCs with dialogue trees and shops,
             quests), items with rarity and affixes, enemy stats, loot, heroes
   sky       skies (day, dawn, dusk, night, overcast, storm): cubemap faces,
@@ -709,6 +711,9 @@ def cmd_region(args):
 def cmd_space(args):
     _need_numpy("space")
     import json
+
+    import numpy as np
+
     from . import galaxy, pngio, space
 
     def save(folder, name, img):
@@ -773,6 +778,30 @@ def cmd_space(args):
             if args.cubemap or args.panorama:
                 sky_out(s.sky(), folder)
             print(f"  system {s.name} ({s.star.kind}): {len(s.planets)} planets, {len(s.bodies)} bodies -> {folder}")
+        elif what == "land":
+            from . import landing
+            for kind in (args.variant or "terran").split(","):
+                kw = {"lat": args.lat, "lon": args.lon} if args.lat is not None and args.lon is not None else {}
+                site = landing.Landing(kind, seed=seed, size=args.size, **kw)
+                info = site.info()
+                folder = os.path.join(args.out, "space", "landings", f"{kind}_{seed}")
+                chunks = args.chunks if args.chunks in ("zone", "all", "none") else \
+                    [tuple(int(v) for v in c.split("_")) for c in args.chunks.split(",")]
+                site.write(folder, chunks=None if chunks == "none" else chunks, engine=args.engine)
+                dump(folder, "sites.json", landing.sites(site.planet, 8, seed))
+                if args.steps:
+                    path = site.descent(args.steps)
+                    dump(folder, "descent.json", [{k: v for k, v in s.items()} for s in path])
+                    if args.views:
+                        w = args.views
+                        imgs = [site.view(s, w, w * 9 // 16) for s in path]
+                        cols = 3 if len(imgs) > 4 else len(imgs)
+                        rows = [np.concatenate(imgs[i:i + cols] + [np.zeros_like(imgs[0])] * (i + cols - len(imgs)), 1)
+                                for i in range(0, len(imgs), cols)]
+                        save(folder, "descent.png", np.concatenate(rows, 0))
+                print(f"  landing {kind} {seed}: {info['biome']} at {info['lat']}, {info['lon']} "
+                      f"({info['region_style']}, {'settled ' + info['era'] if info['inhabited'] else 'colony'}) "
+                      f"-> {folder}")
         else:
             shape = args.variant if args.variant not in ("", "random") else "spiral"
             g = galaxy.generate(shape, seed, args.count)
@@ -1240,13 +1269,13 @@ def main(argv=None):
     sp.add_argument("--no-nature", action="store_true", help="leave out trees, bushes and rocks")
     sp.set_defaults(func=cmd_region)
 
-    sp = sub.add_parser("space", help="space: skyboxes, planets, stars, star systems and galaxies")
-    sp.add_argument("what", choices=["sky", "planet", "star", "system", "galaxy"])
+    sp = sub.add_parser("space", help="space: skyboxes, planets, stars, star systems, galaxies and landing sites")
+    sp.add_argument("what", choices=["sky", "planet", "star", "system", "galaxy", "land"])
     sp.add_argument("variant", nargs="?", default="",
                     help="sky: deep, nebula, core, void, dust, cluster; planet: terran, ocean, jungle, desert, arid, "
                          "ice, tundra, lava, toxic, barren, crystal, city, gas_giant, ice_giant; star or system: a "
                          "star class (yellow, red_dwarf...); galaxy: spiral, barred, elliptical, ring, irregular, "
-                         "cluster (comma lists for sky, planet and star)")
+                         "cluster; land: a rocky planet kind (comma lists for sky, planet, star and land)")
     sp.add_argument("--out", default="assets")
     sp.add_argument("--seeds", default="0")
     sp.add_argument("--width", type=int, default=1024, help="planet maps' width (equirectangular)")
@@ -1257,6 +1286,14 @@ def main(argv=None):
     sp.add_argument("--count", type=int, default=150, help="galaxy: how many systems")
     sp.add_argument("--systems", type=int, default=0, help="galaxy: also write the first N systems")
     sp.add_argument("--scale", type=float, default=1.0, help="system layout scale")
+    sp.add_argument("--lat", type=float, default=None, help="land: the site's latitude (default: a good site)")
+    sp.add_argument("--lon", type=float, default=None, help="land: the site's longitude")
+    sp.add_argument("--size", type=int, default=256, help="land: the region's cells (8 m each)")
+    sp.add_argument("--chunks", default="zone", help="land: chunks to write: zone (round the pad), all, none or "
+                                                     "a list like 3_4,3_5")
+    sp.add_argument("--engine", default="gltf", choices=["gltf", "godot"], help="land: region files for an engine")
+    sp.add_argument("--steps", type=int, default=8, help="land: descent steps to write (0: none)")
+    sp.add_argument("--views", type=int, default=0, help="land: also render the descent, this wide (slow)")
     sp.set_defaults(func=cmd_space)
 
     sp = sub.add_parser("rpg", help="villages, quests, NPC dialogue, item and enemy stats (.json)")
