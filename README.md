@@ -131,7 +131,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
 | `creatures` | `folk` (8x20) | beast, bug, flyer, slime, undead, humanoid, golem |
-| `fps` | `folk` (8x20) | gun, bow, melee, magic, tool, fists |
+| `fps` | `folk` (8x20) | gun, bow, melee, magic, tool, fists, gear (arms holding a loot weapon) |
+| `gear` | `folk` (8x20) | weapon: pistol, smg, rifle, shotgun, sniper, launcher, melee (params era, rarity, level): see [Loot weapons](#loot-weapons) |
 | `dungeon` | `dungeon` (8x16) | floor, wall, corner, door, stairs, prop, room, dungeon (generated layouts) |
 | `interior` | `dungeon` (8x16) | floor, wall, ceiling, stairs, fireplace, furniture, room, entrance |
 | `walkable` | `rustic` (8x16) | medieval: cottage, townhouse, tavern, smithy, chapel, watch_tower (storeys, stairs, doors) |
@@ -670,6 +671,7 @@ follow the wrists, turning only part of the way, so a swing bends at the wrist.
 | `fps/magic` | staff, crystal_staff, wand, orb | `cast` |
 | `fps/tool` | torch, lantern, pickaxe, hammer | `attack` for the pick and hammer |
 | `fps/fists` | fists | `attack` (right jab), `attack_heavy` (left), `block` |
+| `fps/gear` | pistol, smg, rifle, shotgun, sniper, launcher, melee | a [loot weapon](#loot-weapons) (params era, rarity, level), held and animated as the variant above that suits it (`meta["pose"]`): a tribal hunting bow as a longbow, a cyber mono-blade as a katana |
 
 The parts are `root` (sway and bob), then `weapon`, which holds `hand_r`, `hand_l`, `mag` and
 `arrow`. The forearms `arm_r` and `arm_l` are their own parts. Guns have a `muzzle` socket and
@@ -3206,6 +3208,91 @@ node = npc["tree"]["start"]              # {"text": ..., "options": [{"text", "n
 ```sh
 python -m procibattle rpg --seeds 0-2 --level 4   # village_<seed>.json and tables_level4.json
 ```
+
+**Alien folk.** `rpg.npc(role, seed, race=..., era=..., people=...)` makes the NPC one of an
+intelligent race (`rpg.ALIEN_RACES`: furrian, horror, cybernetic, robotic, humanoid). They get a
+name in the race's tongue (robots a unit code), and greetings, gossip, sales talk and goodbyes in
+the race's own voice. The visitor's questions change too: a robot trader answers "Query:
+inventory." The shop sells the race's own food and medicine (a moss poultice, a pulsing gland, a
+nanite shot, repair gel, sun tonic). With an `era`, traders also sell three loot weapons of that
+era, from makers with names in the race's tongue. Human merchants, smiths and hunters stock
+weapons the same way when you pass an `era`.
+
+```python
+rpg.npc("merchant", seed=4, race="robotic", era="scifi", people="Ossari")["tree"]["start"]
+# {"text": "Your design is inefficient. Your currency is acceptable.",
+#  "options": [{"text": "Query: what is this place?", ...}, ..., {"text": "Query: inventory.", ...}]}
+```
+
+### Loot weapons
+
+![loot weapons: every role in every era](docs/gear.png)
+
+`procibattle.gear` rolls weapons the way looter-shooters do, in any era. A roll has a **role**:
+pistol, smg, rifle, shotgun, sniper, launcher or melee. It also has an **era**, which decides
+what the role is:
+
+| Role | tribal | fantasy | western | modern | cyber | scifi |
+|---|---|---|---|---|---|---|
+| pistol | short bow | hand crossbow | revolver | pistol | smart pistol | blaster |
+| smg | blowgun | repeating crossbow | carbine | SMG | smart SMG | pulse carbine |
+| rifle | hunting bow | recurve bow | lever rifle | assault rifle | pulse rifle | plasma rifle |
+| shotgun | seed spitter | blunderbuss | scattergun | shotgun | flechette gun | scatter blaster |
+| sniper | great bow | arbalest | buffalo rifle | sniper rifle | railgun | beam lance |
+| launcher | atlatl | fire staff | powder mortar | rocket launcher | swarm launcher | plasma cannon |
+| melee | spear | sword | hatchet | machete | mono-blade | energy blade |
+
+Each weapon comes from one of five invented makers, and each maker has a habit. Halvard hits hard
+and fires slow. Quessa is accurate and crits. Brannock has big magazines. Sorrel is always
+elemental. Pellin reloads fast. The maker's name takes the era's form: "Halvard Kin", "Halvard
+Guild", "Halvard & Sons", "Halvard Arms", "Halvard Dynamics", "Halvard Collective". Pass a
+`race` and the names come out in that race's tongue.
+
+A weapon is built from **parts**: barrel (long, snub, heavy, ported, twin), grip, sight (scope,
+reflex), magazine (drum, quick, extended) and stock. Melee weapons have a blade, a grip and a
+pommel instead. Each part trades one stat for another, and gives the weapon a word for its name:
+"Keen Railgun", "Hungry Carbine".
+
+**Rarity** (common, uncommon, rare, epic, legendary, as in `rpg`) sets the weapon's power. The
+damage is worked out last, so that damage per second lands on the rarity's budget for the level,
+within 5%, whatever the parts did to the rate of fire. Every roll is useful, and the rarities
+never overlap: a rare is always stronger than any uncommon of its level. Rarer weapons are more
+often **elemental**, with a name to match ("Searing Scatter Blaster", "Ember Atlatl"):
+
+- fire burns for 4 s;
+- acid corrodes for 3 s, and the foe takes 20% more damage meanwhile;
+- cryo slows the foe by 40%;
+- shock arcs to a second foe;
+- void lands the hit again for half.
+
+Legendaries get a name of their own, a flavour line and an **effect**. Vampire heals you for each
+hit. Split fires every shot as three. Endless makes one shot in three free. Homing shots turn
+towards foes. Frenzy speeds you up with each kill. Nova bursts on a kill.
+
+![one gun at each rarity](docs/gear_rarity.png)
+
+```python
+from procibattle import gear
+w = gear.roll("shotgun", era="western", level=8, rarity="epic", seed=3)
+w["name"], w["manufacturer"], w["dps"]   # 'Quick Caustic Scattergun', 'Quessa & Sons', 42.04
+w["stats"]        # damage [lo, hi] per pellet, rate, pellets, magazine, reload, spread, accuracy, range,
+                  # speed, crit, crit_mult, splash, element {kind, chance, damage, seconds, ...}, effect
+gear.card(w)      # the lines a loot card shows
+gear.better(w, other)                          # 0.2: a fifth more DPS
+gear.drop(level=8, seed=11, era="scifi", luck=1.0)   # a random role, its rarity rolled
+gear.stock(level=8, seed=2, era="fantasy", count=3)  # a shop's rack
+gear.era_of("megablock")                       # "cyber": eras from kit names, rpg settings and civ eras
+```
+
+The dict has `rpg.item()`'s shape (name, category `"weapon"`, rarity, colour, stats, value), so
+the same code can show items and weapons. It names its model: `gear/weapon` builds the weapon
+from its era's family. That can be a bow, crossbow, blowgun, seed spitter, atlatl, staff, spear
+or sword. Otherwise it is a gun with the era's look: iron and brass, wood and blued steel,
+polymer, carbon and neon, or white panels with glowing coils. The model shows the weapon's
+parts, its maker's colours, a gem of its rarity's colour and a glowing cell of its element. Its
+`"viewmodel"` names `fps/gear`, the first-person arms that hold it.
+
+![loot weapons in first person](docs/gear_fps.png)
 
 ### Encounters and loot
 

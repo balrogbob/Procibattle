@@ -685,7 +685,8 @@ def fps_docs():
     from procibattle.kits import viewmodels
 
     folk = texgen.atlas_image(layout="folk", tile=64)
-    shots = [render.first_person(a.build(v, 1), folk, 240, 135) for a in registry.assets("fps") for v in a.variants]
+    shots = [render.first_person(a.build(v, 1), folk, 240, 135) for a in registry.assets("fps") for v in a.variants
+             if a.name != "gear"]
     save("fps_weapons.png", grid(shots, 6, 2))
     rows = [("rifle", "reload"), ("shotgun", "fire"), ("rifle", "aim"), ("longbow", "fire"), ("sword", "attack"),
             ("battleaxe", "attack_heavy"), ("staff", "cast"), ("fists", "attack")]
@@ -1031,6 +1032,37 @@ def orbital_docs():
     shots += [render.render(registry.build("walkable/orbital", "outpost", 0, look=lk, furnished=False), atl, 240,
                             35, 22) for lk in orbital.LOOKS]
     save("orbital_parts.png", render.contact_sheet(shots, 6, labels=list(orbital.PIECES) + list(orbital.LOOKS)))
+
+
+def gear_docs():
+    """Procedural loot weapons: every role in every era, one gun at each rarity, and in first person."""
+    from procibattle import gear
+    folk = texgen.atlas_image(layout="folk", tile=64)
+
+    def look(m, px=200):
+        lo, hi = m.world_mesh().bounds()
+        c = [(lo[i] + hi[i]) / 2 for i in range(3)]
+        return render.render(m, folk, px, 60, 18, centre=c, radius=max(hi[i] - lo[i] for i in range(3)) * 0.6)
+    shots, labels = [], []
+    for era in gear.ERAS:
+        for role in gear.ROLES:
+            m = registry.build("gear/weapon", role, 5, era=era, rarity="epic", level=5)
+            shots.append(look(m))
+            labels.append(m.meta["weapon"]["kind"])
+    save("gear.png", render.contact_sheet(shots, 7, labels=labels))
+    shots, labels = [], []
+    for era, role in (("western", "shotgun"), ("scifi", "rifle")):
+        for rarity in gear.RARITIES:
+            m = registry.build("gear/weapon", role, 9, era=era, rarity=rarity, level=5)
+            w = m.meta["weapon"]
+            shots.append(look(m))
+            labels.append(f"{rarity}: {w['dps']:.0f} dps")
+    save("gear_rarity.png", render.contact_sheet(shots, 5, labels=labels))
+    a = registry.get("fps/gear")
+    shots = [render.first_person(a.build(role, 4, era=era, rarity="rare", level=3), folk, 240, 135)
+             for era, role in (("tribal", "rifle"), ("fantasy", "pistol"), ("western", "pistol"), ("modern", "smg"),
+                               ("cyber", "sniper"), ("scifi", "melee"))]
+    save("gear_fps.png", grid(shots, 6, 2))
 
 
 def settlement_docs():
@@ -1490,6 +1522,7 @@ if __name__ == "__main__":
         ship_docs()
         orbital_docs()
         settlement_docs()
+        gear_docs()
         space_docs()
         landing_docs()
         alien_docs()
@@ -1516,6 +1549,8 @@ if __name__ == "__main__":
         orbital_docs()
     elif sys.argv[1:] == ["settlement"]:
         settlement_docs()
+    elif sys.argv[1:] == ["gear"]:
+        gear_docs()
     elif sys.argv[1:] == ["ships"]:
         ship_docs()
     elif sys.argv[1:] == ["space"]:

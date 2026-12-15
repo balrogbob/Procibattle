@@ -27,7 +27,7 @@ def centre(m, part):
 
 class ViewmodelTests(unittest.TestCase):
     def test_every_variant_builds_with_the_right_hand_in_view(self):
-        self.assertEqual({a.name for a in ASSETS}, {"gun", "bow", "melee", "magic", "tool", "fists"})
+        self.assertEqual({a.name for a in ASSETS}, {"gun", "bow", "melee", "magic", "tool", "fists", "gear"})
         for a in ASSETS:
             for v in a.variants:
                 with self.subTest(variant=v):
@@ -35,7 +35,7 @@ class ViewmodelTests(unittest.TestCase):
                     self.assertEqual(m.meta["kind"], "viewmodel")
                     mats = {t[6] for p in m.parts.values() for t in p.mesh.tris}
                     self.assertLessEqual(mats, FOLK)
-                    hand = centre(m, "hand_r" if v not in V.BOWS else "hand_l")
+                    hand = centre(m, "hand_r" if m.meta.get("pose", v) not in V.BOWS else "hand_l")
                     self.assertLess(hand[2], -0.2)  # in front, not in the camera's face
                     x, y = on_screen(hand)
                     self.assertTrue(-1.0 < x < 1.0 and -1.0 < y < 1.0, (v, x, y))
