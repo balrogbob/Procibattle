@@ -144,6 +144,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `walkable` (ships) | `ship` (8x16) | ship: cog, galleon, trawler, freighter, yacht, patrol; spaceship: shuttle, freighter, corvette, explorer, derelict |
 | `ship` | `ship` (8x16) | furniture (27 pieces), boat: rowboat, sailboat, lifeboat, speedboat |
 | `spaceship` | `ship` (8x16) | furniture (19 pieces), craft: fighter, interceptor, pod, drone |
+| `walkable` (orbitals) | `ship` (8x16) | orbital: outpost, station, depot, habitat, derelict |
+| `orbital` | `ship` (8x16) | furniture: grow_rack, planter_tree, market_stall, fuel_cart, docking_clamp |
 | `space` | `space` (8x16) | planet (14 kinds), star (10 classes), asteroid, asteroid_field, station (8), warp_gate (5), prop (8), system |
 | `landing` | `space` (8x16) | formation (8 rock kinds), flora (5 alien plants), outpost: landing_pad, hab_dome, hab_module, greenhouse, comms_mast, solar_array, drill_rig, tank, colony; site (a landing site, per rocky planet kind) |
 
@@ -1436,6 +1438,60 @@ python -m procibattle level walkable/spaceship derelict --seed 1 --engine web --
 
 ![the ship atlas](docs/ship_atlas.png)
 
+### Walkable and landable orbitals
+
+`walkable/orbital` is a space station you can fly into, land in and walk round (procibattle.orbitalplan
+plans, the `ship` atlas, the spaceships' rooms and furniture). Its decks are an octagon of 2 m cells. The
+front face is the **hangar's mouth**: no wall and no collider across it, two or three decks tall, so a
+ship flies in and sets down on a **landing pad** on the hangar floor. The decks above the hangar are
+galleries round a void, with rails. **Docking airlocks** on the east and west faces end in collars a
+ship can mate with. Stairs join the decks, and every room can be reached from the hangar.
+
+| Variant | What |
+|---|---|
+| `outpost` | two decks: a small bay (one pad, a fighter or a pod), stores, engineering, life support; crew cabins, the command deck and the mess |
+| `station` | three decks round a bay three decks tall with one large pad (a shuttle fits): cargo, engineering, the reactor and armory; the concourse with the docking airlocks, a market, mess, medbay, galley and lab; cabins, the combat centre and the command deck |
+| `depot` | a wide bay with four pads, cargo bays either side, stores, the reactor and fuel stores; crew cabins, the mess, the medbay and the command deck |
+| `habitat` | three decks of homes: a market, mess and hydroponics; the medbay, a lab, cabins round a park; more cabins, hydroponics and the command deck |
+| `derelict` | the station abandoned: rust, dead lights, debris, torn solar wings, the bay's field down |
+
+- Parameters: `furnished`, `decay` (0 to 1; -1 is the variant's own) and `look`: a fleet style
+  (`plated`, `sleek`, `grown`, `augmented`, `lattice`, `crescent`), so a race's orbital wears the
+  hull of its ships. `fleet.faction(...)["interiors"]` gives a ref for each orbital kind of the
+  faction that has an inside, in its style and with the same seed as its outside (`fleet/orbital`).
+- `meta["orbital"]` has the kind, look, decks, decay, size, the hangar (its rect, decks, height,
+  and the mouth's `x0`, `x1`, `y1` and `z`), the pads (`pos`, `size`, `class` small or large, and
+  `clear`, the headroom) and the docks (outside and inside spots).
+- `meta["spots"]`: `approach` (30 m out in front of the mouth, facing in), `entrance` (just inside
+  it), `pad_0`... (the centre of each pad, facing in), `dock_0`... (the end of each collar) and
+  `hatch` (inside each airlock).
+- The part `bay_field` holds the field emitters along the mouth's sill and lintel, so a game can
+  draw a force field between them and switch it off. The hull, roof, solar wings, docking collars
+  and pad markings are parts of their own, and `cutaway` lifts the decks and roof off.
+- Encounters come from `cyber` (or `derelict` when it has rotted); a level pack's ambience is
+  wind through the halls.
+- New rooms: market (stalls), hydroponics (grow racks), park (trees in planters, a grass floor),
+  concourse, fuel stores and maintenance closets round the cut corners. Every piece is an asset
+  of its own: `orbital/furniture`.
+
+```python
+from procibattle import registry
+from procibattle.kits import walkable
+
+m = registry.build("walkable/orbital", "station", 1, look="crescent")
+pad = m.meta["orbital"]["pads"][0]           # {"pos", "size", "class": "large", "clear"}
+m.meta["spots"]["approach"]                  # fly in from here
+walkable.cutaway(m, 1)                       # the concourse deck, those above taken off
+```
+
+```sh
+python -m procibattle level walkable/orbital station --seed 1 --engine godot --out out/station
+```
+
+![orbitals: a station whole and cut away to the hangar and the concourse, a sleek outpost, a depot's four pads, a grown habitat and its park, a derelict](docs/orbitals.png)
+
+![orbital furniture, and an outpost in each fleet look](docs/orbital_parts.png)
+
 ### Space: skyboxes, planets, stars, systems and galaxies
 
 `procibattle.space` draws space from far away, and `procibattle.galaxy` lays out where
@@ -2082,7 +2138,8 @@ Each alien race flies its theme's style; humans fly `plated` ships.
   isolationist, pious or predatory) and its attitude, model refs for every ship and orbital
   it builds, and its crew: captain, pilot, marine, crew and envoy (the race's chief, hunter,
   warrior, worker and elder; humans are `characters/cyber`). A `scifi` faction has small
-  ships and four kinds of orbital; `space` has all.
+  ships and four kinds of orbital; `space` has all. `interiors` holds the orbitals you can
+  walk through and land in (`walkable/orbital` refs in the faction's look).
 - **Encounters** (`fleet.encounter(f, kind, seed)`): patrol, convoy, raid, trader, miner,
   fleet, flagship and colonists. Ships in formation, each with stats and a pilot, a hail by
   attitude and a total threat.

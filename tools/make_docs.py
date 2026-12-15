@@ -1009,6 +1009,30 @@ def ship_docs():
     save("ship_furniture.png", render.contact_sheet(shots, 8))
 
 
+def orbital_docs():
+    """Walkable orbitals: each whole, then cut away to show its hangar and pads, in a few fleet looks."""
+    from procibattle.kits import orbital, walkable
+    atl = texgen.atlas_image(layout="ship", tile=64)
+
+    def look(v, az, el, cut=None, zoom=1.0, **params):
+        m = registry.build("walkable/orbital", v, 0, **params)
+        sx, sy, sz = m.meta["orbital"]["size"]
+        r = max(sx, sz) * 0.62 / zoom
+        if cut is None:
+            return render.render(m, atl, 560, az, el, centre=(0.0, sy * 0.35, 0.0), radius=r)
+        y = [f["y"] for f in m.meta["floors"] if f["level"] == cut][0]
+        return render.render(walkable.cutaway(m, cut), atl, 560, az, el, centre=(0.0, y, 0.0), radius=r * 0.85)
+    save("orbitals.png", render.contact_sheet([
+        look("station", 30, 18), look("station", 20, 58, 0), look("station", 200, 55, 1),
+        look("outpost", 35, 20, look="sleek"), look("depot", 25, 55, 0, look="augmented"),
+        look("habitat", 330, 22, look="grown"), look("habitat", 15, 58, 1, look="grown"),
+        look("derelict", 40, 22), look("derelict", 30, 58, 1)], 3))
+    shots = [render.render(registry.build("orbital/furniture", v, 0), atl, 240, 35, 25) for v in orbital.PIECES]
+    shots += [render.render(registry.build("walkable/orbital", "outpost", 0, look=lk, furnished=False), atl, 240,
+                            35, 22) for lk in orbital.LOOKS]
+    save("orbital_parts.png", render.contact_sheet(shots, 6, labels=list(orbital.PIECES) + list(orbital.LOOKS)))
+
+
 def landing_docs():
     from procibattle import landing, preview, region as R
     from procibattle.kits import landing as K
@@ -1426,6 +1450,7 @@ if __name__ == "__main__":
         levels_docs()
         region_docs()
         ship_docs()
+        orbital_docs()
         space_docs()
         landing_docs()
         alien_docs()
@@ -1448,6 +1473,8 @@ if __name__ == "__main__":
         emergency_docs()
     elif sys.argv[1:] == ["region"]:
         region_docs()
+    elif sys.argv[1:] == ["orbital"]:
+        orbital_docs()
     elif sys.argv[1:] == ["ships"]:
         ship_docs()
     elif sys.argv[1:] == ["space"]:
