@@ -1649,7 +1649,7 @@ their wildlife.
 - **A world's roster.** `roster(theme, world)` gives a world its species, one for each of the
   theme's slots (grazers, hunters, an apex, critters and flyers). The species are different
   archetypes where possible. Ids are `"<theme>-<world>-<k>"`.
-- **Building.** `build(species, individual)` makes the model in the `alien` atlas (176
+- **Building.** `build(species, individual)` makes the model in the `alien` atlas (198
   materials: scales, hides, down, chitin, membranes, eyes, prehistoric plants, rocks, ores,
   and the folk's fur, cloth, leather, metals and woods, plus uniforms, camouflage, kevlar,
   space suits, plate armour, tech panels, visors and glowing energy, and horror flesh, sinew,
@@ -1979,6 +1979,77 @@ python -m procibattle alien robotic --worlds 1-2 --era scifi
 
 ![landed on a robotic world](docs/robotic_landing.png)
 
+#### Humanoid worlds: people on two legs who are not us
+
+`procibattle.humanoid` adds the `humanoid` theme. Its races stand upright on two legs as we do,
+built on `procibattle.figure`'s rig (hips, spine, chest, neck, head, two arms, two legs), so they
+wear figure's clothes and use its clips: idle, walk, run, attack, hit and die, and the folk also
+wave, cast and work. The wild things beside them took to two legs too.
+
+- **A new body plan,** `humanoid`, next to quadruped, biped, bug, crawler and flyer. Its spec
+  (`humanoid.Humanoid`) is figure's style and body shape plus the height, the head, arm and neck
+  scales, an alien skin and face, hair, and whether it has a nose and ears. The models keep
+  figure's bone names (with Mixamo and Unity names in `meta["rig"]`).
+- **Head and body parts** (in `alien.PARTS`, for humanoids): `cranium` (a long skull swelling
+  back), `crest` (a row of spikes over the head), `head_horns`, `ear_fins`, `feelers` (with lit
+  tips), `tendrils` (head tentacles for hair), `gills`, `tail`, `forearm_spurs` and
+  `shoulder_spines`.
+- **Materials** (22 more in the `alien` atlas): skins in blue, teal, violet, ash, jade, rose,
+  gold and slate, a freckled and a banded skin; six alien faces drawn as see-through decals
+  over any skin (great black almond eyes; slit-pupilled eyes under a brow; three eyes; wide-set
+  amphibian eyes; calm eyes with gold markings; four small eyes); violet and teal leaves, pale
+  bark, petals, glowing seed pods and stone carved with invented glyphs.
+- **Races** (role `folk`): tallfolk (tall and slender, a long skull, almond eyes), crestfolk
+  (scaled, a crest of spikes and a tail), veilfolk (blue amphibious folk with head tendrils, ear
+  fins and gills), stoutfolk (short and heavy, three eyes, horns) and lumefolk (gold-skinned,
+  marked, with feelers). Each world has three of them. Their era (`procibattle.civ`) dresses
+  each caste in figure's clothes: tunics, belts and leather in tribal times; uniforms, vests,
+  coats and caps in modern ones; suits with plate, shoulder pads and capes, and visored helmets,
+  in sci-fi; spacesuits under glass helmets in space. They hold their caste's arms (spears and
+  staffs upright, blades at the ready, guns aimed along the arm) and some carry a shield. In
+  space they fly `crescent` ships.
+- **The wild things:** brute (a horned giant on two legs, the apex), wildling (lean, long-armed
+  pack hunters, often tailed), strider (a long-legged, long-necked grazer), lasher (a
+  sickle-clawed runner), hopper (a small leaping critter) and glider.
+- **The ground.** The `humanoid` region style: moss, lichen, flowering fields and mossy stone,
+  filled from the `humanoid` kit. Its statues are the world's own people, cut in stone:
+
+| asset | variants |
+| --- | --- |
+| `humanoid/plant` | parasol_tree, spiral_tree, lantern_reed, bloom_shrub, fan_fern, puffball (crowns sway) |
+| `humanoid/rock` | standing_stone, stone_arch, monolith, statue, toppled_head, balanced_stones |
+
+- **Planets.** About 1.5% of wild life worlds are `humanoid`; settled worlds can be home to a
+  humanoid race in a later era.
+
+`figure.Look` has two new fields, `nose` and `ears` (both on by default), and `figure.build`
+takes `fists` (hands that make a fist for something added afterwards).
+
+```python
+from procibattle import alien, registry
+rows = alien.roster("humanoid", world=2)              # three races, then six wild things
+m = alien.build(rows[0], 2, caste="warrior")
+clips = alien.clips(m)                                # idle, walk, run, attack, hit, die, wave, cast, work
+m = alien.build(alien.species("humanoid", 2, 0, "space"), 2, caste="warrior")
+registry.build("humanoid/rock", "statue", 4)
+```
+
+```sh
+python -m procibattle alien humanoid --worlds 1-2 --era space
+```
+
+![a humanoid world's races and wild things](docs/humanoid_world1.png)
+
+![another world](docs/humanoid_world2.png)
+
+![every archetype and its parts](docs/humanoid_archetypes.png)
+
+![one world's races as warriors in each era](docs/humanoid_eras.png)
+
+![the humanoid kit: plants, stones and statues](docs/humanoid_kit.png)
+
+![landed on a humanoid world](docs/humanoid_landing.png)
+
 #### Fleets: race ships, orbitals and space factions
 
 `procibattle.fleet` puts the spacefaring races into space. A **faction** is a people of the
@@ -1992,6 +2063,7 @@ builds looks (a hull **style**), its culture the trim and the colour of its driv
 | `grown` | horror | black ribbed biomech, eye clusters | trailing tentacles | ichor sacs | acid (no shields; they heal) |
 | `augmented` | cybernetic | grey plates with grafted flesh and cables | delta | nozzles, red | railguns |
 | `lattice` | robotic | boxy modules in open trusses | solar panels | blocks, green | ion (tough, slow) |
+| `crescent` | humanoid | smooth and pale, gold trim | crescent blades | rings, violet | beams (strong shields) |
 
 Each alien race flies its theme's style; humans fly `plated` ships.
 

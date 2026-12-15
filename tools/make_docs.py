@@ -1079,6 +1079,7 @@ def alien_docs():
     horror_docs(atl)
     cybernetic_docs(atl)
     robotic_docs(atl)
+    humanoid_docs(atl)
     fleet_docs(atl)
 
 
@@ -1125,6 +1126,11 @@ def cybernetic_docs(atl):
 def robotic_docs(atl):
     from procibattle import robotic
     _theme_docs(atl, "robotic", robotic.ARCHETYPES)
+
+
+def humanoid_docs(atl):
+    from procibattle import humanoid
+    _theme_docs(atl, "humanoid", humanoid.ARCHETYPES)
 
 
 def _theme_docs(atl, theme, archetypes):
@@ -1492,6 +1498,8 @@ if __name__ == "__main__":
         cybernetic_docs(texgen.atlas_image(layout="alien", tile=64))
     elif sys.argv[1:] == ["robotic"]:
         robotic_docs(texgen.atlas_image(layout="alien", tile=64))
+    elif sys.argv[1:] == ["humanoid"]:
+        humanoid_docs(texgen.atlas_image(layout="alien", tile=64))
     elif sys.argv[1:] == ["fleet"]:
         fleet_docs(texgen.atlas_image(layout="alien", tile=64))
     else:

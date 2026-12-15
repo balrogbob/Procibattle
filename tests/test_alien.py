@@ -6,7 +6,7 @@ landings and foes."""
 import importlib.util
 import unittest
 
-from procibattle import alien, atlas, beast, civ, cybernetic, horror, registry, robotic, rpg, space
+from procibattle import alien, atlas, beast, civ, cybernetic, horror, humanoid, registry, robotic, rpg, space
 
 ALIEN = set(atlas.layout("alien").slots)
 HAVE_NUMPY = importlib.util.find_spec("numpy") is not None
@@ -423,6 +423,77 @@ class RoboticTests(unittest.TestCase):
         self.assertIn("robotic", {space.planet("terran", s).theme for s in range(120)})
         site = landing.Landing(space.planet("terran", 1, theme="robotic"), seed=1, size=64)
         self.assertEqual(site.style, "robotic")
+        self.assertTrue(site.wildlife())
+
+
+class HumanoidTests(unittest.TestCase):
+    def test_roster_has_races_then_wild_things(self):
+        rows = alien.roster("humanoid", 3)
+        self.assertEqual(len(rows), humanoid.THEME["count"])
+        self.assertEqual([sp["role"] for sp in rows[:3]], ["folk"] * 3)
+        self.assertTrue({"grazer", "hunter", "apex", "critter", "flyer"} <= {sp["role"] for sp in rows})
+        self.assertEqual(rows, alien.roster("humanoid", 3))
+
+    def test_upright_on_two_legs(self):
+        parts = {p["part"] for arch in humanoid.ARCHETYPES for s in range(10)
+                 for p in alien.make_species("humanoid", arch, s)["parts"]}
+        self.assertLessEqual(set(humanoid.HEAD_PARTS), parts)
+        for arch, a in humanoid.ARCHETYPES.items():
+            with self.subTest(archetype=arch):
+                sp = alien.make_species("humanoid", arch, 1)
+                m = alien.build(sp, 2)
+                self.assertLessEqual(mats(m), ALIEN)
+                self.assertEqual(m.meta["atlas"], "alien")
+                for kind, clip in alien.clips(m).items():
+                    self.assertGreater(min(beast.lowest(f) for f in clip["models"]), -0.05, kind)
+                if a["plan"] == "humanoid":  # figure's rig: two legs, two arms, a face decal
+                    self.assertTrue({"hips", "head", "upper_leg_l", "upper_leg_r", "hand_l", "hand_r"} <= set(m.parts))
+                    self.assertIn("mixamo", m.meta["rig"]["bones"][0])
+                    self.assertIn(sp["spec"]["face"], mats(m))
+                    self.assertGreater(m.meta["height"], 0.9 * sp["spec"]["height"] * sp["size"] * 0.93)
+
+    def test_races_dress_and_arm_by_era(self):
+        for era in civ.ERAS:
+            for caste in civ.CASTES:
+                with self.subTest(era=era, caste=caste):
+                    sp = alien.species("humanoid", 5, 0, era)
+                    m = alien.build(sp, 1, caste)
+                    self.assertEqual((m.meta["era"], m.meta["caste"]), (era, caste))
+                    self.assertEqual(m.meta["held"]["right"] is not None, "held_r" in m.parts)
+                    self.assertAlmostEqual(low(m), 0.0, delta=0.05)
+                    self.assertLessEqual(mats(m), ALIEN)
+        m = alien.build(alien.species("humanoid", 5, 0, "space"), 1, "warrior")
+        self.assertEqual(m.meta["headgear"], "space")
+        self.assertIn("helmet_glass", mats(m))
+        self.assertTrue({"wave", "cast", "work"} <= set(alien.clips(m)))
+        from procibattle import fleet
+        self.assertEqual(fleet.faction("humanoid", 5, "space", 0)["style"], "crescent")
+        ship = fleet.ship("frigate", 1, style="crescent")
+        self.assertLessEqual(mats(ship), ALIEN)
+
+    def test_guns_point_ahead(self):
+        for era, caste in (("modern", "warrior"), ("scifi", "hunter")):
+            sp = alien.species("humanoid", 2, 0, era)
+            m = alien.build(sp, 3, caste)
+            if m.meta["held"]["right"] not in civ.RANGED:
+                continue
+            (x0, y0, z0), (x1, y1, z1) = m.world_mesh().bounds()
+            self.assertGreater(z1, 0.35 * m.meta["height"])  # the barrel out in front, not up in the air
+
+    def test_kit_and_world(self):
+        for a in registry.assets(kit="humanoid"):
+            for v in a.variants:
+                with self.subTest(asset=a.id, variant=v):
+                    m = a.build(v, 2)
+                    self.assertLessEqual(mats(m), ALIEN)
+                    self.assertLess(low(m), 0.06)
+                    self.assertGreater(m.meta["height"], 0.1)
+        self.assertIn("sway", registry.get("humanoid/plant").clips("parasol_tree", 1))
+        from procibattle import landing, region
+        self.assertEqual(region.STYLES["humanoid"]["flora"], "humanoid")
+        self.assertIn("humanoid", {space.planet("terran", s).theme for s in range(60)})
+        site = landing.Landing(space.planet("terran", 1, theme="humanoid"), seed=1, size=64)
+        self.assertEqual(site.style, "humanoid")
         self.assertTrue(site.wildlife())
 
 

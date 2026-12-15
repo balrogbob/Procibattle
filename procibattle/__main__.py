@@ -1368,7 +1368,7 @@ def main(argv=None):
 
     sp = sub.add_parser("alien", help="alien worlds' species: rosters with stats and foe tables (.json), pictures")
     sp.add_argument("theme", nargs="?", default="prehistoric",
-                    help="the theme (prehistoric, furrian, horror, cybernetic, robotic)")
+                    help="the theme (prehistoric, furrian, horror, cybernetic, robotic, humanoid)")
     sp.add_argument("--out", default="assets")
     sp.add_argument("--worlds", default="0", help="world seeds (one roster each)")
     sp.add_argument("--count", type=int, default=0, help="species per world (0: the theme's own)")
@@ -1381,7 +1381,7 @@ def main(argv=None):
     sp = sub.add_parser("fleet", help="a spacefaring race's faction: its ships, orbitals, encounters and NPCs "
                                       "(.json), pictures")
     sp.add_argument("race", nargs="?", default="human",
-                    help="human, or an alien theme with folk (furrian, horror, cybernetic, robotic)")
+                    help="human, or an alien theme with folk (furrian, horror, cybernetic, robotic, humanoid)")
     sp.add_argument("--world", type=int, default=0, help="the race's home world seed (alien themes)")
     sp.add_argument("--era", default="space", choices=["scifi", "space"])
     sp.add_argument("--temperament", default=None, choices=["expansionist", "mercantile", "isolationist",
