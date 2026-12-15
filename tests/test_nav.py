@@ -99,6 +99,26 @@ class NavTest(unittest.TestCase):
                 for a, b in zip(rooms, rooms[1:]):
                     self.assertIsNotNone(g.path(_socket(m, a), _socket(m, b)), (a, b))
 
+    def test_dungeon_wall_tops_are_not_floor(self):
+        for variant in ("crypt", "cave"):
+            with self.subTest(variant=variant):
+                m = registry.build("dungeon/dungeon", variant, 3, size=22)
+                self.assertIn("caps", m.meta["not_floor"])
+                g = nav.from_model(m)
+                y = np.asarray(g.node_y)
+                self.assertEqual(int((g.walk & (y > 2.0)).sum()), 0)  # nobody stands on the rock
+                bare = nav.from_model(m, skip=["caps"])
+                self.assertEqual(int(g.walk.sum()), int(bare.walk.sum()))
+
+    def test_not_floor_still_blocks(self):
+        model = Model("shelf")
+        model.add("body", _flat())
+        model.add("lid", box(2.0, 0.1, 2.0, "stone", center=(0.0, 1.0, 0.0)))  # a low roof
+        model.meta["not_floor"] = ["lid"]
+        g = nav.from_model(model)
+        self.assertFalse(g.is_walkable(0.0, 0.0, 0.0))  # under it: no headroom
+        self.assertTrue(all(float(g.node_y[k]) < 0.5 for k in range(len(g.node_y))))  # and not on it
+
     def test_landscape_slopes(self):
         land = landscape.generate("mountains", 0, size=24)
         g = nav.from_model(land.model(chunks=1, water=False), cell=1.0)

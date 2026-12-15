@@ -2406,7 +2406,8 @@ a hall). A floor is any face turned up no steeper than `max_slope`, with `agent_
 above it. Floors in neighbouring cells join when their heights differ by at most `max_step`, so
 stairs join up and table tops don't. The walkable area is then shrunk by `agent_radius` away
 from walls and drops. Doors, hatches and lids (the model's joints) are left out, since they
-open.
+open. Parts a model lists in `meta["not_floor"]` are never stood on but still count as
+overhead: the dungeon's `caps` over the rock between rooms, so no one walks on the wall tops.
 
 - `from_model(model, cell, agent_height, agent_radius, max_step, max_slope)` or
   `for_asset("interior/room", "tavern", seed)` builds a `NavGrid`.
