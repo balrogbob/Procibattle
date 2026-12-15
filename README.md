@@ -140,7 +140,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `walkable` (megablock) | `mega` (8x16) | megablock: arcology, hab_stack, corp_spire, vertical_slum (100-storey towers, built a few storeys at a time) |
 | `megablock` | `neon` / `mega` | shell (the tower from outside, for the cyber city), furniture: server racks, capsules, stalls, clinics, neon |
 | `tomb` | `tomb` (8x16) | pyramid: stepped, smooth, great; tomb: rock_cut, mastaba, sunken (walkable, with traps), outside, furniture |
-| `region` | per era | modern, western, medieval, cyber: one 128 m chunk of a generated [region](#regions), the variant its terrain style |
+| `region` | per era | modern, western, medieval, cyber: one 128 m chunk of a generated [region](#regions), the variant its terrain style; alien (`alien` atlas): a race's town, the variant the race (params era, style, world) |
 | `walkable` (ships) | `ship` (8x16) | ship: cog, galleon, trawler, freighter, yacht, patrol; spaceship: shuttle, freighter, corvette, explorer, derelict |
 | `ship` | `ship` (8x16) | furniture (27 pieces), boat: rowboat, sailboat, lifeboat, speedboat |
 | `spaceship` | `ship` (8x16) | furniture (19 pieces), craft: fighter, interceptor, pod, drone |
@@ -1536,6 +1536,14 @@ folk = settlement.residents(r, world=1)     # [{"species", "caste", "model", "po
 ```sh
 python -m procibattle region --styles humanoid --race humanoid --era modern --seeds 2 --chunks towns
 ```
+
+`region/alien` is a race's town as a level: a 128 m chunk at the biggest
+settlement (variant: the race; params `era`, `style` ('': their own ground),
+`world`, `size`, `chunk_x`/`chunk_z`), in the alien atlas, with spots where its
+folk stand (`resident`, `trader`, `guard`, `start`) and before its big
+buildings (`temple`, `hall`, `landmark`, `port`, `market`), and
+`meta["residents"]` with their `alien/species` refs. Andopy's game maker
+builds its First Contact preset on it.
 
 ![each race's dwellings, halls, towers, landmarks and ports through the eras](docs/settlements.png)
 

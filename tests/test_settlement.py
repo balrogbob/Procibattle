@@ -98,6 +98,22 @@ class RegionTests(unittest.TestCase):
         self.assertIn("dwelling", variants)
 
 
+class LevelTests(unittest.TestCase):
+    def test_region_alien_is_a_level(self):
+        from procibattle import levelpack
+        m = registry.build("region/alien", "cybernetic", 1, era="tribal", world=3)
+        self.assertEqual(m.meta["region"]["race"], ["cybernetic", "tribal"])
+        self.assertTrue(m.meta["region"]["settlements"])
+        spots = m.meta["spots"]
+        self.assertTrue(spots.get("resident") and spots.get("start"))
+        self.assertTrue(all(f["model"]["asset"] == "alien/species" and f["model"]["seed"] == 3
+                            for f in m.meta["residents"]))
+        data, grid = levelpack.pack(m, encounters=False)
+        self.assertEqual((data["ambient"], data["music"]), ("amb_wind", "exploration"))
+        s = spots["start"][0]
+        self.assertIsNotNone(grid.nearest(s[0], s[1], s[2], radius=4.0))
+
+
 class LandingTests(unittest.TestCase):
     def test_race_world_has_their_towns(self):
         from procibattle import landing, space
