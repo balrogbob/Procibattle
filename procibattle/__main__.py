@@ -892,6 +892,41 @@ def cmd_alien(args):
           f"--seeds WORLD --param index=N)")
 
 
+def cmd_fleet(args):
+    from . import fleet
+
+    folder = os.path.join(args.out, "fleet")
+    os.makedirs(folder, exist_ok=True)
+    img = None
+    for seed in _seeds(args.seeds):
+        try:
+            f = fleet.faction(args.race, args.world, args.era, seed, temperament=args.temperament)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        out = {"faction": f, "encounters": {k: fleet.encounter(f, k, seed) for k in fleet.ENCOUNTERS},
+               "npcs": {r: fleet.npc(f, r, seed) for r in fleet.NPC_ROLES}}
+        stem = f"{args.race}_world{args.world}_{args.era}_{seed}"
+        with open(os.path.join(folder, f"{stem}.json"), "w", encoding="utf-8") as fh:
+            json.dump(out, fh, indent=1)
+        print(f"  {f['name']} ({args.race}, {f['style']}, {f['temperament']}): {len(f['ships'])} ship classes, "
+              f"{len(f['orbitals'])} orbitals")
+        if args.sheet:
+            try:
+                from . import pngio, render, texgen
+            except ImportError:
+                print("note: numpy is not installed, so no picture was made")
+                continue
+            if img is None:
+                img = texgen.atlas_image(layout=fleet.LAYOUT, tile=64)
+            look = fleet.look(f)
+            models = [fleet.ship(k, r["seed"], **look) for k, r in f["ships"].items()]
+            models += [fleet.orbital(k, r["seed"], **look) for k, r in f["orbitals"].items()]
+            labels = list(f["ships"]) + list(f["orbitals"])
+            shots = [render.render(m, img, args.sheet, azimuth=40, elevation=25) for m in models]
+            pngio.write_png(os.path.join(folder, f"{stem}.png"), render.contact_sheet(shots, 6, labels=labels))
+    print(f"  -> {folder} (models: procibattle kit --kits fleet --assets ship orbital --param style=...)")
+
+
 def cmd_kits(args):
     from . import registry
 
@@ -1341,6 +1376,18 @@ def main(argv=None):
     sp.add_argument("--level", type=int, default=1, help="level of the foe stats")
     sp.add_argument("--sheet", type=int, default=160, help="picture of each world's species, pixels a cell (0: none)")
     sp.set_defaults(func=cmd_alien)
+
+    sp = sub.add_parser("fleet", help="a spacefaring race's faction: its ships, orbitals, encounters and NPCs "
+                                      "(.json), pictures")
+    sp.add_argument("race", nargs="?", default="human", help="human, or an alien theme with folk (furrian, horror)")
+    sp.add_argument("--world", type=int, default=0, help="the race's home world seed (alien themes)")
+    sp.add_argument("--era", default="space", choices=["scifi", "space"])
+    sp.add_argument("--temperament", default=None, choices=["expansionist", "mercantile", "isolationist",
+                                                            "pious", "predatory"])
+    sp.add_argument("--seeds", default="0", help="faction seeds (one each)")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--sheet", type=int, default=160, help="picture of its ships and orbitals, pixels a cell (0: none)")
+    sp.set_defaults(func=cmd_fleet)
 
     sp = sub.add_parser("rpg", help="villages, quests, NPC dialogue, item and enemy stats (.json)")
     sp.add_argument("--out", default="assets")

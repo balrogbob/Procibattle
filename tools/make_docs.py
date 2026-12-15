@@ -1077,6 +1077,7 @@ def alien_docs():
                                               fov=65))
     furrian_docs(atl)
     horror_docs(atl)
+    fleet_docs(atl)
 
 
 def horror_docs(atl):
@@ -1112,6 +1113,43 @@ def horror_docs(atl):
     look = np.array([x, y + 1.0, z])
     save("horror_landing.png", site.view({"pos": site.to_planet(eye), "look": site.to_planet(look)}, 800, 450,
                                          fov=60))
+
+
+def fleet_docs(atl):
+    from procibattle import fleet
+    # every class in each style
+    for kind, names, build, cols in (("ships", fleet.SHIP_CLASSES, fleet.ship, 10),
+                                     ("orbitals", fleet.ORBITALS, fleet.orbital, 8)):
+        shots, labels = [], []
+        for style in fleet.STYLE_NAMES:
+            for v in names:
+                shots.append(render.render(build(v, 1, style), atl, 180, 40, 25))
+                labels.append(f"{style} {v}")
+        save(f"fleet_{kind}.png", render.contact_sheet(shots, cols, labels=labels))
+    # one faction of each race: its fleet and its people
+    shots, labels = [], []
+    for theme in fleet.RACE_THEMES:
+        f = fleet.faction(theme, 3, "space", 1)
+        for cls in ("fighter", "frigate", "cruiser", "carrier"):
+            shots.append(render.render(fleet.ship(cls, 2, **fleet.look(f)), atl, 180, 40, 25))
+            labels.append(f"{f['name'][:18]} {cls}")
+        shots.append(render.render(fleet.orbital("station", 2, **fleet.look(f)), atl, 180, 40, 25))
+        labels.append("station")
+        for role in ("captain", "marine"):
+            ref = f["crew"][role]
+            shots.append(render.render(registry.build(ref["asset"], ref["variant"], ref["seed"], **ref["params"]),
+                                       atl if ref["asset"] != "characters/cyber" else _folk_atlas(), 180, 30, 12))
+            labels.append(role)
+    save("fleet_factions.png", render.contact_sheet(shots, 7, labels=labels))
+
+
+_FOLK = []
+
+
+def _folk_atlas():
+    if not _FOLK:
+        _FOLK.append(texgen.atlas_image(layout="folk", tile=64))
+    return _FOLK[0]
 
 
 def furrian_docs(atl):
@@ -1405,5 +1443,7 @@ if __name__ == "__main__":
         furrian_docs(texgen.atlas_image(layout="alien", tile=64))
     elif sys.argv[1:] == ["horror"]:
         horror_docs(texgen.atlas_image(layout="alien", tile=64))
+    elif sys.argv[1:] == ["fleet"]:
+        fleet_docs(texgen.atlas_image(layout="alien", tile=64))
     else:
         main()

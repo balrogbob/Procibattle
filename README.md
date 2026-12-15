@@ -1649,7 +1649,7 @@ their wildlife.
 - **A world's roster.** `roster(theme, world)` gives a world its species, one for each of the
   theme's slots (grazers, hunters, an apex, critters and flyers). The species are different
   archetypes where possible. Ids are `"<theme>-<world>-<k>"`.
-- **Building.** `build(species, individual)` makes the model in the `alien` atlas (158
+- **Building.** `build(species, individual)` makes the model in the `alien` atlas (163
   materials: scales, hides, down, chitin, membranes, eyes, prehistoric plants, rocks, ores,
   and the folk's fur, cloth, leather, metals and woods, plus uniforms, camouflage, kevlar,
   space suits, plate armour, tech panels, visors and glowing energy, and horror flesh, sinew,
@@ -1869,6 +1869,77 @@ python -m procibattle alien horror --worlds 1-2 --era modern
 ![the horror kit: plants, rocks and remains](docs/horror_kit.png)
 
 ![landed on a horror world](docs/horror_landing.png)
+
+#### Fleets: race ships, orbitals and space factions
+
+`procibattle.fleet` puts the spacefaring races into space. A **faction** is a people of the
+`scifi` or `space` era: humans, or the folk of an alien theme. Its race sets how everything it
+builds looks (a hull **style**), its culture the trim and the colour of its drives.
+
+| style | race | hulls | wings | drives | guns |
+| --- | --- | --- | --- | --- | --- |
+| `plated` | humans | angular, light and grey plates | delta | nozzles | lasers |
+| `sleek` | furrian | long and round, white | swept, with a fin | rings | plasma (faster, lighter) |
+| `grown` | horror | black ribbed biomech, eye clusters | trailing tentacles | ichor sacs | acid (no shields; they heal) |
+| `augmented` | cybernetic | grey plates with grafted flesh and cables | delta | nozzles, red | railguns |
+| `lattice` | robotic | boxy modules in open trusses | solar panels | blocks, green | ion (tough, slow) |
+
+The cybernetic and robotic themes are next; their factions will use these styles.
+
+- **Ships** (`fleet.ship(cls, seed, style, trim, glow)`, along +z): fighter, scout, gunship,
+  shuttle, freighter (containers), miner (drill and arms), frigate, cruiser (spine), carrier
+  (flight deck) and colony (a turning hab ring). `meta["ship"]` has the class, role, length,
+  gun and engine positions, and stats: hull, shield, regen, speed, turn, cargo, crew,
+  weapons, damage and its type, cost and threat. Each has a `dock` socket.
+- **Orbitals** (`fleet.orbital(kind, ...)`): station (hub, docking arms and a turning ring),
+  habitat (a turning drum with windows and mirrors), factory (modules, furnaces and containers
+  on a truss), shipyard (a frame round a half-built cruiser), solar_farm, defense (a gun
+  platform with a shield emitter), depot (fuel tanks) and outpost (domes on a captured rock).
+  Rings have `meta["spin"]` and a looping `spin` clip; docks are sockets.
+- **Factions** (`fleet.faction(theme, world, era, seed)`): a name, the race (its main folk
+  species), style, trim, glow, colour, a temperament (expansionist, mercantile,
+  isolationist, pious or predatory) and its attitude, model refs for every ship and orbital
+  it builds, and its crew: captain, pilot, marine, crew and envoy (the race's chief, hunter,
+  warrior, worker and elder; humans are `characters/cyber`). A `scifi` faction has small
+  ships and four kinds of orbital; `space` has all.
+- **Encounters** (`fleet.encounter(f, kind, seed)`): patrol, convoy, raid, trader, miner,
+  fleet, flagship and colonists. Ships in formation, each with stats and a pilot, a hail by
+  attitude and a total threat.
+- **NPCs** (`fleet.npc(f, role, seed)`): captain, trader, envoy, bounty_hunter, pirate,
+  engineer, quartermaster and pilot. Each has a name, title, model, lines, and by role wares
+  (a quartermaster sells hulls), a bounty or a demand.
+- **Galaxies.** Each territory of a `galaxy.Galaxy` now has a race (`g.factions[k]["race"]`).
+  `fleet.galaxy_faction(g, k)` gives its faction, and `fleet.presence(g, system)` gives what
+  orbits and flies there: stations and fleets round a capital, pirates and traders in
+  unclaimed space.
+
+| asset | variants |
+| --- | --- |
+| `fleet/ship` | fighter, scout, gunship, shuttle, freighter, miner, frigate, cruiser, carrier, colony |
+| `fleet/orbital` | station, habitat, factory, shipyard, solar_farm, defense, depot, outpost |
+
+Both take `style`, `trim` (`none` or a material) and `glow` (`auto` or a material).
+
+```python
+from procibattle import fleet, galaxy, registry
+f = fleet.faction("furrian", world=3, era="space", seed=1)
+m = fleet.ship("cruiser", 2, **fleet.look(f))
+group = fleet.encounter(f, "patrol", seed=5)          # group["hail"], group["ships"][0]["stats"]
+who = fleet.npc(f, "quartermaster", 2)                # who["wares"]: goods and hulls for sale
+registry.build("fleet/orbital", "habitat", 1, style="grown")
+g = galaxy.Galaxy(seed=2)
+here = fleet.presence(g, g.factions[0]["capital"])    # orbitals and traffic
+```
+
+```sh
+python -m procibattle fleet horror --world 3 --seeds 0-2
+```
+
+![every ship class in each style](docs/fleet_ships.png)
+
+![every orbital in each style](docs/fleet_orbitals.png)
+
+![a faction of each race: its ships, a station, its captain and a marine](docs/fleet_factions.png)
 
 ### Arenas: interior battlefields for RTS games
 
