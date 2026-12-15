@@ -315,8 +315,8 @@ class HorrorTests(unittest.TestCase):
         self.assertEqual(site.style, "horror")
         self.assertTrue(site.wildlife())
         town = landing.Landing(space.planet("terran", 1, theme="horror", inhabited=True, era="scifi"), seed=1, size=64)
-        self.assertNotEqual(town.style, "horror")  # their towns stand on ordinary ground
-        self.assertEqual(town.era, "cyber")
+        self.assertEqual(town.style, "horror")  # their towns stand on their own ground (procibattle.settlement)
+        self.assertEqual((town.era, town.region().era), ("scifi", "cyber"))
 
 
 class CyberneticTests(unittest.TestCase):

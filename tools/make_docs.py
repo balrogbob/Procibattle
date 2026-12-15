@@ -1033,6 +1033,44 @@ def orbital_docs():
     save("orbital_parts.png", render.contact_sheet(shots, 6, labels=list(orbital.PIECES) + list(orbital.LOOKS)))
 
 
+def settlement_docs():
+    """The intelligent races' settlements: each race's buildings in every era, their props, and towns."""
+    import collections
+    from procibattle import region as R
+    from procibattle import settlement as ST
+    atl = texgen.atlas_image(layout="alien", tile=64)
+
+    def look(m, px=240, az=35, el=24):
+        lo, hi = m.world_mesh().bounds()
+        c = [(lo[i] + hi[i]) / 2 for i in range(3)]
+        return render.render(m, atl, px, az, el, centre=c, radius=max(hi[i] - lo[i] for i in range(3)) * 0.62)
+    show = ["dwelling", "hall", "tower", "temple", "landmark", "port"]
+    shots, labels = [], []
+    for race in ST.RACES:
+        for era in ST.ERAS:
+            for kind in show:
+                if kind in ST.kinds(race, era) and (kind != "port" or era == "space"):
+                    if kind == "port" or (era == "tribal" and kind in ("dwelling", "hall", "landmark")) or \
+                            (era != "tribal" and kind in ("dwelling", "tower")):
+                        shots.append(look(registry.build("settlement/building", kind, 1, race=race, era=era,
+                                                         floors=40 if kind == "tower" else 0)))
+                        labels.append(f"{race} {era} {kind}")
+    save("settlements.png", render.contact_sheet(shots, 8, labels=labels))
+    shots = [look(registry.build("settlement/prop", v, 1, race=race, era=era), 160)
+             for race, era in (("furrian", "tribal"), ("cybernetic", "space")) for v in ST.PROPS]
+    save("settlement_props.png", render.contact_sheet(shots, 8))
+    shots, labels = [], []
+    for race, era, style in (("furrian", "tribal", "temperate"), ("horror", "scifi", "horror"),
+                             ("robotic", "space", "robotic"), ("humanoid", "modern", "humanoid")):
+        r = R.generate(style, era=era, race=race, seed=2, size=128)
+        where = collections.Counter(tuple(p["chunk"]) for p in r.instances() if p["asset"] == "settlement/building")
+        m = r.chunk_model(*where.most_common(1)[0][0], layout="alien")
+        lo, hi = m.world_mesh().bounds()
+        shots.append(render.render(m, atl, 420, 30, 35, centre=[(lo[i] + hi[i]) / 2 for i in range(3)], radius=75))
+        labels.append(f"{race} {era}: {r.settlements[0].name}")
+    save("settlement_towns.png", render.contact_sheet(shots, 4, labels=labels))
+
+
 def landing_docs():
     from procibattle import landing, preview, region as R
     from procibattle.kits import landing as K
@@ -1451,6 +1489,7 @@ if __name__ == "__main__":
         region_docs()
         ship_docs()
         orbital_docs()
+        settlement_docs()
         space_docs()
         landing_docs()
         alien_docs()
@@ -1475,6 +1514,8 @@ if __name__ == "__main__":
         region_docs()
     elif sys.argv[1:] == ["orbital"]:
         orbital_docs()
+    elif sys.argv[1:] == ["settlement"]:
+        settlement_docs()
     elif sys.argv[1:] == ["ships"]:
         ship_docs()
     elif sys.argv[1:] == ["space"]:

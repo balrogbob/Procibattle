@@ -146,6 +146,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `spaceship` | `ship` (8x16) | furniture (19 pieces), craft: fighter, interceptor, pod, drone |
 | `walkable` (orbitals) | `ship` (8x16) | orbital: outpost, station, depot, habitat, derelict |
 | `orbital` | `ship` (8x16) | furniture: grow_rack, planter_tree, market_stall, fuel_cart, docking_clamp |
+| `settlement` | `alien` (16x16) | building: dwelling, hall, workshop, granary, shrine, tower, market, temple, landmark, port; prop: lamp, well, totem, stall, crates, fire_pit, banner, fence (params race, era) |
 | `space` | `space` (8x16) | planet (14 kinds), star (10 classes), asteroid, asteroid_field, station (8), warp_gate (5), prop (8), system |
 | `landing` | `space` (8x16) | formation (8 rock kinds), flora (5 alien plants), outpost: landing_pad, hab_dome, hab_module, greenhouse, comms_mast, solar_array, drill_rig, tank, colony; site (a landing site, per rocky planet kind) |
 
@@ -1492,6 +1493,56 @@ python -m procibattle level walkable/orbital station --seed 1 --engine godot --o
 
 ![orbital furniture, and an outpost in each fleet look](docs/orbital_parts.png)
 
+### Settlements of the intelligent races
+
+The five races with folk (furrian, horror, cybernetic, robotic, humanoid) build
+their own towns, in their own way and as far along as they have come
+(procibattle.settlement; the kit is `settlement`, atlas `alien`):
+
+| race | tribal | modern | scifi and space |
+|---|---|---|---|
+| furrian | hide tents, log halls, thatched huts | plaster houses under tiled roofs | white domes, round towers ringed with light |
+| horror | membrane pods on bone ribs, eyes | ribbed pods, black spires | black biomechanical pods and spires seeping ichor |
+| cybernetic | scrap shacks lashed with cable | concrete blocks with pipes and flesh vats | plated blocks with grafted pods and optics |
+| robotic | cairns of stacked blocks | stacked modules hung with solar panels | lattice towers, stacked modules |
+| humanoid | stone roundhouses under thatch | whitewashed houses, arches, gold crescents | pale domes and crescent towers trimmed in gold |
+
+- `settlement/building`: dwelling, hall, workshop, granary, shrine, tower,
+  market, temple, landmark and (scifi and space) port, a landing pad with its
+  control tower. Params `race`, `era` and `floors` (clamped to what the kind
+  has: space-age towers reach 30 storeys). Each has a body collider, a `door`
+  spot and `meta["settlement"]` (race, era, kind, shape, floors, height).
+- `settlement/prop`: lamp, well (a fountain once they have pipes), totem,
+  stall, crates, fire_pit, banner, fence.
+- Regions: `region.generate(style, era, race=...)` lays out their villages,
+  towns and cities on the region's ground, with their own names, their plants
+  in the yards and greens, their temples, halls, landmarks and ports on the
+  big sites; tribal races keep to villages and a town at most. The era may be
+  theirs (tribal, modern, scifi, space; roads and fields follow
+  `settlement.REGION_ERA`). `settlement.residents(region)` puts their folk
+  in the streets: townsfolk before their homes, traders at the markets, guards
+  where the roads come in (`alien/species` refs).
+- Landing: a race's world (procibattle.space, theme and era) is their ground
+  with their settlements, tribal worlds included; `Landing.residents()`.
+
+```python
+from procibattle import region, registry, settlement
+
+m = registry.build("settlement/building", "tower", 2, race="robotic", era="space", floors=24)
+r = region.generate("horror", era="scifi", race="horror", seed=2)
+folk = settlement.residents(r, world=1)     # [{"species", "caste", "model", "pos", "yaw", "role"}]
+```
+
+```sh
+python -m procibattle region --styles humanoid --race humanoid --era modern --seeds 2 --chunks towns
+```
+
+![each race's dwellings, halls, towers, landmarks and ports through the eras](docs/settlements.png)
+
+![settlement props: tribal furrian and space-age cybernetic](docs/settlement_props.png)
+
+![towns: a furrian tribal village, a horror scifi town, a robotic space-age village, a humanoid modern village](docs/settlement_towns.png)
+
 ### Space: skyboxes, planets, stars, systems and galaxies
 
 `procibattle.space` draws space from far away, and `procibattle.galaxy` lays out where
@@ -1899,7 +1950,8 @@ races and six kinds of horror.
 | `horror/rock` | boulder, bone_spire, ribbed_pillar, monolith, egg_cluster, husk |
 
 - **Planets.** About 13% of wild life worlds are `horror` (tribal races). Settled worlds can be
-  home to a horror race in a later era; their towns stand on ordinary ground.
+  home to a horror race in a later era; their towns stand on their own ground, built their way
+  (see Settlements of the intelligent races).
 
 ```python
 from procibattle import alien, registry

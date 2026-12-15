@@ -688,8 +688,10 @@ def cmd_region(args):
             counts = None
             if args.settlements:
                 counts = {k: int(v) for k, v in (kv.split("=") for kv in args.settlements.split(","))}
-            r = region.generate(style, args.era, seed, args.size, at, args.density, counts, args.decay)
-            folder = os.path.join(args.out, "regions", f"{style}_{args.era}_{seed}")
+            r = region.generate(style, args.era, seed, args.size, at, args.density, counts, args.decay,
+                                race=args.race or None)
+            folder = os.path.join(args.out, "regions", f"{style}_{args.era}_{seed}"
+                                  + (f"_{args.race}" if args.race else ""))
             if args.chunks == "all":
                 chunks = "all"
             elif args.chunks == "towns":
@@ -1325,7 +1327,10 @@ def main(argv=None):
     sp.add_argument("--out", default="assets")
     sp.add_argument("--styles", default="temperate",
                     help="temperate, autumn, highlands, coast, desert, arctic, swamp")
-    sp.add_argument("--era", default="modern", help="modern, western, medieval or cyber")
+    sp.add_argument("--era", default="modern", help="modern, western, medieval or cyber "
+                                                    "(with --race: tribal, modern, scifi or space)")
+    sp.add_argument("--race", default="", help="an intelligent race's towns, built their way: furrian, horror, "
+                                                "cybernetic, robotic or humanoid")
     sp.add_argument("--seeds", default="0")
     sp.add_argument("--size", type=int, default=256, help="cells across (8 m each)")
     sp.add_argument("--at", default="", help="the region's place in the world, e.g. 3,-1 (neighbours join up)")
