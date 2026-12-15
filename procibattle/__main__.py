@@ -857,6 +857,39 @@ def cmd_rpg(args):
     print(f"  {len(tables['items'])} items, {len(tables['enemies'])} enemies at level {args.level} -> {folder}")
 
 
+def cmd_alien(args):
+    from . import alien, rpg
+
+    if args.theme not in alien.THEMES:
+        raise SystemExit(f"unknown theme {args.theme!r}; choose from {', '.join(alien.THEMES)}")
+    folder = os.path.join(args.out, "alien")
+    os.makedirs(folder, exist_ok=True)
+    img = None
+    for world in _seeds(args.worlds):
+        rows = alien.roster(args.theme, world, args.count or None)
+        alien.register_foes(rows)
+        out = {"theme": args.theme, "world": world, "species": rows,
+               "foes": {sp["id"]: rpg.enemy(sp["id"], args.level) for sp in rows},
+               "models": {sp["id"]: alien.model_ref(sp) for sp in rows}}
+        path = os.path.join(folder, f"{args.theme}_world{world}.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(out, f, indent=1)
+        print(f"  world {world}: " + ", ".join(f"{sp['name']} ({sp['label']})" for sp in rows))
+        if args.sheet:
+            try:
+                from . import pngio, render, texgen
+            except ImportError:
+                print("note: numpy is not installed, so no picture was made")
+                continue
+            if img is None:
+                img = texgen.atlas_image(layout=alien.LAYOUT, tile=64)
+            shots = [render.render(alien.build(sp), img, args.sheet, azimuth=60, elevation=20) for sp in rows]
+            pngio.write_png(os.path.join(folder, f"{args.theme}_world{world}.png"), render.contact_sheet(
+                shots, 4, labels=[f"{sp['name']} ({sp['label']})" for sp in rows]))
+    print(f"  -> {folder} (models: procibattle kit --kits alien --assets species --variants {args.theme} "
+          f"--seeds WORLD --param index=N)")
+
+
 def cmd_kits(args):
     from . import registry
 
@@ -1295,6 +1328,15 @@ def main(argv=None):
     sp.add_argument("--steps", type=int, default=8, help="land: descent steps to write (0: none)")
     sp.add_argument("--views", type=int, default=0, help="land: also render the descent, this wide (slow)")
     sp.set_defaults(func=cmd_space)
+
+    sp = sub.add_parser("alien", help="alien worlds' species: rosters with stats and foe tables (.json), pictures")
+    sp.add_argument("theme", nargs="?", default="prehistoric", help="the theme (prehistoric)")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--worlds", default="0", help="world seeds (one roster each)")
+    sp.add_argument("--count", type=int, default=0, help="species per world (0: the theme's own)")
+    sp.add_argument("--level", type=int, default=1, help="level of the foe stats")
+    sp.add_argument("--sheet", type=int, default=160, help="picture of each world's species, pixels a cell (0: none)")
+    sp.set_defaults(func=cmd_alien)
 
     sp = sub.add_parser("rpg", help="villages, quests, NPC dialogue, item and enemy stats (.json)")
     sp.add_argument("--out", default="assets")

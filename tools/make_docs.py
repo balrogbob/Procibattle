@@ -1053,6 +1053,29 @@ def landing_docs():
     save("landing_sites.png", render.contact_sheet(shots, 3))
 
 
+def alien_docs():
+    from procibattle import alien, landing, space
+    atl = texgen.atlas_image(layout="alien", tile=64)
+
+    def labelled(rows, columns, px=200):
+        shots = [render.render(alien.build(sp), atl, px, 60, 20) for sp in rows]
+        return render.contact_sheet(shots, columns, labels=[f"{sp['name']} ({sp['label']})" for sp in rows])
+    save("alien_species.png", labelled(alien.roster("prehistoric", 7), 4))
+    save("alien_archetypes.png", labelled([alien.make_species("prehistoric", a, 1) for a in alien.ARCHETYPES], 6, 160))
+    shots = [render.render(a.build(v, 1), atl, 160, 35, 20) for a in registry.assets(kit="prehistoric")
+             for v in a.variants]
+    save("prehistoric_kit.png", render.contact_sheet(shots, 9))
+    # landed on a prehistoric world, looking at a herd of grazers
+    site = landing.Landing(space.planet("terran", 1), seed=1, size=128)
+    herds = [h for h in site.wildlife() if h["role"] == "grazer"]
+    h = max(herds, key=lambda h: len(h["members"]))
+    x, y, z = h["pos"]
+    eye = np.array([x + 30.0, site.region().height_at(x + 30.0, z + 30.0) + 7.0, z + 30.0])
+    look = np.array([x, y + 2.0, z])
+    save("prehistoric_landing.png", site.view({"pos": site.to_planet(eye), "look": site.to_planet(look)}, 800, 450,
+                                              fov=65))
+
+
 def space_docs():
     """Skyboxes, planets and stars, the space kit, star systems and galaxies."""
     from procibattle import galaxy, space
@@ -1234,6 +1257,7 @@ if __name__ == "__main__":
         ship_docs()
         space_docs()
         landing_docs()
+        alien_docs()
         arena_docs()
         recipes_docs()
         voxel_docs()
@@ -1259,6 +1283,8 @@ if __name__ == "__main__":
         space_docs()
     elif sys.argv[1:] == ["landing"]:
         landing_docs()
+    elif sys.argv[1:] == ["alien"]:
+        alien_docs()
     elif sys.argv[1:] == ["towns"]:
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:

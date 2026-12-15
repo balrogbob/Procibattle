@@ -636,7 +636,8 @@ name, pitch = wolf.meta["voice"]["attack"]
 growl = sfx.make(name, seed=3, pitch=pitch)
 ```
 
-`procibattle.beast` holds the body plans (`Quad`, `Bug`, `Flyer`, `Blob`) if you want your own
+`procibattle.beast` holds the body plans (`Quad`, `Bug`, `Flyer`, `Blob`, and `Biped` and
+`Crawler` from [Alien worlds](#alien-worlds-species-wildlife-and-the-prehistoric-theme)) if you want your own
 creatures: change any measurement or material of a spec and build it with `beast.quadruped`,
 `beast.bug`, `beast.flyer` or `beast.blob`; `beast.clips` animates the result.
 
@@ -1617,6 +1618,98 @@ renders `descent.png`.
 ![other-world regions: barren, rust, volcanic, toxic, crystal, frozen and dust](docs/landing_regions.png)
 
 ![the landing kit: rock formations, alien plants and outpost buildings](docs/landing_kit.png)
+
+### Alien worlds: species, wildlife and the prehistoric theme
+
+`procibattle.alien` gives a world its own animals. Each world of a theme gets a different set
+of species, built from a library of body plans and parts, so two jungle worlds never share
+their wildlife.
+
+- **Archetypes** are kinds of animal. Each has a body plan, a role (`grazer`, `hunter`,
+  `apex`, `critter` or `flyer`), a temperament, a herd size, a size range, a voice and the
+  parts it may grow. The prehistoric theme has 17 of them:
+
+  | plan | archetypes |
+  |---|---|
+  | quadruped | longneck, frillhorn, plateback, shellback, sailback, scuttler |
+  | biped | tyrant, sicklefoot, crestbill, striderbird |
+  | bug | hornbeetle, webstalker, stingtail |
+  | crawler | hundredleg, coilback |
+  | flyer | skywing, glasswing |
+
+- **Species** are archetypes made specific. `make_species(theme, archetype, seed)` sets
+  proportions, coat, belly, eyes, an accent colour, a name and the parts it has.
+  - The parts library is `alien.PARTS`: frill, nose_horn, brow_horns, crest_tube, crest_fan,
+    dome, extra_eyes, antennae, plates, sail, spikes, osteoderms, shoulder_spikes,
+    quill_crest, tail_club, tail_spikes, tail_fan, tail_sting and long_abdomen. Each fits
+    itself to the body it is on.
+  - `stats` gives health and damage from the animal's bulk and role, its walk and run speeds,
+    height and footprint.
+- **A world's roster.** `roster(theme, world)` gives a world its species, one for each of the
+  theme's slots (grazers, hunters, an apex, critters and flyers). The species are different
+  archetypes where possible. Ids are `"<theme>-<world>-<k>"`.
+- **Building.** `build(species, individual)` makes the model in the `alien` atlas (70
+  materials: scales, hides, down, chitin, membranes, eyes, prehistoric plants, rocks and
+  ores). `individual` varies each animal's size a little. `clips(model)` gives `idle`, `walk`,
+  `run`, `attack`, `hit` and `die`. The feet stay on the ground, and flyers hover. Every model
+  carries a `voice` of foley sounds (bellow, screech and honk are new).
+- **Wildlife.** `populate(region, theme, world)` puts herds on the ground each role lives on:
+  grazers on grass and marsh, hunters at forest edges, bugs among rocks. Each member gets a
+  position, a facing and an individual. `keep_clear` leaves a landing zone empty.
+- **As foes.** `register_foes(roster)` adds the species to `rpg.ENEMIES`. Their tier,
+  behaviour (passive grazers, packs of sicklefeet, a territorial or boss apex), damage type and
+  loot come from the species. They also join an encounter pool named `"<theme>-<world>"`, so
+  `encounters.for_asset(..., theme="prehistoric-7")` fills a cave with that world's animals.
+  `rpg.enemy` gives the model to build as `"model"`. `rpg.ENEMY_MODEL` holds the model of any
+  foe that needs parameters.
+
+```python
+from procibattle import alien, encounters, registry
+herd = alien.roster("prehistoric", world=7)          # 8 species, each a dict
+tyrant = alien.species("prehistoric", 7, "tyrant")   # or by index
+model = alien.build(tyrant, 3)                       # the 3rd individual
+clips = alien.clips(model)
+alien.register_foes(herd)
+model, placements = encounters.for_asset("dungeon/dungeon", "cave", 2, level=3, theme="prehistoric-7")
+registry.build("alien/species", "prehistoric", 7, index=2, individual=5)   # the same, as an asset
+```
+
+**Planets.** `space.planet()` gives some worlds with life a `theme`: about 60% of the terran,
+ocean and jungle worlds that nobody lives on are `"prehistoric"`. Settled worlds keep their
+towns. Pass `theme=` to choose. On a themed world, `Landing` swaps temperate, swamp, coast and
+highland sites for the theme's region style (`space.THEME_STYLES`); its deserts and ice stay.
+`Landing.wildlife()` populates the site, away from the pad, and `preview.landing_view` draws
+the animals.
+
+**The prehistoric region style** has moss and fern ground, mud flats, tree-fern and conifer
+forest, and rivers. It is filled from the `prehistoric` kit (alien atlas):
+
+| asset | variants |
+| --- | --- |
+| `prehistoric/plant` | fern, tree_fern, cycad, horsetail, scale_tree, conifer, giant_leaf, moss_mound (crowns sway) |
+| `prehistoric/rock` | boulder, outcrop, spire, scree, slab |
+| `prehistoric/mineral` | iron, copper, gold, amber, sulfur, obsidian, quartz, crystal (`meta["resource"]`, `meta["amount"]`) |
+| `prehistoric/nest` | ground_nest, mound_nest, hatched (`meta["eggs"]`) |
+| `prehistoric/fossil` | skull, ribcage, spine, bones |
+| `alien/species` | a theme (`index`, `individual`): a world's species, seed = world |
+| `alien/archetype` | each archetype at its typical look |
+
+```sh
+python -m procibattle alien prehistoric --worlds 0-3      # roster, foe stats and a picture for each world
+python -m procibattle kit --kits prehistoric,alien --preview
+```
+
+`beast` has two new body plans for this: `Biped` (a pitched body on two digitigrade legs,
+with arms and a balancing tail) and `Crawler` (any number of segments, each with a pair of
+legs, plus antennae, jaws and cerci).
+
+![a prehistoric world's species](docs/alien_species.png)
+
+![every prehistoric archetype](docs/alien_archetypes.png)
+
+![the prehistoric kit: plants, rocks, minerals, nests and fossils](docs/prehistoric_kit.png)
+
+![landed on a prehistoric world, a herd grazing among tree ferns](docs/prehistoric_landing.png)
 
 ### Arenas: interior battlefields for RTS games
 

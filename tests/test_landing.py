@@ -108,9 +108,11 @@ class SiteTest(unittest.TestCase):
             self.assertFalse(s.inhabited)
             self.assertTrue(s.colony)
             self.assertEqual(region.STYLES[s.style]["flora"] is not None, True)
-        t = site("terran")
+        t = site("terran", 0)  # a world with life and no theme: the ordinary styles
+        self.assertIsNone(t.theme)
         self.assertIn(t.style, region.STYLES)
         self.assertFalse(region.STYLES[t.style].get("flora"))
+        self.assertEqual(site("terran", 1).style, "prehistoric")  # a themed world (procibattle.alien)
 
     def test_landing_zone(self):
         s = site("barren")
@@ -181,7 +183,7 @@ class AlienRegionTest(unittest.TestCase):
             if not spec["liquid"]:
                 self.assertTrue(np.isnan(r.water).all(), style)
             for p in r.instances():
-                self.assertIn(p["asset"].split("/")[0], ("landing",), style)
+                self.assertIn(p["asset"].split("/")[0], ("landing", "prehistoric"), style)
                 registry.get(p["asset"])
             for kind in region.TYPES:
                 mat = region.ground_material(spec["palette"], "medieval", kind)
