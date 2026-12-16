@@ -53,6 +53,16 @@ class SheetTests(unittest.TestCase):
         _, info = sprites2d.sheet("work/animal", "speckled_hen", "iso", ppm=12)
         self.assertEqual(len(info["columns"]), 8)
 
+    def test_rows_and_directions(self):
+        img, info = sprites2d.sheet("factory/cart", "cart", "topdown", ppm=12, rows=["full", "idle"],
+                                    directions=[("r0", 0)])
+        self.assertEqual(len(info["columns"]), 1)
+        self.assertEqual(list(info["animations"]), ["full", "idle"])
+        self.assertEqual(info["states"], {"full": {"load": 1.0}, "idle": {}})
+        self.assertEqual(img.shape[:2], (2 * info["cell"][1], info["cell"][0]))
+        with self.assertRaises(ValueError):
+            sprites2d.sheet("factory/cart", "cart", rows=["nope"])
+
     def test_bundle(self):
         with tempfile.TemporaryDirectory() as out:
             root = bundle.build("pygame", out, views_=("topdown",), kits=["factory", "work"],

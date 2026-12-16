@@ -26,6 +26,7 @@ write the work icons (work.icon_sheet) beside them.
     clips = sprites2d.sprite_clips(registry.get("factory/belt"), "belt")
     img, info = sprites2d.sheet("factory/belt", "belt", "topdown", ppm=32)
     info["animations"]["work_left"]   # {"row", "frames", "fps", "loop"}
+    sprites2d.sheet("factory/cart", "cart", rows=["idle", "half", "full"], directions=[("r0", 0)])
 
 A factory tile is 1 m: for top-down sprites T pixels to the tile use ppm = T (views.topdown_ppm is
 for 4 m map cells).
@@ -98,9 +99,15 @@ def directions(asset, view):
     return [(f"r{a}", base + a) for a in (0, 90, 180, 270)]
 
 
-def sheet(asset, variant=None, view="topdown", ppm=32.0, seed=0, atlas_image=None, shadow="auto", **kw):
+_columns = directions      # sheet() has a parameter of that name
+
+
+def sheet(asset, variant=None, view="topdown", ppm=32.0, seed=0, atlas_image=None, shadow="auto", rows=None,
+          directions=None, **kw):
     """Renders sprite_clips into one sheet with views.sheet: (RGBA image, info); info["states"] gives
-    each row's params. asset: a registry Asset or its id. shadow "auto": under everything but side."""
+    each row's params. asset: a registry Asset or its id. shadow "auto": under everything but side.
+    rows: only these clips and states (names, in that order); directions: [(name, azimuth)] in place of
+    the usual columns (a game that turns a sprite itself needs only [("r0", 0)])."""
     from . import registry, texgen
     if isinstance(asset, str):
         asset = registry.get(asset)
@@ -110,7 +117,13 @@ def sheet(asset, variant=None, view="topdown", ppm=32.0, seed=0, atlas_image=Non
     if shadow == "auto":
         shadow = "under" if view != "side" else None
     clips, params = sprite_clips(asset, variant, seed)
-    img, info = views.sheet(clips, atlas_image, view, ppm, directions=directions(asset, view), shadow=shadow, **kw)
+    if rows is not None:
+        missing = [r for r in rows if r not in clips]
+        if missing:
+            raise ValueError(f"{asset.id} {variant} has no rows {missing}: it has {sorted(clips)}")
+        clips, params = {r: clips[r] for r in rows}, {r: params[r] for r in rows}
+    cols = directions if directions is not None else _columns(asset, view)
+    img, info = views.sheet(clips, atlas_image, view, ppm, directions=cols, shadow=shadow, **kw)
     info["states"] = params
     info["asset"], info["variant"] = asset.id, variant
     return img, info
