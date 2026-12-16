@@ -23,7 +23,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
 | [Sound effects](#sound-effects) | `sfx`, `foley` | 106 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, work, farm animals, jingles and ambient loops | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
-| [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts | stdlib (icons: numpy) |
+| [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory`, `sprites2d` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts; `sprites2d`: their 2D sheets, a row per state | stdlib (icons: numpy) |
 | [RPG content](#rpg-content) | `rpg` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees | stdlib |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
@@ -757,6 +757,21 @@ The engine keeps the belts' items and moves them in `f.belt_order()`; the module
 provides. `factory.demo(lines, length)` builds a sample works for trying and timing one.
 
 ![belts and fast belts, straight and turning; drill, furnace, assembler, crate, hopper, splitter](docs/factory.png)
+
+For 2D games, `procibattle.sprites2d` draws the work and factory packs with every state they pass
+through as rows of one sheet, beside their clips: rocks whole, cracked and broken, herbs grown and
+picked, crops from seed to wilted, fields dry and wet, young and shorn animals, stations and furnaces
+lit and unlit, belts straight and turning (running, 8 frames each), rails straight and corner, carts
+empty, half and full (rolling). `sprites2d.sheet("factory/belt", "belt", "topdown", ppm=32)` gives
+the image and its info, whose `states` say what each row was built with; pieces on the grid get four
+map rotations, animals eight directions. A factory tile is 1 m, so `ppm` is the tile's size in
+pixels. The engine exports use these for the two kits, and add the work icons:
+
+```sh
+python -m procibattle export --target pygame,godot --kits work,factory --views topdown,iso --topdown-tile 128
+```
+
+![2D sprites: belts running and turning, rails, a cart filling up, a rock mined out, wheat growing, a smelter, a sheep](docs/sprites2d.png)
 
 ### Creatures
 
@@ -2713,6 +2728,9 @@ buildings and tiles line up:
 python -m procibattle export --target godot,pygame --views side,iso --kinds soldier,tank,building \
     --iso-tile 96 --topdown-tile 64 --side-ppm 32 --map-size 64 --map-style islands
 ```
+
+With `--kits work,factory` the sheets carry a row per state (see [Work](#work-resources-skills-tools-and-activities):
+`procibattle.sprites2d`) and `icons/work_icons.png` holds every skill, resource and tool icon.
 
 Rendering the sheets is the slow part (about a minute per few units with every view). When you
 export several targets in one command, each sheet is rendered once and copied into the others.
