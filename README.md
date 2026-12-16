@@ -23,11 +23,11 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
 | [Sound effects](#sound-effects) | `sfx`, `foley` | 106 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, work, farm animals, jingles and ambient loops | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
-| [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world | stdlib (icons: numpy) |
+| [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts and machines | stdlib (icons: numpy) |
 | [RPG content](#rpg-content) | `rpg` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees | stdlib |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
-| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber`, `items`, `characters`, `creatures`, `dungeon`, `work` | stdlib |
+| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber`, `items`, `characters`, `creatures`, `dungeon`, `work`, `factory` | stdlib |
 | [Roads](#roads) | `kits.roads`, `signs` | modular 8 m road tiles, signs, traffic lights, street lights, barriers | stdlib |
 | [City](#city) | `kits.city` | shops, apartments, offices, towers, cars, buses, street furniture | stdlib |
 | [Construction](#construction) | `kits.construction`, `sitetex` | site machines with working arms, tower cranes, scaffolding, buildings going up, cabins, fences, stacks, piles, site ground tiles | stdlib |
@@ -700,6 +700,49 @@ python -m procibattle kit --kits work --assets station --formats glb
 ![farm animals standing, walking and grazing](docs/work_animals.png)
 
 ![the work stations](docs/work_stations.png)
+
+#### Factories: belts and machines (`factory`, the `factory` kit)
+
+`procibattle.factory` keeps a factory on a grid of 1 m tiles: belts carry items forward, and machines
+take them in from belts pointing into them and put what they make out of their front edge. It knows
+nothing of drawing or engines, so any game can step it and draw it.
+
+```python
+from procibattle import factory
+f = factory.Factory()
+for t in [(0, 0), (1, 0), (0, 1), (1, 1)]:
+    f.deposits[t] = "copper_vein"                       # ore in the ground
+f.place("drill", 0, 0, factory.NORTH)                   # mines what it stands on
+f.belt_line("belt", 0, 2, factory.NORTH, 2)             # to the furnace
+f.place("furnace", 0, 4, factory.NORTH)                 # smelter recipes: ore and coal into bars
+f.belt_line("belt", 0, 6, factory.NORTH, 2)
+crate = f.place("crate", 0, 8)
+hopper = f.place("hopper", 3, 4, factory.WEST)          # coal from the side
+f.place("belt", 2, 4, factory.WEST)
+for _ in range(4):
+    hopper.take("coal")
+for _ in range(1800):
+    f.step(1 / 30)
+crate.store                                             # {"copper_bar": 4, "stone": 2}
+```
+
+The pieces (`factory.PIECES`: label, tiles, build cost, what it does) are `belt` and `fast_belt`
+(1.2 and 2.4 tiles a second), `drill`, `furnace` and `assembler` (2 x 2), and `crate`, `hopper`
+and `splitter` (1 x 1). A furnace runs the smelter's recipes on whatever comes in. An assembler runs
+one recipe you set (`piece.recipe`, from `factory.recipes_for("assembler")`: the anvil's,
+workbench's, mill's, loom's, oven's and more). What a furnace or assembler can't use it passes on,
+so stone from a drill goes through the furnace to the crate. A splitter sends items front, left and
+right in turn. Items keep a gap on a belt and queue when the way ahead is full. A belt fed from one
+side only is a corner (`f.shape(belt)`), and `factory.path_point(shape, s)` is where an item rides
+on it. `f.made` counts what machines made; `to_dict()` and `Factory.from_dict()` save and load it.
+
+The `factory` kit draws them in the folk atlas. `factory/belt` (belt, fast_belt; `shape` straight,
+left or right) has its slats in a `track` part: slide or turn it by `meta["slat"]` times the belt's
+progress to make it run. `factory/machine` covers all six machines, facing +Z with a yellow arrow at
+the front, sockets `out` and `in_*`, and spinning joints (a drill's bit, an assembler's gears, a
+splitter's paddle; a furnace's fire when `lit`).
+
+![belts and fast belts, straight and turning; drill, furnace, assembler, crate, hopper, splitter](docs/factory.png)
 
 ### Creatures
 
