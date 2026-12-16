@@ -25,6 +25,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory`, `sprites2d` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts; `sprites2d`: their 2D sheets, a row per state | stdlib (icons: numpy) |
 | [RPG content](#rpg-content) | `rpg` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees | stdlib |
+| [2D role-playing games](#2d-role-playing-games) | `jrpg`, `battle` | top-down and isometric RPG worlds: an overworld with roads and encounter zones, towns with shops, inns and people, dungeon floors with chests and a boss, all linked; walking sheets of big-headed heroes, map sprites, battle sprites; a turn-based battle engine with skills, items, xp and levels | numpy (`battle`: stdlib) |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
 | [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber`, `items`, `characters`, `creatures`, `dungeon`, `work`, `factory` | stdlib |
@@ -3508,6 +3509,88 @@ python -m procibattle encounters dungeon/dungeon --variant crypt --seed 3 --leve
 ```
 
 ![encounters in a dungeon, a castle's ground floor and an office: danger shades the rooms; enemies red, the boss purple, loot gold, keys cyan, the relic white, a captive green](docs/encounters.png)
+
+## 2D role-playing games
+
+![A town, top-down and isometric; battle sprites; a dungeon floor](docs/jrpg.png)
+
+`procibattle.jrpg` makes worlds for top-down and isometric role-playing games in the classic
+style: a party walks a tile map, talks to people, shops, rests at the inn, opens chests and is
+jumped by monsters in turn-based battles (`procibattle.battle`). Everything is data first (JSON-ready
+dicts and text maps) and the same map draws in either view.
+
+```python
+from procibattle import jrpg, battle, rpg
+w = jrpg.world(seed=3)              # overworld, 2 towns, 2 dungeons of 2 floors, every exit linked
+m = w.maps[w.start_map]
+m.walkable(x, y); m.exit_at(x, y); m.npc_at(x, y); m.object_at(x, y)
+foes = m.encounter(x, y, rng)       # roll once per step: rpg.enemy dicts, or None
+if (e := m.exit_at(x, y)) and e["to"]:
+    m, x, y, facing = w.arrive(e)   # through a town gate, a dungeon's stairs...
+print(m.ascii())
+```
+
+- **Overworld** (`jrpg.overworld`): terrain from `terrain.generate`, the largest piece of land kept,
+  towns and dungeon entrances spread across it, dirt roads between them, forests of trees. Each
+  walkable tile has an encounter zone: its biome (plains, forest, desert, marsh, snow) and a band
+  from 1 to 4 by distance from the start, which sets the foes' tier and level and the chance of a
+  fight per step (less on roads, none by the towns).
+- **Towns** (`jrpg.town`): two streets of medieval buildings with their doors on the street, a
+  square with a well and stalls, a ring of trees and a gate. People come from `rpg.village`, with
+  their dialogue, shops and quests: the innkeeper, smith, merchant and priest stand at their doors,
+  the others wander. A door is an exit with a `role` (inn, shop, smith, chapel, magic, home) that the
+  game turns into a shop, a night's rest or a chat.
+- **Dungeons** (`jrpg.dungeon_floor`): a `procibattle.dungeon` layout, each 2 m cell made 2 x 2 tiles,
+  with its props, chests (loot table "chest"), stairs up and down between floors, monsters to suit
+  the variant (crypts have the undead, caves bats and spiders...) and an elite boss guarding the
+  last stairs.
+- **Maps** are tiles of `CELL_M` = 0.7 m (a walker is about a tile and a half tall), x east and y
+  south. `objects` (buildings, trees, props, chests, stairs, markers) have a `pos` (the model's
+  ground origin, in tiles) and a `footprint`; buildings and trees are drawn at a smaller scale than
+  people (`jrpg.SCALE`), as the genre does. `Map.to_dict()` / `World.to_dict()` and `from_dict()`
+  save and load them.
+- **Tiles**: `m.layers(jrpg.tileset(32, view))` gives `tiles`-style layers for the map's terrain,
+  drawn in a priority order that makes roads, floors and paths win shared corners, so what you walk
+  on is never drawn smaller than it is.
+- **Views**: `"topdown"` draws square tiles straight down and sprites from a 40 degree tilt (the
+  `oblique` view); `"iso"` draws 2:1 diamonds and sprites from 30 degrees, turned 45 degrees.
+  `jrpg.screen(view, x, y, tile, rows)` and `to_tile()` convert between tiles and pixels,
+  `Map.drawables(view)` sorts objects and people back to front, and `jrpg.preview(m, view)` draws a
+  whole map.
+- **Sprites**: `jrpg.walker_sheet(variant, view, tile)` renders a character (chibi by default) or
+  a creature walking: rows idle (2 frames) and walk (4), columns s, w, n, e. `object_sheet()` draws
+  a building, tree or prop at map scale, and `battler_sheet(model, "foe" or "party")` a battle
+  sprite with idle, walk, attack, hit and die, foes facing right and the party left. Shadows are
+  short and fall down and to the right.
+
+`procibattle.battle` runs the fights, engine-agnostic and deterministic for a seed:
+
+```python
+party = battle.party(["knight", "mage", "cleric"], level=2)    # hero dicts that persist
+b = battle.Battle(party, foes, seed=1, items={"health_potion": 3}, can_run=True)
+while not b.over:
+    who = b.next_actor()                         # turn order by speed, poison ticks here
+    if who.side == "foe":
+        events = b.act(*b.ai(who))
+    else:                                        # your menu: b.options(who), b.targets(who, action)
+        events = b.act(who, "firebolt", b.targets(who, "firebolt")[0])
+    for e in events: print(battle.describe(e, b))
+spoils = b.finish()     # {"xp", "gold", "items", "level_ups"}: heroes keep their hp and mp
+battle.rest(party)      # the inn
+```
+
+Actions are attack, guard, run, items (`"item:health_potion"`) and skills (`battle.SKILLS`)
+learned by class and level (`battle.LEARNS`): bash, cleave, aimed shot, backstab, venom, rage,
+firebolt, frost nova, lightning, heal, mend all, cure, shield, smite and revive. Damage follows
+attack and defence with a little luck, critical hits, misses, the foes' weaknesses and resistances
+from `rpg.enemy` (fire on wolves, holy on the undead), guarding, shields and poison. Each family of
+foes has a special move (slime acid, undead drain, golem quake...). Events are dicts (damage, heal,
+miss, ko, status, item, flee...) for the game to animate.
+
+```
+python -m procibattle jrpg --seeds 3 --views topdown,iso --previews all --sprites
+# out: assets/jrpg/world_3/: world.json, a .txt map each, tilesets, previews, walking and battle sprites
+```
 
 ## Factions
 

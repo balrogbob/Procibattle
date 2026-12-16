@@ -859,6 +859,51 @@ def cmd_rpg(args):
     print(f"  {len(tables['items'])} items, {len(tables['enemies'])} enemies at level {args.level} -> {folder}")
 
 
+def cmd_jrpg(args):
+    from . import jrpg, pngio, rpg
+
+    for seed in _seeds(args.seeds):
+        w = jrpg.world(seed, args.towns, args.dungeons, args.floors, args.size, args.style)
+        folder = os.path.join(args.out, "jrpg", f"world_{seed}")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "world.json"), "w", encoding="utf-8") as f:
+            json.dump(w.to_dict(), f)
+        for m in w.maps.values():
+            with open(os.path.join(folder, f"{m.id}.txt"), "w", encoding="utf-8") as f:
+                f.write(m.ascii() + "\n")
+            print(f"  {m.id}: {m.name}, {m.width}x{m.height}, {len(m.objects)} objects, {len(m.npcs)} people, "
+                  f"{len(m.exits)} exits")
+        for view in args.views.split(","):
+            ts = jrpg.tileset(args.tile, view, seed)
+            pngio.write_png(os.path.join(folder, f"tileset_{view}.png"), ts["image"])
+            with open(os.path.join(folder, f"tileset_{view}.json"), "w", encoding="utf-8") as f:
+                json.dump({k: v for k, v in ts.items() if k != "image"}, f)
+            for mid in (args.previews.split(",") if args.previews else []):
+                ids = list(w.maps) if mid == "all" else [mid]
+                for i in ids:
+                    pngio.write_png(os.path.join(folder, f"{i}_{view}.png"), jrpg.preview(w.maps[i], view, args.tile))
+                    print(f"  preview {i} ({view})")
+            if args.sprites:
+                sprites = os.path.join(folder, "sprites")
+                os.makedirs(sprites, exist_ok=True)
+                for cls in args.party.split(","):
+                    img, info = jrpg.walker_sheet(cls, view, args.tile)
+                    pngio.write_png(os.path.join(sprites, f"walk_{cls}_{view}.png"), img)
+                    with open(os.path.join(sprites, f"walk_{cls}_{view}.json"), "w", encoding="utf-8") as f:
+                        json.dump(info, f)
+                print(f"  walkers ({view}) -> {sprites}")
+        if args.sprites:
+            sprites = os.path.join(folder, "sprites")
+            foes = sorted({v for m in w.maps.values() for z in m.zones.values() for v in z["foes"]})
+            for v in foes:
+                img, info = jrpg.battler_sheet(rpg.enemy(v)["model"], "foe")
+                pngio.write_png(os.path.join(sprites, f"battle_{v}.png"), img)
+                with open(os.path.join(sprites, f"battle_{v}.json"), "w", encoding="utf-8") as f:
+                    json.dump(info, f)
+            print(f"  {len(foes)} foes' battle sprites -> {sprites}")
+        print(f"world {seed}: {len(w.maps)} maps -> {folder}")
+
+
 def cmd_alien(args):
     from . import alien, rpg
 
@@ -1402,6 +1447,21 @@ def main(argv=None):
     sp.add_argument("--level", type=int, default=1)
     sp.add_argument("--quests", type=int, default=3, help="quests per village")
     sp.set_defaults(func=cmd_rpg)
+
+    sp = sub.add_parser("jrpg", help="2D role-playing worlds, top-down or iso: overworld, towns, dungeons, sprites")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--towns", type=int, default=2)
+    sp.add_argument("--dungeons", type=int, default=2)
+    sp.add_argument("--floors", type=int, default=2, help="floors per dungeon")
+    sp.add_argument("--size", type=int, default=56, help="overworld tiles across")
+    sp.add_argument("--style", default="temperate", help="temperate, islands, desert, arctic, highlands, river")
+    sp.add_argument("--views", default="topdown,iso")
+    sp.add_argument("--tile", type=int, default=32, help="tile width in pixels")
+    sp.add_argument("--previews", default="", help="maps to draw whole (ids, comma list, or all)")
+    sp.add_argument("--sprites", action="store_true", help="walking sheets for the party, battle sprites for foes")
+    sp.add_argument("--party", default="knight,mage,cleric", help="classes to draw walking sheets for")
+    sp.set_defaults(func=cmd_jrpg)
 
     sp = sub.add_parser("sky", help="skies: cubemap faces, panorama and lighting")
     sp.add_argument("--out", default="assets")
