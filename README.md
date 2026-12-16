@@ -23,7 +23,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
 | [Sound effects](#sound-effects) | `sfx`, `foley` | 106 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, work, farm animals, jingles and ambient loops | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
-| [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts and machines | stdlib (icons: numpy) |
+| [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts | stdlib (icons: numpy) |
 | [RPG content](#rpg-content) | `rpg` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees | stdlib |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
@@ -741,6 +741,20 @@ left or right) has its slats in a `track` part: slide or turn it by `meta["slat"
 progress to make it run. `factory/machine` covers all six machines, facing +Z with a yellow arrow at
 the front, sockets `out` and `in_*`, and spinning joints (a drill's bit, an assembler's gears, a
 splitter's paddle; a furnace's fire when `lit`).
+
+Rails carry carts. `rail` tiles join the rails beside them into lines, with corners where a line
+turns and ends where it stops (`f.rail_shape(rail)` says how to draw one). `f.add_cart(x, z, dir)` puts a
+cart on a rail. It runs along its line at `factory.CART_SPEED` tiles a second and stops at the end. A
+stopped cart loads what belts and machines hand onto its tile, and unloads into the machines and outgoing
+belts beside it. An `auto` cart sets off again when it's full, when it has emptied itself, or when
+nothing has come or gone for a while, so a line with a drill at one end and a furnace at the other runs
+as a shuttle. A ridden cart (`cart.rider = True`) waits for `cart.push()`. `cart.position()` gives
+`(x, z, yaw)`. `factory/rail` (`shape` straight or corner) and `factory/cart` (spinning wheels, `load`
+0..1 heaping ore in the tub, `meta["seat"]`) draw them.
+
+Belts can be stepped by another engine, a native one for big factories: `Factory(belts=engine)`.
+The engine keeps the belts' items and moves them in `f.belt_order()`; the module doc lists what it
+provides. `factory.demo(lines, length)` builds a sample works for trying and timing one.
 
 ![belts and fast belts, straight and turning; drill, furnace, assembler, crate, hopper, splitter](docs/factory.png)
 

@@ -203,5 +203,179 @@ class KitTests(unittest.TestCase):
         self.assertEqual(set(registry.get("factory/machine").clips("assembler", 0)), {"idle", "work"})
 
 
+class MirrorBelts:
+    """A belt engine in Python that keeps the items itself, for testing the engine hook."""
+
+    def attach(self, f):
+        self.f, self.store = f, {}
+
+    def changed(self):
+        live = {id(p) for p in self.f.pieces}
+        self.store = {k: v for k, v in self.store.items() if k in live}
+
+    def items(self, b):
+        return self.store.setdefault(id(b), [])
+
+    def set_items(self, b, items):
+        self.store[id(b)] = [list(it) for it in items]
+
+    def wants(self, b):
+        its = self.items(b)
+        return not its or its[-1][1] >= F.GAP
+
+    def add(self, b, name, s=0.0):
+        if not self.wants(b):
+            return False
+        self.items(b).append([name, s])
+        return True
+
+    def step(self, dt):
+        for b in self.f.belt_order():
+            if not b.belt:
+                continue
+            b._items = self.items(b)
+            eng, self.f.belts = self.f.belts, None    # step it the Python way
+            try:
+                b._step_belt(dt)
+            finally:
+                self.f.belts = eng
+            self.store[id(b)] = b._items
+
+
+def snapshot(f):
+    return ([(p.kind, p.x, p.z, [list(it) for it in p.items], dict(p.inbox), list(p.outbox), dict(p.store))
+             for p in f.pieces], dict(f.made))
+
+
+class EngineTests(unittest.TestCase):
+    def test_an_engine_works_the_same(self):
+        a, b = F.demo(3, 9), F.demo(3, 9, belts=MirrorBelts())
+        for k in range(900):
+            a.step(0.05)
+            b.step(0.05)
+            if k % 100 == 0:
+                self.assertEqual(snapshot(a), snapshot(b), k)
+        self.assertEqual(snapshot(a), snapshot(b))
+        self.assertGreater(a.made.get("copper_bar", 0), 0)
+
+    def test_order_and_changes(self):
+        f = F.Factory(belts=MirrorBelts())
+        line = f.belt_line("belt", 0, 0, F.EAST, 4)
+        order = [p for p in f.belt_order() if p.belt]
+        self.assertEqual(order, line[::-1])               # the front first
+        line[0].take("stone")
+        self.assertEqual(line[0].items, [["stone", 0.0]])
+        f.place("crate", 4, 0)
+        run(f, 5.0)
+        self.assertEqual(f.at(4, 0).store, {"stone": 1})
+        line[3].take("coal")
+        self.assertEqual(f.remove(3, 0), {"coal": 1})
+
+
+def shuttle(auto=True):
+    """A drill at one end of a line of rail, a crate by the other."""
+    f = F.Factory()
+    for x in (10, 11):
+        for z in (1, 2):
+            f.deposits[(x, z)] = "copper_vein"
+    f.place("drill", 10, 1, F.SOUTH)          # its front is the rail at z 0
+    for x in range(4, 12):
+        f.place("rail", x, 0)
+    f.place("rail", 4, 1)                     # the line turns north at x 4
+    f.place("crate", 4, 2)                    # beside the end
+    return f, f.add_cart(11, 0, F.WEST, auto)
+
+
+class CartTests(unittest.TestCase):
+    def test_rail_shapes(self):
+        f, _ = shuttle()
+        self.assertEqual(f.rail_shape(f.at(7, 0)), ("straight", F.EAST % 2))
+        self.assertEqual(f.rail_shape(f.at(4, 0)), ("corner", 3))     # joins east and north
+        self.assertEqual(f.rail_shape(f.at(4, 1)), ("straight", 0))
+        self.assertEqual(f.rail_links(4, 0), [F.NORTH, F.EAST])
+        self.assertIsNone(f.add_cart(0, 0))
+        self.assertIsNone(f.add_cart(11, 0))      # one's there already
+
+    def test_path(self):
+        f, c = shuttle(False)
+        x, z, yaw = c.position()
+        self.assertAlmostEqual(x, 11.5)
+        self.assertAlmostEqual(yaw, 270.0)
+        self.assertTrue(c.push())
+        seen = []
+        for _ in range(300):
+            f.step(0.02)
+            seen.append(c.position())
+            if not c.moving:
+                break
+        self.assertFalse(c.moving)
+        self.assertEqual((c.x, c.z), (4, 1))      # at the end, by the crate
+        x, z, yaw = c.position()
+        self.assertAlmostEqual(x, 4.5)
+        self.assertAlmostEqual(z, 1.5)
+        self.assertAlmostEqual(yaw % 360, 0.0, 3)
+        steps = [((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 for a, b in zip(seen, seen[1:])]
+        self.assertLess(max(steps), F.CART_SPEED * 0.02 * 1.05)      # smooth, through the corner too
+        self.assertTrue(any(200 < p[2] < 340 for p in seen))       # it turned
+        self.assertTrue(c.push())                 # back the way it came
+        run(f, 6.0)
+        self.assertEqual((c.x, c.z, c.moving), (11, 0, False))
+
+    def test_shuttle(self):
+        f, c = shuttle()
+        run(f, 120.0, 0.05)
+        crate = f.at(4, 2)
+        self.assertGreaterEqual(crate.store.get("copper_ore", 0), 8)
+        trips = sum(crate.store.values()) + c.load_count()
+        self.assertEqual(trips, f.made.get("copper_ore", 0) + f.made.get("stone", 0) - len(f.at(10, 1).outbox))
+
+    def test_empty_cart_goes_back(self):
+        f, c = shuttle()
+        c.push()
+        for _ in range(200):                    # it reaches the crate's end empty
+            f.step(0.05)
+            if not c.moving:
+                break
+        self.assertEqual((c.x, c.z), (4, 1))
+        self.assertFalse(c.feeders())
+        run(f, 2.0)
+        self.assertTrue(c.moving)               # and goes back for a load
+        run(f, 6.0)
+        self.assertEqual((c.x, c.z), (11, 0))
+        self.assertTrue(c.feeders())
+
+    def test_rider_waits(self):
+        f, c = shuttle()
+        c.rider = True
+        c.load("coal", 16)                      # full, but someone's aboard
+        run(f, 3.0)
+        self.assertFalse(c.moving)
+        c.push()
+        run(f, 0.5)
+        self.assertTrue(c.moving)
+
+    def test_remove_and_save(self):
+        f, c = shuttle(False)
+        c.load("coal", 3)
+        d = f.to_dict()
+        g = F.Factory.from_dict(d)
+        self.assertEqual(len(g.carts), 1)
+        self.assertEqual(g.carts[0].cargo, {"coal": 3})
+        self.assertEqual(f.remove(11, 0), {"coal": 3})
+        self.assertFalse(f.carts)
+
+    def test_models(self):
+        for shape in ("straight", "corner"):
+            m = registry.build("factory/rail", "rail", shape=shape)
+            self.assertTrue(m.meta["walkable"])
+            fx, fz = m.meta["footprint"]
+            self.assertLess(max(fx, fz), 1.15)
+        m = registry.build("factory/cart", "cart")
+        self.assertIn("seat", m.meta)
+        self.assertNotIn("load", m.parts)
+        self.assertIn("load", registry.build("factory/cart", "cart", load=0.5).parts)
+        self.assertEqual(set(registry.get("factory/cart").clips("cart", 0)), {"idle", "work"})
+
+
 if __name__ == "__main__":
     unittest.main()
