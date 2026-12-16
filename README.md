@@ -21,8 +21,9 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Effects](#effects) | `effects` | explosion, smoke, fire, muzzle flash… sprite sheets | numpy |
 | [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
-| [Sound effects](#sound-effects) | `sfx`, `foley` | 77 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, jingles and ambient loops | numpy |
+| [Sound effects](#sound-effects) | `sfx`, `foley` | 106 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, work, farm animals, jingles and ambient loops | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
+| [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity | stdlib (icons: numpy) |
 | [RPG content](#rpg-content) | `rpg` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees | stdlib |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
@@ -538,7 +539,11 @@ python -m procibattle kit --kits cyber --assets block --variants downtown --para
   warhammer, spear, halberd, club, baton, energy blade; `ranged`: short and long bows, crossbow,
   revolver, pistol, rifle, shotgun, smg, smart pistol; `shield`: round, kite, heater, tower,
   buckler, riot, energy; `magic`: staffs, wand, orb, tome; `tool`: pickaxe, shovel, hammers,
-  wrench, saw, pitchfork, lantern, torch, fishing rod, frying pan, broom.
+  wrench, saw, pitchfork, lantern, torch, fishing rod, frying pan, broom, hoe, watering can,
+  sickle, shears, milk pail, tongs, mortar and pestle, herb knife and healer's bag;
+  `resource`: ores, bars, smithed parts, coal, stone, clay, bricks, gems, seed sacks, crops,
+  flour, feed, milk, eggs, wool, hides, leather, yarn, linen, butter, herbs, draughts and
+  medical supplies (the [work](#work-resources-skills-tools-and-activities) resources).
 - `consumable`: potions, food, scrolls, books, bottles, medkits, stims and rations;
   `treasure`: coins, piles, gems, gold bars, a ring, a crown, a goblet, a key, an idol, a
   chest (its lid has an `open` clip) and a data chip.
@@ -557,7 +562,7 @@ spine, chest, neck, head, and the arms and legs in three parts each), dressed an
   head, hands and feet) and `chibi` (2.4 heads, 1 m, a huge head with big eyes and mitten
   hands). `size` scales any of them; `body` is average, slender, broad, heavy or curvy.
 - **Archetypes** (the variants): `fantasy` knight, guard, archer, mage, rogue, cleric,
-  barbarian, peasant, merchant, blacksmith; `modern` civilian, worker, police, medic, chef,
+  barbarian, peasant, merchant, blacksmith, miner, farmer, herder, apothecary, healer; `modern` civilian, worker, police, medic, chef,
   office, athlete, soldier; `western` cowboy, sheriff, outlaw, rancher, prospector, townsfolk;
   `cyber` netrunner, street samurai, corpo, punk, medtech, enforcer; `body` mannequin and
   underwear (bases to dress with recipes).
@@ -570,7 +575,9 @@ spine, chest, neck, head, and the arms and legs in three parts each), dressed an
   tag) and `base`. A hand's hold follows its item: one-handed weapons at the ready, staffs, torches
   and tools upright, guns at a low ready, a shield across the body.
 - **Clips**: idle, walk, run, attack (a swing, a shot or a cast, by the right hand's hold), hit
-  and die, plus wave, cast or work where the archetype suits it. Frames share the model's meshes
+  and die, plus wave, cast or work where the archetype suits it, and the work clips
+  (`figure.WORK_CLIPS`): mine, hoe, hammer, plant, tend, milk, shear, water, grind, stir, carry
+  and push, given to the workers that do them. Frames share the model's meshes
   and only move parts, so they are cheap; the feet stay on the ground.
 - `meta["rig"]` names each bone with its parent and its Mixamo and Unity humanoid names, for
   retargeting. Characters export to glTF with their clips like any other asset.
@@ -608,6 +615,59 @@ clips = figure.clips(model, figure.BASE_CLIPS + ["wave"])
 ![a knight's walk, attack and death](docs/character_clips.png)
 
 ![items](docs/items.png)
+
+### Work: resources, skills, tools and activities
+
+`work` is the groundwork for activity packs: mining, smithing, farming, animal husbandry,
+herbalism and healing, as plain data and a few helpers any game (RPG, survival, colony, factory)
+can build on. Everything is in the standard library except the icons.
+
+- **Skills**: `work.SKILLS` (each with a label, colour and description), levels 1 to
+  `MAX_LEVEL` (30) from experience (`xp_for`, `level`), and `Skills`, a worker's xp per skill
+  (`add` returns the new level on a level-up; `progress`, `to_dict`, `from_dict`).
+- **Resources**: about 60 in `RESOURCES` (label, kind, value, skill, stack size, colour and the
+  model to show: mostly `items/resource`), of kinds ore, bar, part, fuel, stone, seed, crop, food,
+  herb, animal, cloth, potion, medical and gem. The herbs are invented: redleaf, bluecap,
+  moonpetal, bitterroot and emberbloom.
+- **Tools**: `TOOLS` gives each tool (an `items/tool` variant) its skill and power.
+- **Sources**: `SOURCES` are the rocks and herb patches to gather (the skill level and tool
+  they need, what they yield, the strokes to break them and how long they take to come back), with
+  rare extras in `SOURCE_RARE`. `gather(source, skills, rng, tool)` gives what one break yields
+  (and the xp); `hits` says how many strokes it takes at a skill level.
+- **Crops and animals**: `CROPS` grow through `CROP_STAGES` with watered time (`crop_stage`);
+  `ANIMALS` are invented breeds (dappled cow, woolback sheep, speckled hen, tusked hog, shaggy
+  goat) with their produce, the tool to take it, how often and what they eat.
+- **Stations and recipes**: 17 `STATIONS` (smelter, forge, anvil, mill, oven, loom, churn,
+  apothecary's bench, alembic, healer's table and more) and about 35 `RECIPES`
+  (`recipe`, `recipes(station=, skill=, makes=, uses=)`).
+- **Shops**: `shop(profession)` gives what a miner, blacksmith, farmer, rancher, apothecary or healer sells,
+  at what price, and what they buy.
+- **Inventory**: a bag of stacks (`add`, `take`, `count`, `has`, `room_for`, `can_craft`,
+  `craft`, `worth`, `to_dict`); `craft` takes the inputs, gives the outputs and the xp.
+- **Activities**: `activity(name)` gives the character clip, the sound per stroke, the loop to
+  play nearby and the sound when it is done, for an activity (`mine`, `till`, `milk`, `forge`,
+  `brew`, `treat`...), a station, a source, a recipe or an animal. `ANIMAL_CALLS` voices the animals.
+- **Icons**: `icon(name, size)` draws a skill badge, resource or tool icon; `icon_sheet(size)` puts
+  them all on one sheet with where each is.
+
+```python
+import random
+from procibattle import work, sfx
+skills, bag = work.Skills(), work.Inventory(capacity=20)
+for _ in range(3):
+    for k, n in work.gather("copper_vein", skills, random.Random(), tool="pickaxe").items():
+        bag.add(k, n)
+bag.add("coal", 2)
+bag.craft("smelt_copper", skills)                 # ore and coal into a bar, xp to smithing
+act = work.activity("anvil")                      # {"clip": "hammer", "sound": "anvil", "loop": "amb_forge", ...}
+clang = sfx.make(act["sound"], seed=2)
+```
+
+![skill badges, resource and tool icons](docs/work_icons.png)
+
+![resources and work tools](docs/work_items.png)
+
+![miner, farmer, herder, apothecary, healer and blacksmith at work](docs/work_clips.png)
 
 ### Creatures
 
@@ -3095,7 +3155,7 @@ The 23 battle sounds are `gunshot`, `mg_burst`, `cannon`, `explosion`, `small_ex
 `build_complete` and `alarm`; and unit voice blips `ack_select`, `ack_move`, `ack_attack` and
 `unit_lost`. Each seed gives a variation, and `--pitch` sets a faction's voice.
 
-`foley` adds 54 sounds for adventure and fantasy games, all reached through `sfx.make` too:
+`foley` adds 83 sounds for adventure, fantasy and working games, all reached through `sfx.make` too:
 
 | group | sounds |
 |---|---|
@@ -3105,9 +3165,11 @@ The 23 battle sounds are `gunshot`, `mg_burst`, `cannon`, `explosion`, `small_ex
 | items | `coin`, `pickup`, `potion_drink`, `equip`, `page_turn` |
 | magic | `spell_cast`, `magic_bolt`, `fireball`, `heal`, `curse`, `magic_explosion` |
 | creatures and people | `growl`, `roar`, `howl`, `hiss`, `rattle`, `squeak`, `squelch`, `buzz`, `grunt`, `hurt`, `death_cry` |
+| work | `pick_rock`, `rock_break`, `chop`, `dig`, `anvil`, `quench`, `bellows`, `saw`, `bubble`, `pour`, `grind`, `snip`, `milk`, `harvest`, `craft_done`, `skill_up` |
+| farm animals | `moo`, `baa` (pitch it up for a goat), `cluck`, `snort` |
 | jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
 | weather | `thunder` (a close crack, then a roll), `thunder_far` (a low rumble far off) |
-| ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_rain_roof` (rain heard from under a roof), `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle` |
+| ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_rain_roof` (rain heard from under a roof), `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle`, `amb_farm`, `amb_forge`, `amb_mine` |
 
 Every name in `sfx.LOOPING` (the engines, the alarm and the ambient loops) loops seamlessly. A
 sound takes a few milliseconds to make and an ambient loop under half a second, so a game can
