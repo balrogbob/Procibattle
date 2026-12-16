@@ -189,5 +189,77 @@ class SoundTests(unittest.TestCase):
         self.assertLessEqual({"amb_farm", "amb_forge", "amb_mine"}, sfx.LOOPING)
 
 
+@unittest.skipIf(np is None, "numpy not installed")
+class WorldTests(unittest.TestCase):
+    """kits/work.py: the rocks, herbs, crops, fields, animals and stations in the world."""
+
+    def test_every_work_thing_has_a_world_model(self):
+        from procibattle import atlas, registry
+        folk = set(atlas.FOLK_SLOTS)
+        for name in list(work.SOURCES) + list(work.CROPS) + list(work.ANIMALS) + list(work.STATIONS) + ["field"]:
+            asset, variant = work.world_asset(name)
+            m = registry.build(asset, variant, 0)
+            self.assertEqual(m.meta["atlas"], "folk", name)
+            mats = {t[6] for p in m.parts.values() for t in p.mesh.tris}
+            self.assertLessEqual(mats, folk, name)
+            self.assertTrue(m.meta["spots"]["work"], name)
+            for spot in m.meta["spots"]["work"]:
+                self.assertEqual(len(spot), 4, name)
+            self.assertIn("activity", m.meta, name)
+
+    def test_rocks_break_down(self):
+        from procibattle import registry
+        sizes = []
+        for stage in ("whole", "cracked", "rubble"):
+            m = registry.build("work/rock", "iron_vein", 0, stage=stage)
+            self.assertEqual(m.meta["stage"], stage)
+            sizes.append(m.meta["height"])
+        self.assertGreater(sizes[0], sizes[1])
+        self.assertGreater(sizes[1], sizes[2])
+        self.assertFalse(registry.build("work/rock", "boulder", 0, stage="rubble").meta["mineable"])
+
+    def test_crops_grow(self):
+        from procibattle import registry
+        heights = [registry.build("work/crop", "wheat", 0, stage=s).meta["height"]
+                   for s in ("seed", "sprout", "young", "grown", "ripe")]
+        self.assertEqual(heights, sorted(heights))
+        self.assertTrue(registry.build("work/crop", "gourd", 0, stage="ripe").meta["ripe"])
+
+    def test_field_cells(self):
+        from procibattle import registry
+        m = registry.build("work/field", "plot", 0, cells=4, rows=2)
+        self.assertEqual(len(m.meta["cells"]), 8)
+        self.assertAlmostEqual(m.meta["footprint"][0], 4.12, 1)
+
+    def test_animals_graze_and_call(self):
+        from procibattle import registry, sfx
+        a = registry.get("work/animal")
+        for v in work.ANIMALS:
+            m = registry.build("work/animal", v, 0)
+            self.assertIn(m.meta["voice"]["call"][0], sfx.SOUNDS)
+            clips = a.clips(v, 0)
+            self.assertIn("eat", clips)
+            self.assertTrue(clips["eat"]["loop"])
+            young = registry.build("work/animal", v, 0, young=True)
+            self.assertLess(young.meta["height"], m.meta["height"])
+            self.assertFalse(young.meta["gives"])
+        self.assertFalse(registry.build("work/animal", "woolback_sheep", 0, shorn=True).meta["gives"])
+
+    def test_stations_work_and_take_belts(self):
+        from procibattle import registry
+        a = registry.get("work/station")
+        for v in work.STATIONS:
+            m = registry.build("work/station", v, 0)
+            self.assertEqual(set(m.meta["sockets"]), {"in", "out"}, v)
+            self.assertEqual(m.meta["recipes"], sorted(work.recipes(station=v)), v)
+            self.assertEqual(len(m.meta["colliders"]), 1)
+            self.assertIn("work", a.clips(v, 0))
+        lit = registry.build("work/station", "forge", 0)
+        cold = registry.build("work/station", "forge", 0, lit=False)
+        self.assertIn("fire", lit.parts)
+        self.assertNotIn("fire", cold.parts)
+        self.assertFalse(registry.build("work/station", "anvil", 0).meta["lit"])
+
+
 if __name__ == "__main__":
     unittest.main()

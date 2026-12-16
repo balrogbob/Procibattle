@@ -23,11 +23,11 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
 | [Sound effects](#sound-effects) | `sfx`, `foley` | 106 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, work, farm animals, jingles and ambient loops | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
-| [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity | stdlib (icons: numpy) |
+| [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world | stdlib (icons: numpy) |
 | [RPG content](#rpg-content) | `rpg` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees | stdlib |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
-| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber`, `items`, `characters`, `creatures`, `dungeon` | stdlib |
+| [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber`, `items`, `characters`, `creatures`, `dungeon`, `work` | stdlib |
 | [Roads](#roads) | `kits.roads`, `signs` | modular 8 m road tiles, signs, traffic lights, street lights, barriers | stdlib |
 | [City](#city) | `kits.city` | shops, apartments, offices, towers, cars, buses, street furniture | stdlib |
 | [Construction](#construction) | `kits.construction`, `sitetex` | site machines with working arms, tower cranes, scaffolding, buildings going up, cabins, fences, stacks, piles, site ground tiles | stdlib |
@@ -668,6 +668,38 @@ clang = sfx.make(act["sound"], seed=2)
 ![resources and work tools](docs/work_items.png)
 
 ![miner, farmer, herder, apothecary, healer and blacksmith at work](docs/work_clips.png)
+
+#### In the world: the `work` kit
+
+`work.world_asset(name)` names the model of any source, crop, animal or station (`("work/rock",
+"iron_vein")`); all are in the folk atlas with the characters and items.
+
+- `work/rock`: the nine rock sources, ore showing in them (copper, tin, iron, silver and gold
+  flecks, coal lumps, gem crystals, a clay bank), at `stage` whole, cracked or rubble.
+- `work/herb`: the five herb patches; `picked=true` leaves cut stems until they regrow.
+- `work/crop`: wheat, carrot, potato, flax and gourd at every stage of `work.CROP_STAGES`.
+- `work/field`: tilled soil, `cells` x `rows` metres, `wet` or dry, `edged` with planks;
+  `meta["cells"]` lists where crops go.
+- `work/animal`: the five breeds on `procibattle.beast` rigs, with the clips idle, walk, run, eat
+  (grazing, or pecking for the hen), attack, hit and die; `young` and (sheep) `shorn`.
+  `meta["voice"]["call"]` is its call and `meta["gives"]` whether it has produce to take.
+- `work/station`: the 17 stations. The work clip turns their wheels and millstones, pumps the
+  forge's bellows, churns and presses; fuelled ones have a `fire` part when `lit`. Each has
+  sockets `in` and `out` on its sides (for belts and hoppers), a collider and its `recipes`.
+
+Every one has `meta["activity"]` (`work.activity`: clip, sounds) and `meta["spots"]["work"]`:
+where a worker stands, `[x, y, z, yaw]` facing it. Creatures can graze too: `beast.GRAZE`.
+
+```sh
+python -m procibattle kit --kits work --assets rock --param stage=cracked
+python -m procibattle kit --kits work --assets station --formats glb
+```
+
+![rocks by stage, herb patches, wheat through its stages, ripe crops and fields](docs/work_world.png)
+
+![farm animals standing, walking and grazing](docs/work_animals.png)
+
+![the work stations](docs/work_stations.png)
 
 ### Creatures
 
