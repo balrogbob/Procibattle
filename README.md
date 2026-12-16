@@ -3106,7 +3106,8 @@ The 23 battle sounds are `gunshot`, `mg_burst`, `cannon`, `explosion`, `small_ex
 | magic | `spell_cast`, `magic_bolt`, `fireball`, `heal`, `curse`, `magic_explosion` |
 | creatures and people | `growl`, `roar`, `howl`, `hiss`, `rattle`, `squeak`, `squelch`, `buzz`, `grunt`, `hurt`, `death_cry` |
 | jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
-| ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle` |
+| weather | `thunder` (a close crack, then a roll), `thunder_far` (a low rumble far off) |
+| ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_rain_roof` (rain heard from under a roof), `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle` |
 
 Every name in `sfx.LOOPING` (the engines, the alarm and the ambient loops) loops seamlessly. A
 sound takes a few milliseconds to make and an ambient loop under half a second, so a game can

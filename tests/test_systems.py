@@ -130,6 +130,25 @@ class SoundTests(unittest.TestCase):
         n = min(len(a), len(b))
         self.assertFalse(np.allclose(a[:n], b[:n]))  # seeds vary the sound
 
+    def test_thunder(self):
+        from procibattle import sfx
+
+        def low_share(x, hz=300):
+            power = np.abs(np.fft.rfft(x)) ** 2
+            return power[np.fft.rfftfreq(len(x), 1 / sfx.RATE) < hz].sum() / power.sum()
+
+        r = sfx.RATE
+        for seed in range(5):
+            near, far = sfx.make("thunder", seed), sfx.make("thunder_far", seed)
+            self.assertGreater(low_share(near), 0.6)                 # mostly a low roll...
+            self.assertLess(low_share(near[:r // 5], 2000), 0.9)     # ...after a crack with real top end
+            self.assertGreater(low_share(far), 0.8)
+            self.assertGreater(low_share(far[:r // 5], 2000), 0.95)  # no crack far off
+            rms = [float(np.sqrt((near[i * r:(i + 1) * r] ** 2).mean())) for i in range(5)]
+            self.assertTrue(rms[0] > rms[3] > rms[4] and rms[1] > rms[4])   # it rolls away
+        roof, rain = sfx.make("amb_rain_roof", 2), sfx.make("amb_rain", 2)
+        self.assertGreater(low_share(roof, 1000), low_share(rain, 1000) + 0.3)  # muffled under a roof
+
     def test_pitch_changes_sound(self):
         from procibattle import sfx
         a, b = sfx.make("ack_move", 0, 1.0), sfx.make("ack_move", 0, 1.5)
