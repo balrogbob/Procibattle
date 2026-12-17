@@ -2406,6 +2406,99 @@ python -m procibattle fleet horror --world 3 --seeds 0-2
 
 ![a faction of each race: its ships, a station, its captain and a marine](docs/fleet_factions.png)
 
+#### Shipyard: ship designs, parts, upgrades and voxel ships
+
+`procibattle.shipyard` lets players and game makers design ships of the fleet classes, and gives
+games the numbers for an upgrade and refit economy. A design is a small JSON record. There are
+two kinds:
+
+- **Standard designs** have the class's hull with set **slots**: weapon (fixed guns firing
+  ahead), turret, engine, reactor, shield, armour, utility, cargo and wings. Each class has its
+  own count of each, and each slot has the class's size: S (fighter, scout, gunship, shuttle),
+  M (freighter, miner, frigate) or L (cruiser, carrier, colony). A slot takes a part of its type
+  that is its size or smaller.
+- **Voxel designs** have the class's hull as voxels. Parts are stamped anywhere on it, and single
+  voxels are placed, painted or erased one at a time. There are no slots: a voxel cap for each
+  class (`VOXEL_CAPS`) limits the hull and the stamps together.
+
+**Parts** (`PARTS`, 201 of them in 23 families): blaster, railgun, missiles, turret, flak, lance,
+thruster, afterburner, ion drive, fusion and antimatter reactors, deflector and regenerating
+shields, plating, ablative armour, sensor, repair bay, tractor beam, cloak, drill, hangar, cargo
+pod and wings.
+
+- Each part comes in sizes S, M and L and tiers Mk I to Mk III (`thruster_m2`).
+- A bigger part does more and weighs more. A higher tier does more for much more money. Mk III
+  and a few families (lance, antimatter, cloak) need the `space` era.
+- Reactors make power and other parts use it.
+
+**Stats** (`stats(design)`): hull, shield, regen, speed, turn, cargo, crew, mass, thrust, power
+(supply, use, spare), weapons with damage type and dps, sensor range, repair, tractor, mining,
+hangar, cloak, cost and threat. They are calibrated to `procibattle.fleet`: a class's stock
+loadout (`stock(cls, style, tier=1)`) has exactly its `fleet.BASE_STATS` and style modifiers, and
+other loadouts scale from there:
+
+- more armour gives more hull;
+- more thrust for the mass gives more speed and turn;
+- dropping the wings loses turn.
+
+`validate(design, era, unlocked, credits, base)` lists what stops a design from flying:
+- parts that don't fit their slot;
+- more power used than the reactors make;
+- no engine;
+- parts the era or the player's unlocks don't allow;
+- a refit the player can't afford.
+
+For voxel designs it also reports:
+- too many voxels;
+- no cockpit (glass);
+- a ship in more than one piece;
+- stamps off the grid.
+
+`refit_cost(old, new)` charges new parts in full and pays back 60% for parts taken out.
+
+Voxels have kinds: hull, panel, armour, trim, glass, light, thruster, reactor, cargo, weapon and
+emitter.
+- Each kind has a mass and gives hull points, so a coat of armour voxels makes the ship tougher
+  and slower.
+- Thruster voxels push when there is open space behind them.
+- Reactor voxels make power and cargo voxels hold cargo.
+
+`VoxelShip` is the editor's model. It has place, paint, erase (with `mirror=True`), add_part,
+remove_part, part_at, skin (the empty cells just outside one side, for laying armour), undo, redo,
+count and cap. It writes the design, a mesh, and a MagicaVoxel `.vox`.
+
+`build(design)` gives the model. A standard design shows each part at its slot, and
+`meta["slots"]` holds each slot's position, facing, type and size, for a designer to point at.
+
+```python
+from procibattle import shipyard as sy
+d = sy.stock("frigate", "plated")
+[p["id"] for p in sy.choices(d, "engine1", era="scifi")]   # what fits that slot, biggest and best first
+d2 = sy.fit(d, "engine1", "afterburner_m2")
+sy.validate(d2), sy.compare(d, d2), sy.refit_cost(d, d2)
+m = sy.build(d2)                                           # m.meta["ship"]["stats"], m.meta["slots"]
+
+v = sy.VoxelShip.stock("fighter", "sleek")
+v.place(v.skin("top"), "armour")                           # stops at the cap
+v.add_part("missiles_s1", v.skin("bottom")[40], "fore")
+d3 = v.design()                                            # JSON; sy.VoxelShip.load(d3)
+sy.stats(d3)["hull"], v.count(), v.cap
+```
+
+| Asset | Variants |
+|---|---|
+| `shipyard/ship` | the ten fleet classes; `tier` 1 to 3, `mode` standard or voxel, and fleet's `style`, `trim`, `glow` |
+| `shipyard/part` | every part family; `size` S, M or L and `tier` 1 to 3 |
+
+```sh
+python -m procibattle shipyard fighter frigate --tier 2 --vox --parts   # stock designs (.json), .vox, parts.json
+python -m procibattle shipyard --design my_ship.json --era scifi        # check, price and draw your own
+```
+
+![each class: stock, Mk III, as voxels, and voxels with a coat of armour](docs/shipyard_ships.png)
+
+![the part families](docs/shipyard_parts.png)
+
 ### Arenas: interior battlefields for RTS games
 
 `procibattle.arena` lays out a battlefield inside: one storey, no roof, seen from above. It has

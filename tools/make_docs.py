@@ -1175,6 +1175,7 @@ def alien_docs():
     robotic_docs(atl)
     humanoid_docs(atl)
     fleet_docs(atl)
+    shipyard_docs(atl)
 
 
 def horror_docs(atl):
@@ -1286,6 +1287,29 @@ def fleet_docs(atl):
                                        atl if ref["asset"] != "characters/cyber" else _folk_atlas(), 180, 30, 12))
             labels.append(role)
     save("fleet_factions.png", render.contact_sheet(shots, 7, labels=labels))
+
+
+def shipyard_docs(atl):
+    from procibattle import shipyard as sy
+    # each class: stock, refitted with Mk III parts, as voxels, and voxels with extra armour and a second cockpit
+    shots, labels = [], []
+    for cls in sy.CLASSES:
+        d = sy.stock(cls, "plated")
+        best = sy.stock(cls, "sleek", "armour_blue", tier=3)
+        v = sy.VoxelShip.stock(cls, "plated")
+        w = sy.VoxelShip.stock(cls, "crescent")
+        w.place([c for c in w.skin("top") if c[2] % 3 == 0], "armour")
+        for m, label in ((sy.build(d), f"{cls} stock"), (sy.build(best), "Mk III"), (v.model(), "voxel"),
+                         (w.model(), "voxel + armour")):
+            shots.append(render.render(m, atl, 180, 40, 25))
+            labels.append(label)
+    save("shipyard_ships.png", render.contact_sheet(shots, 8, labels=labels))
+    shots, labels = [], []
+    for fam in sy.FAMILY_NAMES:
+        size = sy.FAMILIES[fam].get("sizes", sy.SIZES)[0]
+        shots.append(render.render(sy.part_model(sy.part_id(fam, size, 1)), atl, 120, 40, 25))
+        labels.append(fam)
+    save("shipyard_parts.png", render.contact_sheet(shots, 8, labels=labels))
 
 
 _FOLK = []
@@ -1605,5 +1629,7 @@ if __name__ == "__main__":
         humanoid_docs(texgen.atlas_image(layout="alien", tile=64))
     elif sys.argv[1:] == ["fleet"]:
         fleet_docs(texgen.atlas_image(layout="alien", tile=64))
+    elif sys.argv[1:] == ["shipyard"]:
+        shipyard_docs(texgen.atlas_image(layout="alien", tile=64))
     else:
         main()

@@ -974,6 +974,58 @@ def cmd_fleet(args):
     print(f"  -> {folder} (models: procibattle kit --kits fleet --assets ship orbital --param style=...)")
 
 
+def cmd_shipyard(args):
+    from . import shipyard as sy
+
+    folder = os.path.join(args.out, "shipyard")
+    os.makedirs(folder, exist_ok=True)
+    if args.parts:
+        path = os.path.join(folder, "parts.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump({"parts": sy.PARTS, "slots": sy.SLOTS, "voxel_caps": sy.VOXEL_CAPS}, fh, indent=1)
+        print(f"  {len(sy.PARTS)} parts in {len(sy.FAMILIES)} families -> {path}")
+    designs = []
+    if args.design:
+        for path in args.design:
+            with open(path, encoding="utf-8") as fh:
+                designs.append((os.path.splitext(os.path.basename(path))[0], json.load(fh)))
+    else:
+        for cls in args.classes or sy.CLASSES:
+            if cls not in sy.SLOTS:
+                raise SystemExit(f"unknown ship class {cls!r}: use one of {sy.CLASSES}")
+            if args.mode in ("standard", "both"):
+                designs.append((f"{cls}_{args.style}_mk{args.tier}", sy.stock(cls, args.style, tier=args.tier)))
+            if args.mode in ("voxel", "both"):
+                designs.append((f"{cls}_{args.style}_mk{args.tier}_voxel",
+                                sy.voxel_stock(cls, args.style, tier=args.tier)))
+    models, labels = [], []
+    for stem, d in designs:
+        problems = sy.validate(d, era=args.era)
+        st = sy.stats(d)
+        with open(os.path.join(folder, f"{stem}.json"), "w", encoding="utf-8") as fh:
+            json.dump({"design": d, "stats": st, "problems": problems}, fh, indent=1)
+        extra = f", {st['voxels']}/{st['cap']} voxels" if "voxels" in st else ""
+        print(f"  {stem}: hull {st['hull']}, shield {st['shield']}, speed {st['speed']}, dps {st['dps']}, "
+              f"power {st['power']['use']}/{st['power']['supply']}, {st['cost']} cr{extra}"
+              + (f"  PROBLEMS: {'; '.join(p['problem'] for p in problems)}" if problems else ""))
+        if args.vox and d.get("mode") == "voxel":
+            from . import voxel
+            voxel.write_vox(sy.VoxelShip.load(d).vox(), os.path.join(folder, f"{stem}.vox"))
+        if args.sheet:
+            models.append(sy.build(d))
+            labels.append(stem)
+    if models:
+        try:
+            from . import pngio, render, texgen
+        except ImportError:
+            print("note: numpy is not installed, so no picture was made")
+        else:
+            img = texgen.atlas_image(layout=sy.LAYOUT, tile=64)
+            shots = [render.render(m, img, args.sheet, azimuth=40, elevation=25) for m in models]
+            pngio.write_png(os.path.join(folder, "ships.png"), render.contact_sheet(shots, 5, labels=labels))
+    print(f"  -> {folder} (models: procibattle kit --kits shipyard --assets ship part --param mode=voxel)")
+
+
 def cmd_kits(args):
     from . import registry
 
@@ -1440,6 +1492,21 @@ def main(argv=None):
     sp.add_argument("--out", default="assets")
     sp.add_argument("--sheet", type=int, default=160, help="picture of its ships and orbitals, pixels a cell (0: none)")
     sp.set_defaults(func=cmd_fleet)
+
+    sp = sub.add_parser("shipyard", help="ship designs: each class's stock loadout, standard or voxel, with "
+                                         "stats (.json), .vox and pictures; or check and price your own designs")
+    sp.add_argument("classes", nargs="*", help="ship classes (default all): fighter, scout, gunship, shuttle, "
+                                               "freighter, miner, frigate, cruiser, carrier, colony")
+    sp.add_argument("--style", default="plated", help="plated, sleek, grown, augmented, lattice or crescent")
+    sp.add_argument("--tier", type=int, default=1, choices=[1, 2, 3], help="the stock parts' tier (Mk I to Mk III)")
+    sp.add_argument("--mode", default="both", choices=["standard", "voxel", "both"])
+    sp.add_argument("--design", nargs="+", help="design .json files to check, price and draw instead")
+    sp.add_argument("--era", default="space", choices=["scifi", "space"], help="the parts the game has so far")
+    sp.add_argument("--parts", action="store_true", help="also write the part catalogue (parts.json)")
+    sp.add_argument("--vox", action="store_true", help="write voxel designs as MagicaVoxel .vox too")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--sheet", type=int, default=160, help="picture of the ships, pixels a cell (0: none)")
+    sp.set_defaults(func=cmd_shipyard)
 
     sp = sub.add_parser("rpg", help="villages, quests, NPC dialogue, item and enemy stats (.json)")
     sp.add_argument("--out", default="assets")
