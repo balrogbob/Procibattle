@@ -610,6 +610,10 @@ def cmd_ui(args):
                     pngio.write_png(os.path.join(out, f"icon_{kind}_{v}{suffix}.png"),
                                     ui.build_icon(model, at, 64, th, hotkey=v[0], state=state))
                 count += 1
+    if args.hud:
+        from . import hud
+
+        count += hud.save(os.path.join(out, "hud"), args.hud_size)
     print(f"{count} ui pieces -> {out}")
 
 
@@ -1512,6 +1516,9 @@ def main(argv=None):
                                                     "(e.g. tank,soldier,building or all)")
     sp.add_argument("--scheme", default="woodland", choices=sorted(atlas.SCHEMES), help="camo for portraits")
     sp.add_argument("--font-scale", type=int, default=2)
+    sp.add_argument("--hud", action="store_true", help="also the HUD extras: crosshairs, hit markers, waypoints, "
+                                                       "status icons, prompts, compass, radar, gauge")
+    sp.add_argument("--hud-size", type=int, default=48, help="the HUD extras' icon size in pixels")
     sp.add_argument("--seed", type=int, default=0)
     sp.set_defaults(func=cmd_ui)
 

@@ -3535,6 +3535,49 @@ Everything is themed from one colour (`ui.theme("red", style="steel"|"brass"|"li
 python -m procibattle ui --team red --style brass --portraits all
 ```
 
+### HUD extras
+
+![hud extras](docs/hud.png)
+
+`procibattle.hud` has the rest of a heads-up display. The pictures are drawn with signed distances,
+so they stay clean at any size:
+
+- crosshairs (`dot`, `cross`, `cross_dot`, `circle`, `chevron`, `brackets`, `diamond`, `scope`) and
+  hit markers;
+- waypoints (`diamond`, `pin`, `flag`, `skull`, `star`, `quest`, `turn_in`) and an arrow for the
+  screen edge;
+- 12 status icons, with buffs rimmed grey and debuffs rimmed red;
+- key caps and touch glyphs (`tap`, `hold`, `swipe`, `drag`, `pinch`) for prompts;
+- a compass tape that tiles sideways, a radar and its sweep, a gauge face and its needle, the red
+  damage arc and a cooldown wipe.
+
+The logic works in any engine: plain numbers go in and plain numbers come out.
+
+| piece | what it does |
+|---|---|
+| `compass_marks(yaw, things)` | where things sit on a compass strip, and how far away they are |
+| `radar_blips(centre, yaw, things, reach)` | things as points on a radar turned so ahead is up |
+| `edge_marker(xy, behind, w, h)` | keeps an off-screen marker inside the edge and gives the angle to point |
+| `DamageNumbers` | numbers that pop, rise and fade; quick hits on one target merge into one number |
+| `GhostBar` | the trailing part of a health bar, which waits and then drains |
+| `DamageArcs` | which way recent hits came from, fading |
+| `Spread` | a crosshair that opens when firing or moving and settles back |
+| `Feed` | a few lines of news (kills, pickups) that fade in turn |
+| `Cooldown` | an ability's timer, and its fraction for `cooldown_mask` |
+
+Yaw is a compass bearing in degrees: 0 looks along +z and 90 along +x.
+
+```python
+from procibattle import hud
+numbers = hud.DamageNumbers()
+numbers.add((x, 1.5, z), 24, "crit", target=foe_id)   # each frame: numbers.step(dt), draw numbers.view()
+img, index = hud.sheet(48)                            # every picture on one texture, with its index
+```
+
+```sh
+python -m procibattle ui --hud --hud-size 64          # writes ui/<theme>/hud/: pieces, sheet.png, sheet.json
+```
+
 ## Sound effects
 
 The 23 battle sounds are `gunshot`, `mg_burst`, `cannon`, `explosion`, `small_explosion`,
