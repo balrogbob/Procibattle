@@ -2551,7 +2551,7 @@ dock at stations or planets. `walkable/spaceship` `superfreighter` builds its in
 
 `procibattle.dominion` holds the rules of a real-time strategy game across four star systems. It has
 no graphics, so a game draws it however it likes. Andopy's `galactic_dominion.py` example draws a
-galaxy view and a system view.
+galaxy view, a system view and a planet view.
 
 ```python
 from procibattle import dominion
@@ -2584,17 +2584,31 @@ Ships (`UNITS`) are the miner, constructor, fighter, gunship, frigate and cruise
 a `procibattle.fleet` class, and `Faction.look` (from `fleet.faction`) gives its model refs in the
 race's style.
 
-Races (`RACES`) change the numbers:
+Races (`RACES`) change the numbers, and each has a ship and a planet building only it can build:
 
-- humans are balanced;
-- furrians have fast, hard-hitting ships with thinner hulls;
-- robots have tough hulls, quick factories and rich mines, but slow ships;
-- horrors have cheap hulls that grow back, but a slower economy.
+| Race | Numbers | Own ship | Own building |
+|---|---|---|---|
+| humans | balanced | carrier: launches and keeps a wing of four fighters | trade port: alloy and energy |
+| furrians | fast, hard-hitting ships, thinner hulls | prowler: fast raider, 2.5x damage to unarmed targets | lodge: raises up to three guard fighters |
+| robots | tough hulls, quick factories, rich mines, slow ships | mender: repairs the three most damaged ships near it | foundry: lots of alloy, burns energy |
+| horrors | cheap hulls that grow back, slower economy | leech: heals on the damage it deals | hive: armed, regrows its planet's buildings |
+
+`Faction.unit_kinds()` and `building_kinds()` list what a faction may build; `train` and the
+"build" order refuse the rest. A "build" order can name a `slot` (0 to 3) on the planet, and
+`World.demolish(building)` pulls one down for half its cost back. `surface_ref(race, kind, seed)`
+gives a model ref for a building as it stands on a planet's surface: `landing/outpost` and
+`rts/building` pieces for humans, `settlement/building` in the race's style for the others.
+Andopy's planet view uses it. A faction has at most `UNIT_CAP` ships (wings and lodge guards
+aside).
 
 The `AI` runs every faction that isn't the player's. It keeps miners working, builds on its
-planets, expands to empty Lagrange points, trains a fleet, defends its systems and, once its fleet
-is strong enough, attacks the nearest rival. Everything is plain Python and deterministic for a
-seed.
+planets (its race's own building too), expands to empty Lagrange points, trains a fleet, defends
+its systems and, once its fleet is strong enough, attacks the nearest rival. Each race plays its
+own way (`RACES[race]["ai"]`): furrians attack early and raid miners and buildings first, robots
+wait longer for a bigger fleet and build defences early, horrors swarm with fighters and leeches,
+humans mix in carriers and cruisers. `new_game(..., difficulty="easy" | "normal" | "hard")` sets
+the AIs' income (0.75x, 1x, 1.3x) and how big a fleet they wait for before attacking.
+Everything is plain Python and deterministic for a seed.
 
 ### Arenas: interior battlefields for RTS games
 

@@ -170,3 +170,162 @@ def test_ai_plays_to_a_finish(races):
     assert w.over and w.winner is not None and not w.winner.out
     assert all(f.out for f in w.factions if f is not w.winner)
     assert w.winner.buildings() or len(w.winner.bases()) >= 1
+
+
+def _quiet(w):
+    for f in w.factions:
+        f.ai = None
+    return w
+
+
+def _put(w, kind, owner, planet, slot=None):
+    """A finished building, placed directly."""
+    slot = next(k for k in range(D.SLOTS) if k not in {b.slot for b in planet.buildings}) if slot is None else slot
+    b = D.Building(w, kind, owner, planet, slot)
+    b.built, b.hp = True, b.max_hp
+    planet.buildings.append(b)
+    return b
+
+
+def test_each_race_has_its_own_ship_and_building():
+    w = _quiet(D.new_game(seed=3, races=["human", "furrian", "robot", "horror"]))
+    own = {r: (D.RACES[r]["unit"], D.RACES[r]["building"]) for r in D.RACE_NAMES}
+    assert len({u for u, b in own.values()}) == 4 and len({b for u, b in own.values()}) == 4
+    for f in w.factions:
+        unit, building = own[f.race]
+        assert f.can_build(unit) and unit in f.unit_kinds() and building in f.building_kinds()
+        assert f.can_build("frigate") and "mine" in f.building_kinds()
+        for r, (u2, b2) in own.items():
+            if r != f.race:
+                assert not f.can_build(u2) and not f.can_build(b2)
+        f.alloy = f.energy = 9000
+        base = f.bases()[0]
+        foreign = next(u for r, (u, b) in own.items() if r != f.race)
+        assert not w.train(base, foreign)
+        assert w.train(base, unit)
+        ref = D.surface_ref(f.race, building, seed=2)
+        assert ref["asset"] and ref["variant"]
+    me = w.player
+    builder = me.units(kind="constructor")[0]
+    assert not w.order([builder], "build", planet=w.systems[0].planets[0], building="hive")
+    assert w.order([builder], "build", planet=w.systems[0].planets[0], building="trade_port")
+
+
+def test_build_in_a_chosen_slot_and_demolish():
+    w = _quiet(D.new_game(seed=4, races=["human", "robot"]))
+    me = w.player
+    me.alloy = me.energy = 5000
+    builder = me.units(kind="constructor")[0]
+    planet = w.systems[0].planets[1]
+    assert not w.order([builder], "build", planet=planet, building="mine", slot=D.SLOTS)
+    assert w.order([builder], "build", planet=planet, building="mine", slot=2)
+    assert _run(w, 200, until=lambda: builder.idle())
+    b = planet.buildings[0]
+    assert b.slot == 2 and b.built
+    assert not w.order([builder], "build", planet=planet, building="power", slot=2)   # taken
+    a0, e0 = me.alloy, me.energy
+    assert w.demolish(b) and not b.alive and planet.buildings == [] and planet.owner is None
+    assert me.alloy == pytest.approx(a0 + D.BUILDINGS["mine"]["cost"][0] * 0.5)
+    assert not w.demolish(b)
+    assert "demolished" in [e[0] for e in w.pop_events()]
+
+
+def test_carrier_launches_its_wing():
+    w = _quiet(D.new_game(seed=5, races=["human", "horror"]))
+    me = w.player
+    c = w.spawn("carrier", me, 1, (0.0, 0.0))
+    _run(w, 60)
+    wing = [u for u in me.units(kind="fighter") if u.parent is c]
+    assert len(wing) == D.UNITS["carrier"]["wing"]
+    assert all(D._dist(u.pos, c.pos) < 200 for u in wing)
+    assert "launched" in [e[0] for e in w.pop_events()]
+    wing[0].hurt(1e9, None)
+    _run(w, D.UNITS["carrier"]["launch"] + 1)
+    assert len([u for u in me.units(kind="fighter") if u.parent is c and u.alive]) == D.UNITS["carrier"]["wing"]
+
+
+def test_mender_repairs_and_leech_drains():
+    w = _quiet(D.new_game(seed=6, races=["robot", "horror"]))
+    bot, hor = w.factions
+    m = w.spawn("mender", bot, 1, (0.0, 0.0))
+    hurt = w.spawn("frigate", bot, 1, (60.0, 0.0))
+    hurt.hp = hurt.max_hp * 0.5
+    _run(w, 5)
+    assert hurt.hp > hurt.max_hp * 0.5 and hurt in m.mending
+    leech = w.spawn("leech", hor, 3, (0.0, 0.0))
+    prey = w.spawn("miner", bot, 3, (50.0, 0.0))
+    leech.hp = leech.max_hp * 0.5
+    regen = D.RACES["horror"]["regen"] * leech.max_hp * 3
+    _run(w, 3)
+    assert prey.hp < prey.max_hp
+    assert leech.hp > leech.max_hp * 0.5 + regen
+
+
+def test_prowlers_raid_the_unarmed():
+    w = _quiet(D.new_game(seed=7, races=["furrian", "human"]))
+    fur, hum = w.factions
+    p = w.spawn("prowler", fur, 3, (0.0, 0.0))
+    miner = w.spawn("miner", hum, 3, (60.0, 0.0))
+    guard = w.spawn("fighter", hum, 3, (-50.0, 0.0))
+    guard.dps = 0.0001                 # armed, barely: it shouldn't draw the prowler's fire
+    _run(w, 0.5)
+    assert p.target is miner
+    f = w.spawn("fighter", fur, 3, (0.0, 30.0))
+    miner2 = w.spawn("miner", hum, 3, (60.0, 30.0))
+    m0, m1 = miner.hp, miner2.hp
+    p.order = f.order = None
+    f.target = miner2
+    p.target = miner
+    w.step(0.5)
+    hit_p, hit_f = m0 - miner.hp, m1 - miner2.hp
+    assert hit_p > hit_f * 1.5        # raid bonus, despite the furrian fighter's own damage
+
+
+def test_lodge_raises_guards_hive_regrows_foundry_burns_energy():
+    w = _quiet(D.new_game(seed=8, races=["furrian", "horror", "robot"]))
+    fur, hor, bot = w.factions
+    planet = w.systems[fur.bases()[0].system].planets[0]
+    lodge = _put(w, "lodge", fur, planet)
+    _run(w, D.BUILDINGS["lodge"]["spawn"] * 4 + 2)
+    guards = [u for u in fur.units(kind="fighter") if u.parent is lodge]
+    assert len(guards) == D.BUILDINGS["lodge"]["keep"]
+    hp = w.systems[hor.bases()[0].system].planets[0]
+    _put(w, "hive", hor, hp)
+    mine = _put(w, "mine", hor, hp)
+    mine.hp = mine.max_hp * 0.3
+    _run(w, 5)
+    assert mine.hp > mine.max_hp * 0.35
+    a0, e0 = bot.income()
+    _put(w, "foundry", bot, w.systems[bot.bases()[0].system].planets[0])
+    a1, e1 = bot.income()
+    assert a1 > a0 and e1 < e0
+
+
+def test_difficulty():
+    with pytest.raises(ValueError):
+        D.new_game(seed=1, difficulty="brutal")
+    inc = {}
+    for d in D.DIFFICULTY:
+        w = D.new_game(seed=1, races=["human", "human"], difficulty=d)
+        assert w.difficulty == d
+        inc[d] = (w.factions[0].income()[0], w.factions[1].income()[0])
+        if d == "hard":
+            assert w.factions[1].ai.need < 1.0
+    assert inc["easy"][0] == inc["normal"][0] == inc["hard"][0]        # the player's never changes
+    assert inc["easy"][1] < inc["normal"][1] < inc["hard"][1]
+
+
+def test_unit_cap():
+    w = _quiet(D.new_game(seed=2, races=["human", "robot"]))
+    me = w.player
+    me.alloy = me.energy = 1e6
+    for _ in range(D.UNIT_CAP):
+        w.spawn("fighter", me, 0, (0.0, 0.0))
+    assert not w.train(me.bases()[0], "fighter")
+
+
+@pytest.mark.parametrize("difficulty", ["easy", "hard"])
+def test_ai_personalities_finish(difficulty):
+    w = D.new_game(seed=11, races=["horror", "furrian", "robot", "human"], player=None, difficulty=difficulty)
+    _run(w, 3600, dt=0.25, until=lambda: w.over)
+    assert w.over and w.winner is not None
