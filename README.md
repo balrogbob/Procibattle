@@ -2380,7 +2380,7 @@ Each alien race flies its theme's style; humans fly `plated` ships.
 
 | asset | variants |
 | --- | --- |
-| `fleet/ship` | fighter, scout, gunship, shuttle, freighter, miner, frigate, cruiser, carrier, colony |
+| `fleet/ship` | fighter, scout, gunship, shuttle, freighter, miner, frigate, cruiser, carrier, colony, courier (a small armed freighter: two guns, light shields, a good hold), battleboat (a warship whose crew quarters became a hold: heavy shields, two turrets, four guns) |
 | `fleet/orbital` | station, habitat, factory, shipyard, solar_farm, defense, depot, outpost |
 
 Both take `style`, `trim` (`none` or a material) and `glow` (`auto` or a material).
@@ -2491,7 +2491,7 @@ sy.stats(d3)["hull"], v.count(), v.cap
 
 | Asset | Variants |
 |---|---|
-| `shipyard/ship` | the ten fleet classes; `tier` 1 to 3, `mode` standard or voxel, and fleet's `style`, `trim`, `glow` |
+| `shipyard/ship` | the twelve fleet classes; `tier` 1 to 3, `mode` standard or voxel, and fleet's `style`, `trim`, `glow` |
 | `shipyard/part` | every part family; `size` S, M or L and `tier` 1 to 3 |
 
 ```sh
@@ -2502,6 +2502,43 @@ python -m procibattle shipyard --design my_ship.json --era scifi        # check,
 ![each class: stock, Mk III, as voxels, and voxels with a coat of armour](docs/shipyard_ships.png)
 
 ![the part families](docs/shipyard_parts.png)
+
+### Trade: goods, markets and missions
+
+`procibattle.trade` is the economy of a space trading game. It needs only the standard library; the
+game keeps the state (as JSON), draws it and flies the ships.
+
+- **Goods** (`GOODS`): food, water, textiles, ore, metals, fuel, machinery, electronics, medicine,
+  luxuries, and the contraband weapons and alien relics. Each has a base price a tonne.
+- **Economies** (`ECONOMIES`): agricultural, industrial, hightech, mining, trade and haven. An
+  economy makes some goods (cheap, plenty in stock) and needs others (dear, few). A trade station
+  deals in everything at middling prices. Havens (pirate hideouts) make weapons and relics, and
+  are the only markets that trade contraband.
+- **Markets** (`Market(economy, seed)`): a buy price above the sell price, and prices that follow
+  the stock. Each tonne bought makes the next dearer and each sold makes it cheaper; stocks drift
+  back over minutes (`tick(dt)`). `best_trades(markets, here)` lists the goods worth carrying.
+- **Missions** (`missions(here, places, seed)`): delivery (sealed cargo carried for a fee),
+  courier (a parcel, a long way), supply (bring tonnes of a good the place is short of), bounty
+  (destroy a named pirate in a system) and, posted at havens, raid (destroy traders in a system).
+  Rewards grow with the jumps.
+- **NPC cargo** (`cargo_of(cls, rng)`): what a trader of a hull class carries, spilled when it's
+  destroyed.
+
+```python
+from procibattle import trade
+m = trade.Market("agricultural", seed=4)
+m.price("food", "buy"), m.price("food", "sell")      # what you pay, what you're paid
+cost = m.buy("food", 10)                             # the price rises as the stock falls
+m.tick(60.0)                                         # a minute on: the stock creeps back
+m2 = trade.Market.load(m.state())                    # a JSON round trip
+here = {"key": "0:Meadowreach", "name": "Meadowreach", "system": 0, "economy": "agricultural"}
+board = trade.missions(here, places, seed=1)         # places: the same dicts, with "jumps" and "haven"
+```
+
+The courier and the battleboat are fleet classes for trading games. The courier is a small freighter
+with two forward guns, light shields and 120 t of hold. The battleboat is a warship whose crew
+quarters were converted to a hold of the same size; it has heavy shields, two auto-targeting turrets
+and four forward guns.
 
 ### Arenas: interior battlefields for RTS games
 

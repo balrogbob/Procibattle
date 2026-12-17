@@ -1496,7 +1496,8 @@ def main(argv=None):
     sp = sub.add_parser("shipyard", help="ship designs: each class's stock loadout, standard or voxel, with "
                                          "stats (.json), .vox and pictures; or check and price your own designs")
     sp.add_argument("classes", nargs="*", help="ship classes (default all): fighter, scout, gunship, shuttle, "
-                                               "freighter, miner, frigate, cruiser, carrier, colony")
+                                               "freighter, miner, frigate, cruiser, carrier, colony, "
+                                               "courier, battleboat")
     sp.add_argument("--style", default="plated", help="plated, sleek, grown, augmented, lattice or crescent")
     sp.add_argument("--tier", type=int, default=1, choices=[1, 2, 3], help="the stock parts' tier (Mk I to Mk III)")
     sp.add_argument("--mode", default="both", choices=["standard", "voxel", "both"])
