@@ -29,6 +29,13 @@ class RpgTests(unittest.TestCase):
             self.assertEqual(legendary["stats"][a["stat"]], a["value"])
         self.assertEqual(rpg.item("health_potion", 5, "epic")["rarity"], "common")  # consumables stay plain
 
+    def test_consumables_are_priced_by_what_they_do(self):
+        price = {v: rpg.item(v)["value"] for v in rpg.CONSUMABLES}
+        # an elixir restores everything: dearer than a health and a mana potion together
+        self.assertGreater(price["elixir"], price["health_potion"] + price["mana_potion"])
+        self.assertGreater(price["scroll"], price["bread"])
+        self.assertGreater(price["stim"], price["apple"])
+
     def test_level_scales_items_and_enemies(self):
         lo, hi = rpg.item("axe", 1, "common"), rpg.item("axe", 10, "common")
         self.assertGreater(hi["stats"]["damage"][0], lo["stats"]["damage"][0])
