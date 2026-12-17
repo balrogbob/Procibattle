@@ -1563,6 +1563,7 @@ deck; every room can be reached from the gangway (or the airlock).
 | spaceship `shuttle` | one deck: cockpit, cabin with passenger seats, airlock, engine bay |
 | spaceship `freighter` | a cargo bay with a stern ramp, engineering and stores; above, the bridge, lounge, mess, medbay and crew cabins |
 | spaceship `corvette` | three decks: reactor, hangar and armory; barracks, mess and medbay; officers' cabins, the combat centre and the bridge |
+| spaceship `superfreighter` | an 84 m mobile base on three decks: a landing bay with pads that small ships fly into, the drone bay with its cradles, cargo holds, engineering and the reactor; stores, crew cabins, mess, medbay, armory and galley; life support, a lounge, officers' cabins, the combat centre, an observation deck and the bridge |
 | spaceship `explorer` | labs, a cryo bay and engineering; an observation deck, galley, crew cabins and the bridge |
 | spaceship `derelict` | the freighter left to rot: dead panels, rust in patches, holes in the roof, debris, puddles and spilt crates |
 
@@ -2380,7 +2381,7 @@ Each alien race flies its theme's style; humans fly `plated` ships.
 
 | asset | variants |
 | --- | --- |
-| `fleet/ship` | fighter, scout, gunship, shuttle, freighter, miner, frigate, cruiser, carrier, colony, courier (a small armed freighter: two guns, light shields, a good hold), battleboat (a warship whose crew quarters became a hold: heavy shields, two turrets, four guns) |
+| `fleet/ship` | fighter, scout, gunship, shuttle, freighter, miner, frigate, cruiser, carrier, colony, courier (a small armed freighter: two guns, light shields, a good hold), battleboat (a warship whose crew quarters became a hold: heavy shields, two turrets, four guns), superfreighter (a capital mobile base: eight turrets, the strongest shields, docking ports, a drone bay) |
 | `fleet/orbital` | station, habitat, factory, shipyard, solar_farm, defense, depot, outpost |
 
 Both take `style`, `trim` (`none` or a material) and `glow` (`auto` or a material).
@@ -2421,10 +2422,10 @@ two kinds:
   voxels are placed, painted or erased one at a time. There are no slots: a voxel cap for each
   class (`VOXEL_CAPS`) limits the hull and the stamps together.
 
-**Parts** (`PARTS`, 201 of them in 23 families): blaster, railgun, missiles, turret, flak, lance,
+**Parts** (`PARTS`, 204 of them in 24 families): blaster, railgun, missiles, turret, flak, lance,
 thruster, afterburner, ion drive, fusion and antimatter reactors, deflector and regenerating
 shields, plating, ablative armour, sensor, repair bay, tractor beam, cloak, drill, hangar, cargo
-pod and wings.
+pod, wings and drone bay (L only: it carries 8 drones and flies 4 of them at once).
 
 - Each part comes in sizes S, M and L and tiers Mk I to Mk III (`thruster_m2`).
 - A bigger part does more and weighs more. A higher tier does more for much more money. Mk III
@@ -2433,7 +2434,7 @@ pod and wings.
 
 **Stats** (`stats(design)`): hull, shield, regen, speed, turn, cargo, crew, mass, thrust, power
 (supply, use, spare), weapons with damage type and dps, sensor range, repair, tractor, mining,
-hangar, cloak, cost and threat. They are calibrated to `procibattle.fleet`: a class's stock
+hangar, drones, drone control, cloak, cost and threat. They are calibrated to `procibattle.fleet`: a class's stock
 loadout (`stock(cls, style, tier=1)`) has exactly its `fleet.BASE_STATS` and style modifiers, and
 other loadouts scale from there:
 
@@ -2539,6 +2540,12 @@ The courier and the battleboat are fleet classes for trading games. The courier 
 with two forward guns, light shields and 120 t of hold. The battleboat is a warship whose crew
 quarters were converted to a hold of the same size; it has heavy shields, two auto-targeting turrets
 and four forward guns.
+
+The superfreighter is a capital ship (size L) that works as a mobile base. It has a 3000 t hold,
+eight auto-targeting turrets and the strongest shields of any class, but it is slow and has no
+forward guns. Its hangar has three docking ports where the smaller ships land, and its drone bay
+carries eight drones and flies four at once (stats `drones` and `drone_control`). It is too big to
+dock at stations or planets. `walkable/spaceship` `superfreighter` builds its inside to walk round.
 
 ### Arenas: interior battlefields for RTS games
 
