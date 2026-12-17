@@ -152,6 +152,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `settlement` | `alien` (16x16) | building: dwelling, hall, workshop, granary, shrine, tower, market, temple, landmark, port; prop: lamp, well, totem, stall, crates, fire_pit, banner, fence (params race, era) |
 | `space` | `space` (8x16) | planet (14 kinds), star (10 classes), asteroid, asteroid_field, station (8), warp_gate (5), prop (8), system |
 | `landing` | `space` (8x16) | formation (8 rock kinds), flora (5 alien plants), outpost: landing_pad, hab_dome, hab_module, greenhouse, comms_mast, solar_array, drill_rig, tank, colony; site (a landing site, per rocky planet kind) |
+| `racing` | `sports` (8x16) | track (circuit, street, oval, kart, rally), ground, car, gantry, grandstand, pit_building, billboard, marshal_post, light_tower, tyre_stack, podium, venue: see [Race tracks](#race-tracks) |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -1490,6 +1491,80 @@ python -m procibattle kit --kits sports --assets field --variants soccer,track -
 ![tennis, sand volleyball, a basketball arena, a small league football ground, a public pool and a school's indoor pool](docs/sports_courts.png)
 
 ![sports furniture](docs/sports_furniture.png)
+
+### Race tracks
+
+`procibattle.racetrack` makes closed race tracks and the parts a racing game needs on them. A
+`Track` is a centreline sampled every few metres, with the road's width and surface, kerbs in
+the corners, run-off (gravel, grass, a concrete apron), barriers, hills and banking, the start
+line on the longest straight, a grid, three sectors and a pit lane. Every layout is checked so
+that no part of the track comes near another part.
+
+| Style | Track |
+|---|---|
+| `circuit` | 2.6 to 4.2 km: straights joined by corners of every radius, gentle hills, gravel traps, armco, a pit lane |
+| `street` | 2 to 3.2 km of city blocks with right-angle corners, concrete walls close to the road, a pit lane |
+| `oval` | 1.4 to 2.6 km: two straights and two banked turns, walls with catch fencing, light towers |
+| `kart` | 650 m to 1.1 km, narrow and twisty, with tyre walls |
+| `rally` | a 2.4 to 4 km hilly dirt loop with no barriers and trees close by |
+
+- `racing_line(car)` finds the line with the least curvature between the kerbs, and the speeds
+  a car class can carry round it (from grip, braking and acceleration), with a lap time.
+- `Racer` is a simple, stable arcade car (`control(throttle, brake, steer)`, `step(dt)`): grip by
+  surface, slides past the grip limit, bounces off barriers. Holding the brake at a standstill
+  reverses.
+- `Driver` steers a car along the racing line, brakes for corners and pulls out to pass.
+- `Race` counts laps, sectors, best laps and places, and keeps cars apart. Its events are
+  `sector`, `lap`, `best`, `finish`, `hit` and `wrong_way`.
+- `race_field(track, n)` puts n cars on the grid: the first one for the player, the rest with AI
+  drivers.
+- `locate(pos)` gives the distance along the track and the offset from the centreline.
+  `under(s, lateral)` tells you what's beneath a wheel, and `height(pos)` gives the road's height.
+- `ground(points)` gives the land's height: just under the road near the track, blending
+  smoothly between its parts further out. `terrain(cell)` gives it as a heightfield.
+- `image(size)` draws a minimap, and `map_xy(pos)` gives a car's place on it.
+- `scenery()` lists where the trackside models go.
+
+Car classes (`CLASSES`): `formula`, `gt`, `touring`, `stock`, `kart` and `rally`.
+
+The `racing` kit (`sports` atlas) builds the models:
+
+| Asset | Variants | What |
+|---|---|---|
+| `track` | the five styles | the road, kerbs, run-off, verge, barriers, lines and pit lane, in parts of about 200 m (`meta["sections"]` gives each part's centre and radius, for culling), and the start line and grid boxes (`markings`); `length` param |
+| `ground` | the five styles | the land round the same track, a heightfield in the verge's material (`cell`, `margin`) |
+| `car` | formula, gt, touring, stock, kart, rally | numbered race cars (`paint`, `number`) with four wheel parts that steer (turn them) and roll (`meta["joints"]`); clips `idle` and `drive` |
+| `gantry` | lights, arch | the start gantry with five red lamps (`lit`; clip `countdown`), or an inflatable arch |
+| `grandstand` | covered, open | stands with a crowd (`crowd`) and an advertising band |
+| `pit_building` | garages | a row of pit garages with a control tower (`garages`) |
+| `billboard`, `marshal_post`, `light_tower`, `tyre_stack`, `podium` | | trackside props |
+| `venue` | the five styles | a track, its land and its scenery placed as one prefab; `trees=True` adds forest-kit trees |
+
+```python
+from procibattle import racetrack as RT, registry
+
+t = RT.Track("circuit", seed=4)
+racers, drivers = RT.race_field(t, 8, seed=1)       # racers[0] is the player's
+race = RT.Race(t, racers, laps=3)
+# each frame: racers[0].control(throttle, brake, steer); for d in drivers: d.car.control(*d.drive())
+race.step(1 / 60)
+for event in race.pop_events():
+    print(event)                                     # ("lap", racer, 1, 92.4), ("finish", racer, 1), ...
+
+m = registry.build("racing/track", "circuit", 4)     # the same track as a model
+car = registry.build("racing/car", "gt", 0, paint="race_blue", number=7)
+venue = registry.build("racing/venue", "rally", 2, trees=True)
+```
+
+```sh
+python -m procibattle kit --kits racing --assets car,gantry,grandstand --seeds 0 --formats glb
+```
+
+![the five track styles: a circuit, a street track, an oval, a kart track and a rally loop](docs/racing.png)
+
+![race cars and trackside models](docs/racing_props.png)
+
+![on the grid at a circuit, a street track, the banking of an oval and a rally start](docs/racing_views.png)
 
 ### Hospitals, fire, ambulance and police stations
 
@@ -3466,6 +3541,13 @@ The 23 battle sounds are `gunshot`, `mg_burst`, `cannon`, `explosion`, `small_ex
 `engine_jet` and `engine_boat`; UI sounds `ui_click`, `ui_hover`, `ui_confirm` and `ui_error`;
 `build_complete` and `alarm`; and unit voice blips `ack_select`, `ack_move`, `ack_attack` and
 `unit_lost`. Each seed gives a variation, and `--pitch` sets a faction's voice.
+
+Seven more are for racing games:
+- looping `engine_race` (play it at a pitch that follows the revs), `tyre_squeal` and
+  `amb_crowd`;
+- `car_crash`;
+- `start_beep` and `start_go` (the start lights);
+- `crowd_cheer`.
 
 `foley` adds 83 sounds for adventure, fantasy and working games, all reached through `sfx.make` too:
 
