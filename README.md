@@ -22,6 +22,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
 | [Sound effects](#sound-effects) | `sfx`, `foley` | 106 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, work, farm animals, jingles and ambient loops | numpy |
+| [Made-up voices](#made-up-voices) | `voices` | invented languages spoken by synthesized voices: ten kinds of speaker, six language styles, moods, intonation from punctuation, typewriter timing and lip flaps, talk blips, and laughs, sighs, gasps and other wordless sounds | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory`, `sprites2d` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts; `sprites2d`: their 2D sheets, a row per state | stdlib (icons: numpy) |
 | [RPG content](#rpg-content) | `rpg`, `story` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees; quest chains that branch to different endings, a dialogue engine and a quest journal | stdlib (chart: numpy) |
@@ -3623,6 +3624,59 @@ cave = sfx.make("amb_cave", seed=1)               # loop it under the level
 
 ```sh
 python -m procibattle sfx --variants 3 --pitch 0.9
+```
+
+### Made-up voices
+
+![Ten voices saying four lines in one invented language: a waveform each, the made-up words
+above, word starts marked](docs/voices.png)
+
+`procibattle.voices` gives characters voices without voice actors: they speak an invented
+language, the way people mumble in many story games.
+
+**Languages.** `voices.Language(seed, style)` is a small phonology: its consonants and vowels, how
+syllables are built, how long words run. The styles are `soft`, `harsh`, `bright`, `round`,
+`hiss` and `sing`. Each English word becomes a made-up word that stays the same every time it is
+said, so a "come in, come in" repeats. `lang.translate(text)` spells a line, keeping its capitals
+and punctuation, and `lang.name(seed)` makes a name that fits.
+
+**Voices.** `voices.voice(kind, seed)` is a speaker of one of ten kinds: `child`, `woman`, `man`,
+`elder`, `giant`, `goblin`, `sprite`, `robot`, `ghost`, `beast`. The seed varies it, so two
+goblins differ. A voice has a pitch, a vocal tract size (which moves the vowels' formants), a
+speed, a range of intonation, roughness, breath, vibrato, a source shape (a throat or a machine)
+and some room echo. `voices.voice_for(name)` picks one from a name and keeps it, and
+`voices.cast(chain)` voices everyone in a [quest chain](#quest-chains-and-dialogue): a role picks
+the kind of voice, and a personality the mood (a gruff smith is angry, a weary one sad).
+
+**Speech.** `voices.speak(text, voice, lang, mood=...)` says a line. Syllables are a buzzing
+source through vowel formants, with stops, hisses, hums and liquids between them. The pitch
+follows the punctuation: phrases drift down, a question rises at the end, a shout is high and
+loud, and the stressed syllable of each word stands out. Moods (`calm`, `happy`, `angry`, `sad`,
+`scared`, `sly`) change the pitch, pace, range and edge. The result has:
+- `.audio`: float32 mono at `sfx.RATE`;
+- `.made`: the line in the made-up language;
+- `.words`: each English word with its made-up word and when it starts and ends;
+- `.chars_at(t)`: how much of the English text to show `t` seconds in, so typewriter text keeps
+  time with the voice;
+- `.mouth(fps)`: how open the mouth is each frame, for lip flaps.
+
+**Blips and emotes.** `voices.blips(voice)` gives a few short chirps of a voice to play as text
+types out, for games that would rather not speak whole lines. `voices.emote(kind, voice)` makes
+a wordless sound: `laugh`, `giggle`, `sigh`, `gasp`, `hmm`, `yes` (mm-hm), `no` (uh-uh), `huh`,
+`ow`, `cheer`, `grumble` and `scream`.
+
+```python
+from procibattle import voices
+lang = voices.Language(seed=0)
+lang.translate("Well met, traveller!")              # 'Fu wu, veni!'
+line = voices.speak("Is that you?", voices.voice("elder", 2), lang, mood="happy")
+line.audio, line.seconds, line.chars_at(0.5), line.mouth(30)
+voices.emote("laugh", voices.voice("goblin"))
+```
+
+```sh
+python -m procibattle voices --seeds 0-2             # voices/<style>_<seed>/: lines, blips, emotes, chart
+python -m procibattle voices --say "Who goes there?" --kinds ghost,giant --mood scared --style hiss
 ```
 
 ## Music

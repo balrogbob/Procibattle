@@ -990,6 +990,29 @@ def cmd_story(args):
             print(f"    -> {folder}")
 
 
+def cmd_voices(args):
+    _need_numpy("voices")
+    from . import voices, wavio
+
+    folder = os.path.join(args.out, "voices")
+    if args.say:
+        os.makedirs(folder, exist_ok=True)
+        lang = voices.Language(_seeds(args.seeds)[0], args.style or None)
+        for kind in _list(args.kinds, sorted(voices.KINDS), "voice"):
+            line = voices.speak(args.say, voices.voice(kind, _seeds(args.seeds)[0]), lang, mood=args.mood)
+            path = os.path.join(folder, f"say_{kind}.wav")
+            wavio.write_wav(path, line.audio)
+            print(f"  {kind}: {line.made} ({line.seconds:.1f}s) -> {path}")
+        return
+    for seed in _seeds(args.seeds):
+        lang = voices.Language(seed, args.style or None)
+        kinds = _list(args.kinds, sorted(voices.KINDS), "voice")
+        out = os.path.join(folder, f"{lang.style}_{seed}")
+        files = voices.save(out, seed, kinds, args.style or None)
+        print(f"  {lang.style} {seed}: {lang.translate('Well met, traveller! Is that you?')} "
+              f"({len(files)} files) -> {out}")
+
+
 def cmd_cutscene(args):
     from . import cutscene, pngio, racetrack
 
@@ -1717,6 +1740,16 @@ def main(argv=None):
     sp.add_argument("--level", type=int, default=2)
     sp.add_argument("--json-only", action="store_true", help="just chain JSON, no talk scripts or chart")
     sp.set_defaults(func=cmd_story)
+
+    sp = sub.add_parser("voices", help="made-up languages spoken by synthesized voices: lines, blips and emotes")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--style", default="", help="soft, harsh, bright, round, hiss or sing (default: from the seed)")
+    sp.add_argument("--kinds", default="all", help="child, woman, man, elder, giant, goblin, sprite, robot, "
+                    "ghost, beast or all (comma separated)")
+    sp.add_argument("--say", default="", help="just say this line in each voice")
+    sp.add_argument("--mood", default="calm", help="with --say: calm, happy, angry, sad, scared or sly")
+    sp.set_defaults(func=cmd_voices)
 
     sp = sub.add_parser("cutscene", help="cutscene camera timelines: intro, dialogue or a race track flyover (JSON)")
     sp.add_argument("--out", default="assets")
