@@ -939,6 +939,31 @@ def cmd_puzzles(args):
     print(f"{len(out)} sets of sudoku, nonogram, maze, sliding, minesweeper and word search -> {folder}")
 
 
+def cmd_cutscene(args):
+    from . import cutscene, pngio, racetrack
+
+    folder = os.path.join(args.out, "cutscene")
+    os.makedirs(folder, exist_ok=True)
+    n = 0
+    for seed in _seeds(args.seeds):
+        backdrop = None
+        if args.kind == "intro":
+            tl = cutscene.intro((0, 0, 0), args.size, seed, args.title or None, hero=(4, 0, 2))
+        elif args.kind == "dialogue":
+            lines = [(k % 2, text) for k, text in enumerate(args.lines.split("|"))]
+            tl = cutscene.dialogue((0, 0, 0), (3, 0, 1), lines, ("Ash", "Bryn"), seed)
+        else:
+            track = racetrack.Track(args.track, seed)
+            tl = cutscene.track_intro(track, seed, args.title or None)
+            backdrop = track.xz[::4]
+        name = f"{args.kind}_{seed}"
+        with open(os.path.join(folder, f"{name}.json"), "w", encoding="utf-8") as f:
+            json.dump({"timeline": tl.to_dict(), "baked": tl.bake(args.fps).round(4).tolist()}, f)
+        pngio.write_png(os.path.join(folder, f"{name}.png"), tl.preview(args.preview, backdrop=backdrop))
+        n += 1
+    print(f"{n} {args.kind} cutscenes (timeline, keyframes at {args.fps} fps, preview) -> {folder}")
+
+
 def cmd_jrpg(args):
     from . import jrpg, pngio, rpg
 
@@ -1625,6 +1650,19 @@ def main(argv=None):
     sp.add_argument("--size", type=int, default=10, help="nonogram size; the maze is twice as wide")
     sp.add_argument("--words", default="ember,willow,fennel,harbour,lantern,meadow,thistle,copper")
     sp.set_defaults(func=cmd_puzzles)
+
+    sp = sub.add_parser("cutscene", help="cutscene camera timelines: intro, dialogue or a race track flyover (JSON)")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--kind", default="intro", choices=("intro", "dialogue", "track"))
+    sp.add_argument("--size", type=float, default=60.0, help="intro: how wide the place is, in metres")
+    sp.add_argument("--track", default="circuit", help="track: circuit, street, oval, kart or rally")
+    sp.add_argument("--title", default="", help="a title shown as a subtitle")
+    sp.add_argument("--lines", default="You came back.|I said I would.|The river rose while you were gone.",
+                    help="dialogue: lines split by |, the two speakers taking turns")
+    sp.add_argument("--fps", type=int, default=30, help="keyframe rate for the baked camera")
+    sp.add_argument("--preview", type=int, default=320, help="preview picture size")
+    sp.set_defaults(func=cmd_cutscene)
 
     sp = sub.add_parser("jrpg", help="2D role-playing worlds, top-down or iso: overworld, towns, dungeons, sprites")
     sp.add_argument("--out", default="assets")

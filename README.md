@@ -4000,6 +4000,52 @@ python -m procibattle puzzles --seeds 0-9 --clues 26
 python -m procibattle kit --kits tabletop --seeds 0 --formats glb
 ```
 
+## Cutscenes
+
+![From above: an intro (establishing arc, orbit, crane down to the hero), a dialogue (two-shot, then shot and reverse shot) and a race track intro (arc, flyover, the grid), each with its strip of shots, subtitles and cues](docs/cutscene.png)
+
+`procibattle.cutscene` moves a camera for cutscenes and gives a game everything to show each frame.
+
+- **Paths**: `Path(points, closed)` is a centripetal Catmull-Rom curve (no loops or cusps when the
+  points are unevenly spaced), walked by distance so `at(u)` moves at an even speed.
+- **Shots**: a `Shot` moves the eye and the point it looks at along two paths, with easing
+  (`linear`, `in`, `out`, `inout`, `smooth`, `back`), a zoom (`fov`), roll and hand-held `shake`.
+  `follow` and `aim` name an actor whose position the game passes in each frame. The shot makers are
+  `static`, `orbit`, `dolly`, `crane`, `push_in` (with `vertigo=True` for the dolly zoom), `flyby`,
+  `establishing`, `over_shoulder`, `two_shot`, `follow` and `track_flyover`.
+- **Timelines**: `Timeline.add(shot, transition)` places shots one after another with a `cut`, a
+  `blend` (the two cameras mix) or a `dip` (through black). The timeline also holds `subtitle`s
+  (shown long enough to read, with a typewriter reveal), `cue`s (sounds, voice lines, actor actions),
+  fades and letterbox bars. A `ground` function keeps the camera above the land.
+  - `sample(t, actors)` returns a `Frame`: position, target, up, fov, roll, the letterbox, the fade,
+    the subtitle and whether it is done. `Frame.matrix()` is the view matrix.
+  - `Playback(timeline).step(dt)` returns the frame and the cues that fired. `skip()` returns the
+    cues that had not fired yet, so a game can still apply the ones that matter.
+- **Whole cutscenes**: `intro(centre, size, seed, title, hero)` opens a level. `dialogue(a, b, lines,
+  names)` cuts between shot and reverse shot over the listener's shoulder, pushes in when someone
+  speaks twice, and adds a subtitle and a `voice` cue for every line. `track_intro(track)` flies over a
+  `racetrack.Track` and comes down onto the grid.
+- **Data**: `to_dict`/`from_dict` round-trip a timeline as JSON. `bake(fps)` gives keyframes (t,
+  position, target, fov, roll) for engines that want them. `preview()` draws the paths from above.
+
+```python
+from procibattle import cutscene as C
+tl = C.Timeline()
+tl.add(C.establishing((0, 0, 0), size=80, seed=2))
+tl.add(C.orbit((0, 0, 0), radius=20, height=6, sweep=120), "blend", 1.5)
+tl.add(C.push_in((8, 1.7, 6), (0, 1.6, 0), vertigo=True), "dip", 0.8)
+tl.subtitle(1.0, "Ninefold Hollow")
+tl.cue(0.0, "sound", sound="amb_wind")
+play = C.Playback(tl)
+frame, cues = play.step(1 / 60, actors={"hero": (0, 0, 0)})   # frame.position, frame.target, frame.fov...
+```
+
+```sh
+python -m procibattle cutscene --kind intro --seeds 0-3 --title "Ninefold Hollow"
+python -m procibattle cutscene --kind dialogue --lines "You came back.|I said I would."
+python -m procibattle cutscene --kind track --track rally --seeds 5
+```
+
 ## Factions
 
 ![faction cards](docs/factions.png)
