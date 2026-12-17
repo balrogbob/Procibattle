@@ -2466,6 +2466,10 @@ emitter.
 `VoxelShip` is the editor's model. It has place, paint, erase (with `mirror=True`), add_part,
 remove_part, part_at, skin (the empty cells just outside one side, for laying armour), undo, redo,
 count and cap. It writes the design, a mesh, and a MagicaVoxel `.vox`.
+`VoxelShip.from_design(d)` turns a standard design into voxels, with each part stamped where its slot
+is. `standard_from(voxel_design)` goes the other way: it puts the parts into slots that fit, and returns
+the parts left over. `v.ray(origin, direction)` gives the cell and face a ray meets first, which is how a
+designer picks voxels under a finger.
 
 `build(design)` gives the model. A standard design shows each part at its slot, and
 `meta["slots"]` holds each slot's position, facing, type and size, for a designer to point at.

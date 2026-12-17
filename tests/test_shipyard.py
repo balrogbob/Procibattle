@@ -261,6 +261,33 @@ class VoxelTests(unittest.TestCase):
         v.parts = [p for p in v.parts if sy.part(p["part"])["slot"] != "engine"]
         self.assertIn("engine", [p["where"] for p in sy.validate(v.design())])
 
+    def test_conversions(self):
+        d = sy.fit(sy.stock("frigate", "sleek"), "engine1", "afterburner_m2")
+        v = sy.VoxelShip.from_design(d)
+        self.assertEqual(v.problems(), [])
+        self.assertIn("afterburner_m2", [p["part"] for p in v.parts])
+        back, left = sy.standard_from(v.design())
+        self.assertEqual(left, [])
+        self.assertEqual(back["parts"], d["parts"])          # stock plating comes back as plating
+        self.assertEqual(sy.stats(back), sy.stats(d))
+        v.add_part("cargo_pod_s1", v.skin("port")[30], "port")
+        v.add_part("cargo_pod_s1", v.skin("port")[60], "port")
+        _, left = sy.standard_from(v.design())
+        self.assertEqual(left, ["cargo_pod_s1"] * 2)         # a frigate has one cargo slot, filled already
+
+    def test_ray(self):
+        v = sy.VoxelShip.stock("fighter")
+        hit = v.ray((0.0, 0.0, 50.0), (0.0, 0.0, -1.0))
+        self.assertIsNotNone(hit)
+        cell, normal = hit
+        self.assertEqual(normal, (0, 0, 1))
+        self.assertTrue(v.voxels()[cell])
+        self.assertFalse(v.voxels()[tuple(c + n for c, n in zip(cell, normal))])
+        cell, normal = v.ray((0.0, 50.0, 0.3), (0.0, -1.0, 0.0))
+        self.assertEqual(normal, (0, 1, 0))
+        self.assertIsNone(v.ray((0.0, 50.0, 0.0), (0.0, 1.0, 0.0)))
+        self.assertIsNone(v.ray((100.0, 100.0, 100.0), (0.0, 0.0, 1.0)))
+
     def test_design_roundtrip_and_vox(self):
         v = sy.VoxelShip.stock("shuttle", "augmented", "cloth_teal", "energy_green", 4)
         v.place(v.skin("starboard")[:20], "light", mirror=True)
