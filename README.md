@@ -2547,6 +2547,55 @@ forward guns. Its hangar has three docking ports where the smaller ships land, a
 carries eight drones and flies four at once (stats `drones` and `drone_control`). It is too big to
 dock at stations or planets. `walkable/spaceship` `superfreighter` builds its inside to walk round.
 
+### Galactic Dominion: a galactic RTS
+
+`procibattle.dominion` holds the rules of a real-time strategy game across four star systems. It has
+no graphics, so a game draws it however it likes. Andopy's `galactic_dominion.py` example draws a
+galaxy view and a system view.
+
+```python
+from procibattle import dominion
+w = dominion.new_game(seed=3, races=["human", "horror"])   # 2 to 4 factions; faction 0 is the player
+me = w.player
+w.train(me.bases()[0], "frigate")                     # paid now, built by the base's factory
+w.order(me.units(kind="frigate"), "move", system=2, pos=(100.0, -50.0))
+w.order([builder], "build", planet=w.systems[0].planets[1], building="mine")
+w.order(miners, "mine", field=w.systems[0].field)
+w.step(0.1)                                           # ships fly, mine, build and fight; the AIs think
+w.pop_events()                                        # [("trained", unit), ("destroyed", thing, by), ...]
+```
+
+Each system has:
+
+- a star;
+- one asteroid field of alloy, which miners dig and carry home;
+- two habitable planets with four building slots each: mines (alloy), power plants (energy) and
+  defence batteries;
+- a Lagrange point where a base stands. The base's factories build every ship, it has guns of its
+  own and a small income;
+- gates along the warp lanes. A ship sent to another system flies to the gate, crosses the lane
+  and comes out at the far system's gate.
+
+Each faction starts with a base. Constructors build on planets and can raise a new base at an empty
+Lagrange point. A faction with no base, and no constructor that can afford one, is out; the last
+one left wins.
+
+Ships (`UNITS`) are the miner, constructor, fighter, gunship, frigate and cruiser. Each is drawn as
+a `procibattle.fleet` class, and `Faction.look` (from `fleet.faction`) gives its model refs in the
+race's style.
+
+Races (`RACES`) change the numbers:
+
+- humans are balanced;
+- furrians have fast, hard-hitting ships with thinner hulls;
+- robots have tough hulls, quick factories and rich mines, but slow ships;
+- horrors have cheap hulls that grow back, but a slower economy.
+
+The `AI` runs every faction that isn't the player's. It keeps miners working, builds on its
+planets, expands to empty Lagrange points, trains a fleet, defends its systems and, once its fleet
+is strong enough, attacks the nearest rival. Everything is plain Python and deterministic for a
+seed.
+
 ### Arenas: interior battlefields for RTS games
 
 `procibattle.arena` lays out a battlefield inside: one storey, no roof, seen from above. It has
