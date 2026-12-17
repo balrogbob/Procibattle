@@ -966,6 +966,30 @@ def cmd_puzzles(args):
     print(f"{len(out)} sets of sudoku, nonogram, maze, sliding, minesweeper and word search -> {folder}")
 
 
+def cmd_story(args):
+    from . import story
+
+    arcs = _list(args.arc, sorted(story.ARCS), "arc")
+    for seed in _seeds(args.seeds):
+        for arc in arcs:
+            ch = story.chain(seed, args.level, arc)
+            print(f"  {ch['title']} ({arc} {seed}, level {args.level}): {ch['hook']}")
+            for e in ch["endings"]:
+                w = story.walkthrough(ch, prefer=[e["if"]], seed=seed)
+                done = len(w["done"])
+                got = w["ending"]["title"] if w["ending"] else "none (stuck)"
+                print(f"    choosing {e['if']}: {done} quests, ending {got}")
+            if args.json_only:
+                os.makedirs(os.path.join(args.out, "story"), exist_ok=True)
+                with open(os.path.join(args.out, "story", f"{arc}_{seed}.json"), "w") as fh:
+                    json.dump(ch, fh, indent=1, default=str)
+                continue
+            _need_numpy("story chart")
+            folder = os.path.join(args.out, "story", f"{arc}_{seed}")
+            story.save(ch, folder)
+            print(f"    -> {folder}")
+
+
 def cmd_cutscene(args):
     from . import cutscene, pngio, racetrack
 
@@ -1685,6 +1709,14 @@ def main(argv=None):
     sp.add_argument("--size", type=int, default=10, help="nonogram size; the maze is twice as wide")
     sp.add_argument("--words", default="ember,willow,fennel,harbour,lantern,meadow,thistle,copper")
     sp.set_defaults(func=cmd_puzzles)
+
+    sp = sub.add_parser("story", help="quest chains with branches and endings, and everyone's dialogue trees")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--arc", default="all", help="relic, cult, heir, feud or all (comma separated)")
+    sp.add_argument("--level", type=int, default=2)
+    sp.add_argument("--json-only", action="store_true", help="just chain JSON, no talk scripts or chart")
+    sp.set_defaults(func=cmd_story)
 
     sp = sub.add_parser("cutscene", help="cutscene camera timelines: intro, dialogue or a race track flyover (JSON)")
     sp.add_argument("--out", default="assets")

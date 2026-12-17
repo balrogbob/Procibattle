@@ -24,7 +24,7 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Sound effects](#sound-effects) | `sfx`, `foley` | 106 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, work, farm animals, jingles and ambient loops | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory`, `sprites2d` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts; `sprites2d`: their 2D sheets, a row per state | stdlib (icons: numpy) |
-| [RPG content](#rpg-content) | `rpg` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees | stdlib |
+| [RPG content](#rpg-content) | `rpg`, `story` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees; quest chains that branch to different endings, a dialogue engine and a quest journal | stdlib (chart: numpy) |
 | [2D role-playing games](#2d-role-playing-games) | `jrpg`, `battle` | top-down and isometric RPG worlds: an overworld with roads and encounter zones, towns with shops, inns and people, dungeon floors with chests and a boss, all linked; walking sheets of big-headed heroes, map sprites, battle sprites; a turn-based battle engine with skills, items, xp and levels | numpy (`battle`: stdlib) |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
@@ -3774,6 +3774,84 @@ weapons the same way when you pass an `era`.
 rpg.npc("merchant", seed=4, race="robotic", era="scifi", people="Ossari")["tree"]["start"]
 # {"text": "Your design is inefficient. Your currency is acceptable.",
 #  "options": [{"text": "Query: what is this place?", ...}, ..., {"text": "Query: inventory.", ...}]}
+```
+
+### Quest chains and dialogue
+
+![A relic chain: a theft, a cleared road, the hideout where you spare or kill the thieves'
+leader, two ways into the lair, the homecoming, and the two endings](docs/story.png)
+
+`procibattle.story` makes storylines and runs them.
+
+**Chains.** `story.chain(seed, level, arc)` builds one of four arcs:
+
+| arc | the story | the choice | endings |
+|---|---|---|---|
+| `relic` | a relic stolen from the chapel; a witness, a road to clear, the thieves' hideout | spare the thieves' leader (and use the hidden way into the lair) or kill them (and storm it) | 2 |
+| `cult` | people vanishing; a witness, the cult's shrine, a captive to bring home | smash the cult's idol, or keep it (and it whispers) | 2 |
+| `heir` | a ransom note; the innkeeper, a trail through the wilds, the kidnappers' camp | the heir ran away: bring them home, or let them go | 2 |
+| `feud` | two houses near war; hear both sides, look over the burned barns | stand with one house, the other, or unmask who paid to set them at each other | 3 |
+
+A chain has a cast with roles and personalities, the places (a town, a lair, a hideout, the wilds),
+a named villain and their minions, a relic, five to seven quests, and an ending for each choice.
+Quests only open when the ones before them are done and the story has gone their way. Each cast
+member gets a dialogue tree for their part:
+- the quests they give: an offer, news while it's under way, and the turn-in (where the choice
+  sits in some arcs);
+- a witness to win over with a charm check or a bribe;
+- a scene of their own in the middle of someone else's quest (a cornered lieutenant, a runaway
+  heir);
+- small talk, and a greeting that changes once you've met them.
+
+`story.walkthrough(chain, prefer=["spared"])` plays a chain through everyone's talk as a player
+would, and the tests use it to check that every ending can be reached.
+
+**Dialogue.** A talk is plain data: nodes with lines and options. Options can have conditions,
+effects, skill checks and once-only use. The condition and effect language covers:
+
+| conditions | effects |
+|---|---|
+| `flag`, `!flag`, `gold>=50`, `has:key`, `has:arrow>=10` | `set:flag`, `unset:flag`, `gold+50`, `gold-20`, `xp+30` |
+| `quest:id=active\|ready`, `quest:id!=done`, `step:id>=1` | `give:key`, `give:arrow*20`, `take:key` |
+| `seen:node`, `now:node` (this talk), `rep:guild>=5` | `start:id`, `done:id`, `fail:id`, `notify:kill:wolf` |
+| `stat:charm>=2`, any number in `vars` (`tips>=3`) | `rep:guild+5`, `var:tips+1`, `event:anything`, `shop`, `end` |
+
+Talks can be written by hand in a small script format. `story.parse` reads it, `story.script`
+writes it back, `story.validate` finds broken links and nodes nothing reaches, and
+`story.to_dot` draws the tree with Graphviz:
+
+```text
+@start
+[if seen:start] Back again?
+Ilsa: Well met, {player}. | Oh, a traveller.
+> [if quest:mill=available] Is something wrong? -> offer
+> [once] [do gold+5] Any work going? -> tip
+> [if gold>=30] [do gold-30; give:map] Buy the old map (30) -> start
+> [check charm 3 fail=cross] Surely he's just late? -> start
+> Goodbye. -> END
+```
+
+**Running it.** A `State` holds flags, numbers, gold, xp, items, reputation, stats and a
+`Journal`. In the journal, quests go locked, available, active, ready (go back to the giver), then
+done or failed. `journal.notify("kill", "wolf")` moves the current objective on, and `journal.log()`
+gives the lines for a quest panel. `Conversation(talk, state)` is one talk:
+- `.speaker` and `.text`;
+- `.options`, with the odds of a skill check in its label ("[Charm 65%] ...");
+- `.choose(i)` and `.done`.
+
+```python
+from procibattle import story
+ch = story.chain(seed=3, level=2, arc="relic")
+state = story.new_game(ch, gold=50, stats={"charm": 2})
+talk = story.Conversation(ch["talks"][ch["quests"][0]["giver"]], state)
+talk.text, [o["text"] for o in talk.options]   # "I wondered when you would come.", ["You look worried.", ...]
+state.journal.notify("kill", ch["minion"])     # the player fought; the journal keeps count
+story.ending(ch, state)                         # {"title", "text"} once the last quest is done
+```
+
+```sh
+python -m procibattle story --arc relic,feud --seeds 0-2 --level 3
+# story/<arc>_<seed>/: chain.json, a .talk script for each of the cast, and chart.png
 ```
 
 ### Loot weapons
