@@ -385,11 +385,34 @@ def cmd_music(args):
                 wavio.write_wav(os.path.join(out, f"{stem}_{kind}.wav"), music.render_stinger(kind, song, seed),
                                 music.RATE)
                 music.write_midi(music.stinger(kind, song), os.path.join(out, f"{stem}_{kind}.mid"))
+            if args.stems:
+                _write_stems(song, seed, os.path.join(out, f"{stem}_stems"))
         info = song.describe()
         with open(os.path.join(out, f"{stem}.json"), "w") as f:
             json.dump(info, f, indent=1)
         print(f"  {stem}: {info['key']} {info['scale']}, {info['tempo']} bpm, {info['seconds']}s loop")
     print(f"music -> {out}")
+
+
+def _write_stems(song, seed, folder):
+    from . import adaptive, pngio, wavio
+
+    os.makedirs(folder, exist_ok=True)
+    score = adaptive.Score(song)
+    stems = adaptive.render_stems(score, seed)
+    music_rate = adaptive.RATE
+    for name, audio in stems.items():
+        wavio.write_wav(os.path.join(folder, f"{name}.wav"), audio, music_rate)
+    stings = adaptive.render_stingers(score, seed=seed)
+    for kind, audio in stings.items():
+        wavio.write_wav(os.path.join(folder, f"stinger_{kind}.wav"), audio, music_rate)
+    t = score.seconds
+    curve = [(0, 0.0), (t * 0.25, 0.5), (t * 0.5, "threat", 1.0), (t * 0.5, 0.15), (t * 0.75, "calm")]
+    demo = adaptive.render_adaptive(score, curve, t * 1.5, stems=stems, stingers=stings)
+    wavio.write_wav(os.path.join(folder, "demo.wav"), demo["audio"], music_rate)
+    pngio.write_png(os.path.join(folder, "demo.png"), adaptive.chart(score, demo, 720))
+    with open(os.path.join(folder, "score.json"), "w") as f:
+        json.dump(score.to_dict(), f, indent=1)
 
 
 def cmd_effects(args):
@@ -1386,13 +1409,18 @@ def main(argv=None):
     sp = sub.add_parser("music", help="adaptive music loops, stingers and MIDI")
     sp.add_argument("--out", default="assets")
     sp.add_argument("--seeds", default="0")
-    sp.add_argument("--mood", default="battle", choices=["battle", "village", "tavern", "dungeon", "exploration"],
-                    help="battle: calm/tension/battle layers and stingers; the others: two fantasy layers each")
+    sp.add_argument("--mood", default="battle",
+                    choices=["battle", "village", "tavern", "dungeon", "exploration", "stealth", "boss"],
+                    help="battle: calm/tension/battle layers and stingers; stealth, boss: three layers; "
+                         "the others: two")
     sp.add_argument("--scale", default="", help="minor, dorian, phrygian, harmonic, major or mixolydian")
     sp.add_argument("--key", default="", help="tonic, e.g. A or F#")
     sp.add_argument("--tempo", type=int, default=0, help="beats per minute (default picked per seed)")
     sp.add_argument("--bars", type=int, default=16)
     sp.add_argument("--midi-only", action="store_true", help="write the .mid score only (fast)")
+    sp.add_argument("--stems", action="store_true",
+                    help="also write each track as a stem loop, the score's intensity ranges, every stinger, and a "
+                         "demo mix climbing to the top layer and back with a chart of it")
     sp.set_defaults(func=cmd_music)
 
     sp = sub.add_parser("effects", help="animated effect sprite sheets")

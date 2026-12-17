@@ -3612,6 +3612,8 @@ which render and crossfade the same way:
 | tavern | 3/4, 120–144 | quiet: oom-pa-pa lute, bass, hand drum and shaker; lively: + fiddle tune |
 | dungeon | 4/4, 60–72 | calm: drone, distant bells; danger: + low strings, timpani rolls, heartbeat drum |
 | exploration | 4/4, 80–96 | calm: pad, harp, flute tune; tension: + strings, pulsing bass, hi-hats |
+| stealth | 4/4, 96–112 | hidden: drone, bells, soft bass; wary: + pulsing bass, hats, strings; alert: driving bass, timpani, stabs, drums |
+| boss | 4/4, 132–150 | approach: drone, strings, timpani; fight: + pulsing bass, stabs, drums; fury: + driving bass, brass lead, hats |
 
 ```python
 song = music.compose_mood("tavern", seed=2)
@@ -3620,6 +3622,53 @@ loops = music.render_layers(song)                 # {'quiet': stereo, 'lively': 
 
 ```sh
 python -m procibattle music --mood dungeon --seeds 0-1
+```
+
+`music.stinger(kind, song)` makes short cues in a song's key and tempo: `victory` and `defeat`, `rise` (a
+bar-long swell that lands on the next downbeat), `hit` (one accented chord) and `alert` (a sharp,
+clashing chord for being spotted).
+
+### Adaptive music
+
+![A stealth score over 48 seconds: the intensity climbing from hidden to wary, a threat lifting it to alert with a hit, then easing back down, and each stem fading in and out with it](docs/adaptive_music.png)
+
+`procibattle.adaptive` goes further than three fixed mixes. Every track becomes a **stem**, and the
+stems fade in and out as the intensity changes.
+
+- `Score(song)` turns the song's layers into an intensity range for each stem. Layer k of n sits at
+  intensity k / (n - 1), and each stem fades in and out halfway between layers. A stem plays from the
+  first layer it is in to the last, so a score climbs smoothly: the pulsing bass creeps in, the
+  strings join, the soft bass gives way to the driving one, and the drums arrive. `gains(intensity)`
+  gives every stem's level, and `layer_at(intensity)` the nearest layer.
+- `render_stems(score)` renders every stem as a stereo loop of exactly the song's length. The stems
+  share one level, so the stems of any layer add up to that layer's mix. `render_stingers(score)`
+  renders the stingers in the same key.
+- `Conductor(score)` turns a game's events into the intensity and keeps musical time:
+  - `set(x)` sets the resting level. `threat(x)` lifts the music, holds it for a few seconds, then
+    lets it ease back down. `calm()` ends a fight at once.
+  - New targets wait for the next beat (or bar). The intensity rises quickly and falls slowly.
+    Climbing into the top layer plays a `hit` on that beat, and `stinger(kind)` queues any cue for
+    the next bar line.
+  - `step(dt, clock=)` follows the playing loop's position and returns `beat`, `bar`, `loop`,
+    `layer` and `stinger` events. `gains()` gives each stem's volume to set.
+- `danger(near, attacking, spotted, health, boss)` turns a few game facts into an intensity.
+- `render_adaptive(score, curve, seconds)` plays the whole system offline along an intensity curve,
+  for a trailer, a preview or a game without its own mixer. `chart()` draws what it did, as above.
+
+```python
+from procibattle import adaptive, music
+score = adaptive.Score(music.compose_mood("stealth", seed=4))
+stems = adaptive.render_stems(score)                  # {track: stereo loop}, one length
+band = adaptive.Conductor(score)
+band.set(0.1)                                         # sneaking about
+band.threat(adaptive.danger(spotted=True))            # seen: up to wary, held, then easing back
+for event in band.step(dt, clock=voice.position):     # beats, bars, layer changes, stingers
+    ...
+volumes = band.gains()                                # {track: 0..1}
+```
+
+```sh
+python -m procibattle music --mood boss --stems     # stem loops, stingers, score.json, a demo mix and chart
 ```
 
 ## Names
