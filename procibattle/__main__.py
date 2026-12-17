@@ -898,6 +898,47 @@ def cmd_platformer(args):
                   f"{counts.get('enemy', 0)} foes, route of {len(lv.route)} steps -> {folder}")
 
 
+def cmd_cards(args):
+    from . import cards, pngio, puzzles
+
+    folder = os.path.join(args.out, "cards")
+    os.makedirs(folder, exist_ok=True)
+    for style in args.styles.split(","):
+        sheet, info = cards.deck_sheet(args.width, style, args.figures, back_seed=0, jokers=args.jokers)
+        pngio.write_png(os.path.join(folder, f"deck_{style}.png"), sheet)
+        with open(os.path.join(folder, f"deck_{style}.json"), "w", encoding="utf-8") as f:
+            json.dump(info, f)
+    for seed in _seeds(args.seeds):
+        pngio.write_png(os.path.join(folder, f"back_{seed}.png"), cards.card_back(seed, args.width))
+        pngio.write_png(os.path.join(folder, f"game_card_{seed}.png"), cards.game_card(
+            f"Card {seed}", "Rules text goes here. It wraps to fit the box.", cost=seed % 9 + 1,
+            stats=(seed % 5 + 1, seed % 7 + 2), kind=list(cards.KINDS)[seed % 4],
+            rarity=list(cards.FRAMES)[seed % 5], seed=seed))
+    for k, gem in enumerate(puzzles.gem_images(48, 8)):
+        pngio.write_png(os.path.join(folder, f"gem_{k}.png"), gem)
+    print(f"decks ({args.styles}), {len(_seeds(args.seeds))} backs and game cards, 8 gems -> {folder}")
+
+
+def cmd_puzzles(args):
+    from . import puzzles
+
+    folder = os.path.join(args.out, "puzzles")
+    os.makedirs(folder, exist_ok=True)
+    out = {}
+    for seed in _seeds(args.seeds):
+        out[seed] = {
+            "sudoku": puzzles.sudoku(seed, args.clues).to_dict(),
+            "nonogram": puzzles.nonogram(seed, args.size).to_dict(),
+            "maze": puzzles.maze(args.size * 2, args.size + 4, seed).to_dict(),
+            "sliding": puzzles.sliding(4, seed).to_dict(),
+            "minesweeper": puzzles.minesweeper(16, 12, 30, (6, 8), seed).to_dict(),
+            "wordsearch": puzzles.wordsearch(args.words.split(","), 12, seed).to_dict(),
+        }
+    with open(os.path.join(folder, "puzzles.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f)
+    print(f"{len(out)} sets of sudoku, nonogram, maze, sliding, minesweeper and word search -> {folder}")
+
+
 def cmd_jrpg(args):
     from . import jrpg, pngio, rpg
 
@@ -1567,6 +1608,23 @@ def main(argv=None):
     sp.add_argument("--sprites", action="store_true", help="the player's and the theme's foes' side-view sheets")
     sp.add_argument("--hero", default="knight", help="fantasy character for the player sheet")
     sp.set_defaults(func=cmd_platformer)
+
+    sp = sub.add_parser("cards", help="playing-card decks (faces and backs on a sheet), game cards, gem sprites")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0,1,2,3", help="card backs and sample game cards")
+    sp.add_argument("--styles", default="classic", help="classic, fable (comma list)")
+    sp.add_argument("--width", type=int, default=80, help="card width in pixels (height: 7/5 of it)")
+    sp.add_argument("--figures", action="store_true", help="portraits on the jacks, queens and kings")
+    sp.add_argument("--jokers", type=int, default=2)
+    sp.set_defaults(func=cmd_cards)
+
+    sp = sub.add_parser("puzzles", help="sudoku, nonograms, mazes, sliding puzzles, minesweeper, word search (JSON)")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--clues", type=int, default=30, help="sudoku givens (fewer is harder)")
+    sp.add_argument("--size", type=int, default=10, help="nonogram size; the maze is twice as wide")
+    sp.add_argument("--words", default="ember,willow,fennel,harbour,lantern,meadow,thistle,copper")
+    sp.set_defaults(func=cmd_puzzles)
 
     sp = sub.add_parser("jrpg", help="2D role-playing worlds, top-down or iso: overworld, towns, dungeons, sprites")
     sp.add_argument("--out", default="assets")

@@ -153,6 +153,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `space` | `space` (8x16) | planet (14 kinds), star (10 classes), asteroid, asteroid_field, station (8), warp_gate (5), prop (8), system |
 | `landing` | `space` (8x16) | formation (8 rock kinds), flora (5 alien plants), outpost: landing_pad, hab_dome, hab_module, greenhouse, comms_mast, solar_array, drill_rig, tank, colony; site (a landing site, per rocky planet kind) |
 | `racing` | `sports` (8x16) | track (circuit, street, oval, kart, rally), ground, car, gantry, grandstand, pit_building, billboard, marshal_post, light_tower, tyre_stack, podium, venue: see [Race tracks](#race-tracks) |
+| `tabletop` | `tabletop` (8x8) | die (d4 to d20), chess, draughts, stone, piece, board, hex_tile, card, token, timer, table, chess_set, draughts_set: see [Cards, boards and puzzles](#cards-boards-and-puzzles) |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -3549,7 +3550,7 @@ Seven more are for racing games:
 - `start_beep` and `start_go` (the start lights);
 - `crowd_cheer`.
 
-`foley` adds 88 sounds for adventure, fantasy, working and platform games, all reached through `sfx.make` too:
+`foley` adds 95 sounds for adventure, fantasy, working, platform and table games, all reached through `sfx.make` too:
 
 | group | sounds |
 |---|---|
@@ -3562,6 +3563,7 @@ Seven more are for racing games:
 | work | `pick_rock`, `rock_break`, `chop`, `dig`, `anvil`, `quench`, `bellows`, `saw`, `bubble`, `pour`, `grind`, `snip`, `milk`, `harvest`, `craft_done`, `skill_up` |
 | farm animals | `moo`, `baa` (pitch it up for a goat), `cluck`, `snort` |
 | platformers | `jump`, `stomp` (landing on a foe), `bump` (a head on a block), `spring`, `gem` |
+| table games | `card_flip`, `card_slide`, `shuffle`, `piece_tap` (a piece set on a board), `dice_roll`, `chips`, `match_chime` |
 | jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
 | weather | `thunder` (a close crack, then a roll), `thunder_far` (a low rumble far off) |
 | ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_rain_roof` (rain heard from under a roof), `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle`, `amb_farm`, `amb_forge`, `amb_mine` |
@@ -3936,6 +3938,66 @@ foes = [P.Foe(e) for e in lv.find("enemy")]      # step(dt, lv, player); touch(p
 
 ```sh
 python -m procibattle platformer --themes meadow,castle --seeds 0,1 --preview --sprites
+```
+
+## Cards, boards and puzzles
+
+![Card faces (with portraits on the court cards), backs and a game card; the tabletop kit; a match-3 board, a solved maze, a nonogram picture and jigsaw pieces](docs/tabletop.png)
+
+Four modules for parlour games:
+
+- **`procibattle.puzzles`**: each puzzle comes with its rules and a way to check it, and is the same
+  for the same seed.
+  - `sudoku(seed, clues)` always has exactly one solution. It removes givens in pairs and keeps
+    going only while the answer stays unique. It also has `check`, `hint` and `solved`.
+  - `nonogram(seed, width)` makes a picture that can be solved line by line. It can also take an
+    image to trace (`solve_nonogram` is the line solver).
+  - `jigsaw(image, cols, rows)` cuts pieces with knobs and holes. Each piece has an RGBA cut-out,
+    its place in the picture, and `snap`. `picture()` makes a landscape to cut.
+  - `sliding(n)` makes a sliding-tile puzzle, shuffled by legal moves so it can always be solved.
+  - `match3` starts with no lines and at least one move. `swap` clears lines, drops and refills in
+    cascades, and returns each step for animating. `gem_images` draws eight cut gems.
+  - `wordsearch`, `minesweeper` (the first click is safe and empty areas flood open) and `maze` (a
+    perfect maze with `solve`; `braid` adds loops).
+- **`procibattle.cards`** covers the deck (`Card`, `deck`, `parse`) and drawing:
+  - `card_face(rank, suit)` draws pips in the usual places and corner indices. With `figures=True`,
+    jacks, queens and kings get rendered portraits of fantasy characters.
+  - `card_back(seed)` makes a lattice, rings, stripes or stars pattern with an emblem.
+  - `deck_sheet` puts every card on one sheet with an index.
+  - There are two suit styles: `classic` and `fable` (suns, moons, leaves and crowns).
+  - `game_card(title, text, cost, stats, art)` frames a card for your own card game: kind, rarity, a
+    picture, and wrapped rules text.
+  - `Klondike` is patience with `draw`, `move`, `undo`, `hint` and `auto`. Its `play()` bot wins
+    about half of its deals.
+- **`procibattle.boardgames`** has `Draughts` (forced and chained captures, crowning), `Reversi` and
+  `FourRow`. They share one interface (`moves`, `play`, `copy`, `winner`, `score`). `best(game,
+  depth, blunder=)` is a minimax player with alpha-beta pruning; `blunder` makes it weaker.
+- **The `tabletop` kit** builds pieces at real size, in metres:
+  - Dice from d4 to d20, numbered so opposite faces add up. `meta["faces"]` and `face_up(model,
+    matrix)` read a roll, and the `roll` clip tumbles the die.
+  - Turned chess pieces in wood, marble or plastic; draughts; go stones; meeples, pawns, cubes,
+    discs and cones in eight plastics.
+  - Boards for chess, draughts, go (19x19), a roll-and-move track and hexes. `meta["squares"]` gives
+    the centre of each square.
+  - Hex terrain tiles with trees, hills and peaks on top; cards and decks; coins and poker chips; a
+    sand timer; a felt table.
+  - `chess_set` and `draughts_set` are complete starting positions.
+
+```python
+from procibattle import boardgames as B, cards as K, puzzles as Z, registry
+p = Z.sudoku(seed=3, clues=28)                   # p.grid, p.solution
+m = Z.match3(8, 8, kinds=6, seed=1)
+steps = m.swap(*m.moves()[0])                    # cleared, fell and new cells per cascade
+face = K.card_face(12, 1, 120, figures=True)     # the queen of hearts
+game = K.Klondike(seed=7); game.play()
+g = B.Reversi(); g.play(B.best(g, depth=3))
+d20 = registry.build("tabletop/die", "d20", colour="dark")
+```
+
+```sh
+python -m procibattle cards --styles classic,fable --figures --width 96
+python -m procibattle puzzles --seeds 0-9 --clues 26
+python -m procibattle kit --kits tabletop --seeds 0 --formats glb
 ```
 
 ## Factions
