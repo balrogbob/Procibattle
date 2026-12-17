@@ -859,6 +859,45 @@ def cmd_rpg(args):
     print(f"  {len(tables['items'])} items, {len(tables['enemies'])} enemies at level {args.level} -> {folder}")
 
 
+def cmd_platformer(args):
+    from . import platformer, pngio
+
+    for seed in _seeds(args.seeds):
+        for theme in args.themes.split(","):
+            lv = platformer.generate(theme, seed, args.length, args.difficulty, movers=not args.no_movers)
+            folder = os.path.join(args.out, "platformer", f"{theme}_{seed}")
+            os.makedirs(folder, exist_ok=True)
+            with open(os.path.join(folder, "level.json"), "w", encoding="utf-8") as f:
+                json.dump(lv.to_dict(), f)
+            with open(os.path.join(folder, "level.txt"), "w", encoding="utf-8") as f:
+                f.write(lv.ascii() + "\n")
+            ts = platformer.tileset(theme, args.tile)
+            pngio.write_png(os.path.join(folder, "tileset.png"), ts[0])
+            with open(os.path.join(folder, "tileset.json"), "w", encoding="utf-8") as f:
+                json.dump(ts[1], f)
+            with open(os.path.join(folder, "level.tmj"), "w", encoding="utf-8") as f:
+                json.dump(platformer.to_tiled(lv, args.tile, "tileset.png"), f)
+            for i, layer in enumerate(platformer.backdrop(theme, 960, 540, seed)):
+                pngio.write_png(os.path.join(folder, f"backdrop_{i}.png"), layer["image"])
+            if args.preview:
+                pngio.write_png(os.path.join(folder, "preview.png"), platformer.preview(lv, 16, sprites=True))
+            if args.sprites:
+                img, info = platformer.player_sheet(args.hero, args.tile)
+                pngio.write_png(os.path.join(folder, f"player_{args.hero}.png"), img)
+                with open(os.path.join(folder, f"player_{args.hero}.json"), "w", encoding="utf-8") as f:
+                    json.dump(info, f)
+                for kind, (asset, variant) in platformer.THEMES[theme]["enemies"].items():
+                    img, info = platformer.enemy_sheet(asset, variant, args.tile)
+                    pngio.write_png(os.path.join(folder, f"foe_{variant}.png"), img)
+                    with open(os.path.join(folder, f"foe_{variant}.json"), "w", encoding="utf-8") as f:
+                        json.dump(info, f)
+            counts = {}
+            for e in lv.entities:
+                counts[e["kind"]] = counts.get(e["kind"], 0) + 1
+            print(f"{theme} {seed}: {lv.width}x{lv.height}, {counts.get('coin', 0)} coins, {counts.get('gem', 0)} gems, "
+                  f"{counts.get('enemy', 0)} foes, route of {len(lv.route)} steps -> {folder}")
+
+
 def cmd_jrpg(args):
     from . import jrpg, pngio, rpg
 
@@ -1515,6 +1554,19 @@ def main(argv=None):
     sp.add_argument("--level", type=int, default=1)
     sp.add_argument("--quests", type=int, default=3, help="quests per village")
     sp.set_defaults(func=cmd_rpg)
+
+    sp = sub.add_parser("platformer", help="side-scrolling levels, proven playable: tiles, backdrops, sprites, Tiled")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--themes", default="meadow", help="meadow, cavern, castle, frost, desert (comma list)")
+    sp.add_argument("--length", type=int, default=0, help="tiles long (0: by seed)")
+    sp.add_argument("--difficulty", type=float, default=0.3, help="0..1 at the start; it rises along the level")
+    sp.add_argument("--no-movers", action="store_true", help="no moving platforms")
+    sp.add_argument("--tile", type=int, default=32, help="tile size in pixels")
+    sp.add_argument("--preview", action="store_true", help="draw the whole level")
+    sp.add_argument("--sprites", action="store_true", help="the player's and the theme's foes' side-view sheets")
+    sp.add_argument("--hero", default="knight", help="fantasy character for the player sheet")
+    sp.set_defaults(func=cmd_platformer)
 
     sp = sub.add_parser("jrpg", help="2D role-playing worlds, top-down or iso: overworld, towns, dungeons, sprites")
     sp.add_argument("--out", default="assets")

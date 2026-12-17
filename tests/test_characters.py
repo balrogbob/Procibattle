@@ -101,9 +101,13 @@ class ClipTests(unittest.TestCase):
         for name in figure.CLIPS:
             clip = self.clips[name]
             self.assertTrue(clip["rigid"])
-            self.assertGreater(len(clip["models"]), 4, name)
+            # the platformer's poses are short: a jump's four frames, a fall's two, one crouch
+            self.assertGreater(len(clip["models"]), 0 if name in figure.PLATFORM_CLIPS else 4, name)
         self.assertTrue(self.clips["walk"]["loop"])
         self.assertFalse(self.clips["die"]["loop"])
+        self.assertFalse(self.clips["jump"]["loop"])
+        self.assertTrue(self.clips["fall"]["loop"] and self.clips["climb"]["loop"])
+        self.assertEqual(len(self.clips["crouch"]["models"]), 1)
 
     def test_frames_share_meshes(self):
         frame = self.clips["walk"]["models"][3]

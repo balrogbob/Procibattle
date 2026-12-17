@@ -3549,7 +3549,7 @@ Seven more are for racing games:
 - `start_beep` and `start_go` (the start lights);
 - `crowd_cheer`.
 
-`foley` adds 83 sounds for adventure, fantasy and working games, all reached through `sfx.make` too:
+`foley` adds 88 sounds for adventure, fantasy, working and platform games, all reached through `sfx.make` too:
 
 | group | sounds |
 |---|---|
@@ -3561,6 +3561,7 @@ Seven more are for racing games:
 | creatures and people | `growl`, `roar`, `howl`, `hiss`, `rattle`, `squeak`, `squelch`, `buzz`, `grunt`, `hurt`, `death_cry` |
 | work | `pick_rock`, `rock_break`, `chop`, `dig`, `anvil`, `quench`, `bellows`, `saw`, `bubble`, `pour`, `grind`, `snip`, `milk`, `harvest`, `craft_done`, `skill_up` |
 | farm animals | `moo`, `baa` (pitch it up for a goat), `cluck`, `snort` |
+| platformers | `jump`, `stomp` (landing on a foe), `bump` (a head on a block), `spring`, `gem` |
 | jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
 | weather | `thunder` (a close crack, then a roll), `thunder_far` (a low rumble far off) |
 | ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_rain_roof` (rain heard from under a roof), `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle`, `amb_farm`, `amb_forge`, `amb_mine` |
@@ -3876,6 +3877,65 @@ miss, ko, status, item, flee...) for the game to animate.
 ```
 python -m procibattle jrpg --seeds 3 --views topdown,iso --previews all --sprites
 # out: assets/jrpg/world_3/: world.json, a .txt map each, tilesets, previews, walking and battle sprites
+```
+
+## 2D platformers
+
+![Levels in the five themes; a tileset; the player's and foes' side-view sprites](docs/platformer.png)
+
+`procibattle.platformer` makes side-scrolling levels and the art to play them with. A level is a
+tile grid, 18 tiles high and 150 to 230 long, plus a list of entities. Every level is proven
+playable before it's returned: a planner simulates the jumps with the game's own physics and finds
+a route from the start to the goal. Levels get harder further along.
+
+```python
+from procibattle import platformer as P
+lv = P.generate("frost", seed=4)                 # themes: meadow, cavern, castle, frost, desert
+print(lv.ascii())
+player = P.Body(*lv.start)                       # feet at (x, y) in tiles, y down
+# each frame, at 1/60 s:
+for event in player.step(1 / 60, lv, move=1, jump=True, platforms=lv.platforms(t)):
+    if event[0] == "bump":                       # its head hit a block from below
+        got = lv.hit_block(event[1], event[2])   # ("coin" | "heart" | "shield" | "break", (c, r))
+foes = [P.Foe(e) for e in lv.find("enemy")]      # step(dt, lv, player); touch(player): "stomp" | "hurt"
+```
+
+- **Tiles**: ground (`#`, autotiled by its open sides), ice (`I`, slippery), stone blocks (`X`), bricks
+  that break when you hit them from below (`B`), bonus blocks marked with a diamond that give a coin,
+  heart or shield and are used up (`$`, then `U`), one-way ledges you jump up through (`=`), ladders
+  (`H`), spikes (`^`) and deadly water or lava (`~` and `w`).
+- **Pieces**: flats, gaps over pits or water, steps up and down, stairs, pillars, floating
+  platforms, rows of blocks, spike strips, a ladder to a ledge, a spring by a high wall, platforms
+  that move across a lake or lift you up a cliff, pools with stepping stones, low tunnels (cavern,
+  castle) and fights. Cavern and castle levels have a ceiling.
+- **Entities**: `start`, `goal`, two `checkpoint`s, `coin`s along the jumps the route uses and above
+  blocks, three `gem`s on the hardest-to-reach ledges off the route, `spring`s, moving `platform`s,
+  `enemy`s (walker, hopper, flyer, shooter, spiker, each with the creature to draw it) and `decor`.
+- **Physics** (`Body`, `PHYS`): run, jump about 3.3 tiles high, and a short hop if you let go
+  early. It has coyote time, a jump buffer, ladders, slippery ice, springs, and moving platforms
+  that carry you. `Body.step` returns `jump`, `land`, `bump`, `spring`, `hurt` and `dead` events.
+- **Planning**: `solve(lv)` builds a graph of the places you can stand and the moves between them:
+  walking, climbing, and jumps from a table simulated once with `Body` (standing, running, aimed and
+  short jumps, drops, springs). It returns the cheapest route. `Bot` plays a level along that plan
+  through the same physics, for tests and attract modes.
+- **Art**: `tileset(theme, tile)` paints the theme's tiles, items (coins, gems, hearts, shields,
+  flags, springs, platforms) and decorations into one sheet, with animations. `tile_name(lv, c, r)`
+  says which tile to draw where. `backdrop(theme, w, h)` gives parallax layers, `render_tiles` and
+  `preview` draw a level, and `to_tiled` exports it to Tiled.
+- **Sprites**: `player_sheet(variant, tile)` gives a fantasy character's side-view sheet, with
+  idle, run, jump, fall, climb, crouch, hit and die (`figure.PLATFORM_CLIPS` adds jump, fall, climb
+  and crouch to every character). `enemy_sheet(asset, variant, tile)` gives a creature's sheet.
+
+| Theme | Look | Foes |
+|---|---|---|
+| `meadow` | grass, blue sky, water | slime, fox, crow, beetle |
+| `cavern` | stone under a rock ceiling, crystals and mushrooms | spider, purple slime, bat, scorpion |
+| `castle` | grey stone, banners and torches, lava | skeleton, giant rat, giant bat, skeleton archer, goblin |
+| `frost` | snow and ice | wolf, blue slime, crow, ice golem |
+| `desert` | sand, mesas, cacti | lizard, giant rat, crow, scorpion, goblin archer |
+
+```sh
+python -m procibattle platformer --themes meadow,castle --seeds 0,1 --preview --sprites
 ```
 
 ## Factions
