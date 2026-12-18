@@ -17,8 +17,9 @@ plants energy, defence batteries shoot at foes in orbit) and one Lagrange point,
 stands: its factories build every ship, it has guns of its own and a small income. A faction starts with a
 base in one system; a constructor can build a base at an empty Lagrange point to claim another. Gates lead
 along the lanes: a ship ordered to another system flies to the gate, crosses the lane and comes out of the
-far system's gate. A faction with no base, and no constructor that can afford one, is out; the last one
-left wins.
+far system's gate. Ships, bases and defence batteries carry shields that soak damage before the hull
+and come back after SHIELD_DELAY quiet seconds ("shield_down" and "shield_up" events). A faction with no
+base, and no constructor that can afford one, is out; the last one left wins.
 
 Races (RACES) change how a faction's ships and economy work: humans, furrians (fast), robots (tough, quick
 factories) and horrors (cheap hulls that mend themselves). Each has a ship and a planet building of its own
@@ -46,6 +47,8 @@ LANE_TIME = 14.0                # seconds to cross an average lane
 FIELD_ALLOY = 15000             # alloy in an asteroid field
 MINE_RATE = 9.0                 # alloy a second a miner digs
 START = {"alloy": 600, "energy": 300}
+SHIELD_DELAY = 5.0              # seconds without a hit before a shield starts to come back
+SHIELD_REGEN = 0.1              # of its strength a second, once it does
 UNIT_CAP = 60              # ships a faction may have, queued ones included (wings and lodge guards aside)
 HABITABLE = ["terran", "ocean", "jungle", "desert", "arid", "tundra", "ice"]
 
@@ -56,25 +59,25 @@ RACES = {  # theme for procibattle.fleet.faction, a line about them, their multi
     "human": dict(name="Humans", theme="human", about="Adaptable: no weakness and no edge. Balanced ships, "
                   "steady industry. Their carriers launch fighter wings; trade ports make alloy and energy.",
                   hp=1.0, damage=1.0, speed=1.0, cost=1.0, build=1.0, mining=1.0, income=1.0, regen=0.0,
-                  unit="carrier", building="trade_port",
+                  shield=1.0, unit="carrier", building="trade_port",
                   ai=dict(grace=210.0, need=1.0, builders=2, raid=False, guard=False,
                           mix={"fighter": 1, "gunship": 2, "frigate": 2, "cruiser": 1, "carrier": 1})),
     "furrian": dict(name="Furrians", theme="furrian", about="Pack hunters: fast ships that strike hard, on "
                     "thinner hulls. Prowlers raid miners and buildings; hunting lodges raise fighters.",
                     hp=0.85, damage=1.12, speed=1.3, cost=1.0, build=1.0, mining=1.0, income=1.0, regen=0.0,
-                    unit="prowler", building="lodge",
+                    shield=0.9, unit="prowler", building="lodge",
                     ai=dict(grace=150.0, need=0.8, builders=1, raid=True, guard=False,
                             mix={"fighter": 2, "gunship": 2, "prowler": 3, "frigate": 1})),
     "robot": dict(name="Robots", theme="robotic", about="Machine patience: tough hulls, quick factories and "
                   "rich mines, on slow engines. Menders repair the fleet; foundries pour out alloy.",
                   hp=1.2, damage=1.0, speed=0.85, cost=1.0, build=0.8, mining=1.2, income=1.0, regen=0.0,
-                  unit="mender", building="foundry",
+                  shield=1.25, unit="mender", building="foundry",
                   ai=dict(grace=270.0, need=1.3, builders=2, raid=False, guard=True,
                           mix={"gunship": 1, "frigate": 2, "cruiser": 2, "mender": 1})),
     "horror": dict(name="Horrors", theme="horror", about="Living fleets: cheap hulls that grow back, from a "
                    "slower economy. Leeches heal on what they bite; hives guard and regrow their worlds.",
                    hp=1.0, damage=1.0, speed=1.0, cost=0.85, build=1.0, mining=1.0, income=0.85, regen=0.012,
-                   unit="leech", building="hive",
+                   shield=0.5, unit="leech", building="hive",
                    ai=dict(grace=180.0, need=0.9, builders=2, raid=False, guard=False,
                            mix={"fighter": 3, "leech": 3, "gunship": 1})),
 }
@@ -82,45 +85,45 @@ RACE_NAMES = list(RACES)
 DIFFICULTY = {  # the AIs' income, and how strong a fleet they wait for before they attack
     "easy": dict(income=0.75, need=1.35), "normal": dict(income=1.0, need=1.0), "hard": dict(income=1.3, need=0.8)}
 
-UNITS = {  # fleet class to draw, role, cost (alloy, energy), seconds to build, hull, damage/s, range, speed
-    "miner": dict(ship="miner", role="miner", cost=(120, 0), time=18, hp=320, dps=0, range=0, speed=55,
+UNITS = {  # fleet class, role, cost (alloy, energy), seconds to build, shield, hull, damage/s, range, speed
+    "miner": dict(ship="miner", role="miner", cost=(120, 0), time=18, shield=40, hp=320, dps=0, range=0, speed=55,
                   size=14, cargo=60, label="Miner", about="Digs alloy in the asteroid field and carries it home"),
-    "constructor": dict(ship="shuttle", role="builder", cost=(200, 60), time=24, hp=240, dps=0, range=0,
-                        speed=70, size=11, label="Constructor",
+    "constructor": dict(ship="shuttle", role="builder", cost=(200, 60), time=24, shield=40, hp=240, dps=0,
+                        range=0, speed=70, size=11, label="Constructor",
                         about="Builds mines, power plants and defences on planets, and new bases"),
-    "fighter": dict(ship="fighter", role="warship", cost=(70, 20), time=9, hp=90, dps=9, range=110, speed=150,
-                    size=8, label="Fighter", about="Quick and cheap"),
-    "gunship": dict(ship="gunship", role="warship", cost=(160, 50), time=16, hp=280, dps=18, range=160,
+    "fighter": dict(ship="fighter", role="warship", cost=(70, 20), time=9, shield=30, hp=90, dps=9, range=110,
+                    speed=150, size=8, label="Fighter", about="Quick and cheap"),
+    "gunship": dict(ship="gunship", role="warship", cost=(160, 50), time=16, shield=90, hp=280, dps=18, range=160,
                     speed=110, size=11, label="Gunship", about="A fast escort with turrets"),
-    "frigate": dict(ship="frigate", role="warship", cost=(330, 120), time=32, hp=950, dps=34, range=220,
-                    speed=80, size=18, label="Frigate", about="The line of battle"),
-    "cruiser": dict(ship="cruiser", role="warship", cost=(800, 320), time=65, hp=2700, dps=85, range=300,
-                    speed=55, size=28, label="Cruiser", about="Slow, long-ranged and hard to kill"),
+    "frigate": dict(ship="frigate", role="warship", cost=(330, 120), time=32, shield=320, hp=950, dps=34,
+                    range=220, speed=80, size=18, label="Frigate", about="The line of battle"),
+    "cruiser": dict(ship="cruiser", role="warship", cost=(800, 320), time=65, shield=900, hp=2700, dps=85,
+                    range=300, speed=55, size=28, label="Cruiser", about="Slow, long-ranged and hard to kill"),
     # each race's own ship (race: who can build it)
-    "carrier": dict(ship="carrier", role="warship", cost=(900, 400), time=75, hp=3400, dps=30, range=260,
-                    speed=50, size=32, label="Carrier", race="human", wing=4, launch=10.0,
+    "carrier": dict(ship="carrier", role="warship", cost=(900, 400), time=75, shield=1100, hp=3400, dps=30,
+                    range=260, speed=50, size=32, label="Carrier", race="human", wing=4, launch=10.0,
                     about="Launches a wing of four fighters and keeps it topped up"),
-    "prowler": dict(ship="scout", role="warship", cost=(220, 90), time=18, hp=260, dps=22, range=130,
+    "prowler": dict(ship="scout", role="warship", cost=(220, 90), time=18, shield=70, hp=260, dps=22, range=130,
                     speed=190, size=9, label="Prowler", race="furrian", raid=2.5,
                     about="A fast raider: hits ships and buildings without guns two and a half times as hard"),
-    "mender": dict(ship="battleboat", role="warship", cost=(380, 180), time=34, hp=1300, dps=10, range=150,
-                   speed=70, size=16, label="Mender", race="robot", repair=16.0, reach=260.0,
+    "mender": dict(ship="battleboat", role="warship", cost=(380, 180), time=34, shield=520, hp=1300, dps=10,
+                   range=150, speed=70, size=16, label="Mender", race="robot", repair=16.0, reach=260.0,
                    about="Repairs the three most damaged ships near it"),
-    "leech": dict(ship="courier", role="warship", cost=(240, 60), time=20, hp=420, dps=24, range=140,
+    "leech": dict(ship="courier", role="warship", cost=(240, 60), time=20, shield=90, hp=420, dps=24, range=140,
                   speed=120, size=10, label="Leech", race="horror", drain=0.6,
                   about="Heals itself by most of the damage it does"),
 }
 WARSHIPS = [k for k, u in UNITS.items() if u["role"] == "warship" and not u.get("race")]
-BUILDINGS = {  # on a planet's slots: cost, seconds to build, hull, what it makes a second (or its guns)
+BUILDINGS = {  # on a planet's slots: cost, seconds to build, shield, hull, what it makes a second (or its guns)
     "mine": dict(cost=(150, 0), time=20, hp=500, alloy=2.4, energy=0.0, dps=0, range=0, orbital="factory",
                  label="Mine", about="Alloy from the planet's crust"),
     "power": dict(cost=(120, 0), time=18, hp=420, alloy=0.0, energy=2.2, dps=0, range=0, orbital="solar_farm",
                   label="Power plant", about="Energy for the bigger ships"),
-    "defense": dict(cost=(220, 100), time=26, hp=1000, alloy=0.0, energy=0.0, dps=26, range=260,
+    "defense": dict(cost=(220, 100), time=26, shield=400, hp=1000, alloy=0.0, energy=0.0, dps=26, range=260,
                     orbital="defense", label="Defence battery", about="Fires on foes near the planet"),
     # each race's own building (race: who can build it)
-    "trade_port": dict(cost=(260, 80), time=30, hp=700, alloy=1.6, energy=1.6, dps=0, range=0, orbital="station",
-                       race="human", label="Trade port", about="Alloy and energy from trade"),
+    "trade_port": dict(cost=(260, 80), time=30, shield=150, hp=700, alloy=1.6, energy=1.6, dps=0, range=0,
+                       orbital="station", race="human", label="Trade port", about="Alloy and energy from trade"),
     "lodge": dict(cost=(240, 60), time=28, hp=650, alloy=0.0, energy=0.0, dps=0, range=0, orbital="outpost",
                   race="furrian", spawn=45.0, keep=3, label="Hunting lodge",
                   about="Raises a fighter every 45 s, up to three at a time"),
@@ -136,8 +139,8 @@ SURFACE = {"human": {"mine": ("landing/outpost", "drill_rig"), "power": ("landin
                      "defense": ("rts/building", "gun_turret"), "trade_port": ("rts/building", "depot")},
            "other": {"mine": "workshop", "power": "granary", "defense": "tower", "lodge": "hall",
                      "foundry": "landmark", "hive": "temple"}}
-BASE = dict(cost=(800, 300), time=55, hp=4500, dps=60, range=320, alloy=2.0, energy=1.4, orbital="shipyard",
-            label="Base", queue=5)
+BASE = dict(cost=(800, 300), time=55, shield=1500, hp=4500, dps=60, range=320, alloy=2.0, energy=1.4,
+            orbital="shipyard", label="Base", queue=5)
 COLOURS = [(70, 150, 240), (230, 80, 70), (90, 200, 110), (240, 190, 60)]
 
 
@@ -233,16 +236,36 @@ class System:
 
 # --------------------------------------------------------------------------- what fights
 class Thing:
-    """Something with a hull: a Unit, a Base or a Building."""
+    """Something with a hull: a Unit, a Base or a Building. Most have a shield too (shield, max_shield):
+    it takes damage before the hull does, and comes back SHIELD_DELAY seconds after the last hit. soaked
+    adds up what the shield took (a view reads and clears it to light the shield up), and calm counts the
+    seconds since the last hit."""
     dps = 0.0
     range = 0.0
     target = None
+    shield = max_shield = soaked = 0.0
+    calm = 0.0
+
+    def _shields(self, spec):
+        self.max_shield = self.shield = spec.get("shield", 0) * self.owner.traits.get("shield", 1.0)
+        self.soaked, self.calm = 0.0, SHIELD_DELAY
 
     def hurt(self, amount, by=None):
         if not self.alive:
             return
-        self.hp -= amount
+        self.calm = 0.0
+        if self.shield > 0:
+            took = min(self.shield, amount)
+            self.shield -= took
+            self.soaked += took
+            amount -= took
+            if self.shield <= 0:
+                self.shield = 0.0
+                self.world._event("shield_down", self, by)
         self.hit_by = by
+        if amount <= 0:
+            return
+        self.hp -= amount
         if self.hp <= 0:
             self.hp = 0.0
             self.alive = False
@@ -258,6 +281,7 @@ class Unit(Thing):
         self.world, self.id, self.kind, self.owner = world, uid, kind, owner
         self.system, self.pos = system, (float(pos[0]), float(pos[1]))
         self.max_hp = self.hp = spec["hp"] * race["hp"]
+        self._shields(spec)
         self.dps, self.range = spec["dps"] * race["damage"], float(spec["range"])
         self.speed = spec["speed"] * race["speed"]
         self.size, self.role = spec["size"], spec["role"]
@@ -287,6 +311,9 @@ class Base(Thing):
         self.max_hp = BASE["hp"] * owner.traits["hp"]
         self.built = built
         self.hp = self.max_hp if built else self.max_hp * 0.1
+        self._shields(BASE)
+        if not built:
+            self.shield = 0.0
         self.dps, self.range = BASE["dps"] * owner.traits["damage"], float(BASE["range"])
         self.queue, self.progress, self.rally = [], 0.0, None
         self.alive, self.hit_by, self.size = True, None, 40.0
@@ -306,6 +333,8 @@ class Building(Thing):
         self.system, self.pos = planet.system, planet.slot_pos(slot)
         self.max_hp = spec["hp"] * owner.traits["hp"]
         self.hp = self.max_hp * 0.1
+        self._shields(spec)
+        self.shield = 0.0                     # it comes up once the building is done
         self.dps, self.range = spec["dps"] * owner.traits["damage"], float(spec["range"])
         self.progress, self.built = 0.0, False
         self.alive, self.hit_by, self.size = True, None, 10.0
@@ -381,7 +410,7 @@ class Faction:
         return a * m, e * m
 
     def strength(self, system=None):
-        return sum(u.dps * u.hp for u in self.world.units if u.owner is self and u.dps > 0
+        return sum(u.dps * (u.hp + u.shield) for u in self.world.units if u.owner is self and u.dps > 0
                    and (system is None or u.system == system and u.lane is None))
 
 
@@ -580,6 +609,7 @@ class World:
                     if b.alive and b.built:
                         self._special_building(b, dt)
         self._fire(dt)
+        self._recharge(dt)
         self._separate(dt)
         self._think += dt
         if self._think >= 1.0:
@@ -824,6 +854,19 @@ class World:
                     t.hurt(hit, a)
                     if spec.get("drain"):
                         a.hp = min(a.max_hp, a.hp + (before - max(0.0, t.hp)) * spec["drain"])
+
+    def _recharge(self, dt):
+        """Shields come back once a thing has gone SHIELD_DELAY seconds without a hit."""
+        things = list(self.units) + [s.lagrange.base for s in self.systems if s.lagrange.base is not None]
+        things += [b for s in self.systems for p in s.planets for b in p.buildings]
+        for t in things:
+            if not (t.alive and t.max_shield and getattr(t, "built", True)):
+                continue
+            t.calm += dt
+            if t.calm >= SHIELD_DELAY and t.shield < t.max_shield:
+                if t.shield <= 0:
+                    self._event("shield_up", t)
+                t.shield = min(t.max_shield, t.shield + t.max_shield * SHIELD_REGEN * dt)
 
     def _separate(self, dt):
         """Ships pushed apart a little so a fleet doesn't sit in one spot."""

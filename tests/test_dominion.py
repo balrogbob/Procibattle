@@ -137,6 +137,27 @@ def test_combat_and_destruction():
     assert not w.order(fleet, "attack", target=fleet[0])        # not your own
 
 
+def test_shields_soak_then_come_back():
+    w = D.new_game(seed=8, races=["robot", "horror"])
+    for f in w.factions:
+        f.ai = None
+    me, foe = w.factions
+    frigate = w.spawn("frigate", me, 0, (300.0, 300.0))
+    assert frigate.max_shield == pytest.approx(320 * 1.25) and frigate.shield == frigate.max_shield
+    hp = frigate.hp
+    frigate.hurt(100, None)
+    assert frigate.hp == hp and frigate.shield == pytest.approx(300.0) and frigate.soaked == 100
+    frigate.hurt(400, None)                      # 300 to break the shield, 100 to the hull
+    assert frigate.shield == 0 and frigate.hp == pytest.approx(hp - 100)
+    assert ("shield_down", frigate, None) in w.pop_events()
+    _run(w, D.SHIELD_DELAY - 0.5)
+    assert frigate.shield == 0                   # still waiting
+    _run(w, 2.0)
+    assert frigate.shield > 0 and any(e[0] == "shield_up" for e in w.pop_events())
+    assert w.spawn("leech", foe, 0, (0.0, 0.0)).max_shield == pytest.approx(90 * 0.5)
+    assert me.bases()[0].max_shield == pytest.approx(D.BASE["shield"] * 1.25)
+
+
 def test_bases_and_defences_shoot_back():
     w = D.new_game(seed=7, races=["human", "furrian"])
     for f in w.factions:

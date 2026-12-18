@@ -256,6 +256,37 @@ class BattleTests(unittest.TestCase):
         for e in b.log:
             self.assertTrue(battle.describe(e, b))
 
+    def test_ward(self):
+        p = battle.party(["mage", "cleric"], 5)
+        self.assertIn("ward", p[0]["skills"])
+        self.assertIn("ward", p[1]["skills"])
+        b = battle.Battle(p, [rpg.enemy("orc", 6)], seed=2, can_run=False)
+        mage, cleric = b.party
+        orc = b.foes[0]
+        ev = b.act(mage, "ward", cleric)
+        self.assertEqual(ev[-1]["status"], "ward")
+        self.assertIn("ward", cleric.status)
+        hold = cleric.ward
+        self.assertGreater(hold, 0)
+        hp = cleric.hp
+        ev = b.act(orc, "attack", cleric)
+        hit = next(e for e in ev if e["type"] in ("damage", "miss"))
+        if hit["type"] == "damage":
+            self.assertEqual(hp - cleric.hp, hit["amount"])
+            self.assertEqual(hold - cleric.ward, hit["warded"])
+            self.assertIn("ward takes", battle.describe(hit, b))
+        cleric.ward = 1                                       # nearly spent: the next blow shatters it
+        while "ward" in cleric.status:
+            ev = b.act(orc, "attack", cleric)
+        broke = [e for e in ev if e["type"] == "status" and e["status"] == "ward"]
+        self.assertTrue(broke and broke[0].get("broke"))
+        self.assertIn("shatters", battle.describe(broke[0], b))
+        b.act(mage, "ward", mage)
+        for _ in range(4):                                    # and one that's never struck fades
+            b._tick(mage)
+        self.assertNotIn("ward", mage.status)
+        self.assertEqual(mage.ward, 0)
+
     def test_rest(self):
         p = battle.party(["knight"], 2)
         p[0]["hp"], p[0]["mp"] = 0, 0

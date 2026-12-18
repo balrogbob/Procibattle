@@ -2740,14 +2740,21 @@ Ships (`UNITS`) are the miner, constructor, fighter, gunship, frigate and cruise
 a `procibattle.fleet` class, and `Faction.look` (from `fleet.faction`) gives its model refs in the
 race's style.
 
+Ships, bases and defence batteries carry shields (`shield`, `max_shield`). A shield takes damage
+before the hull, and comes back at a tenth of its strength a second once the thing has gone
+`SHIELD_DELAY` seconds without a hit. `soaked` adds up what the shield took, so a view can light the
+shield up where shots land (Andopy draws a `procibattle.shields` oval) and then clear it. The world
+sends `("shield_down", thing, by)` and `("shield_up", thing)` events. Robots have the strongest
+shields and horrors the weakest; horror hulls grow back instead.
+
 Races (`RACES`) change the numbers, and each has a ship and a planet building only it can build:
 
 | Race | Numbers | Own ship | Own building |
 |---|---|---|---|
 | humans | balanced | carrier: launches and keeps a wing of four fighters | trade port: alloy and energy |
-| furrians | fast, hard-hitting ships, thinner hulls | prowler: fast raider, 2.5x damage to unarmed targets | lodge: raises up to three guard fighters |
-| robots | tough hulls, quick factories, rich mines, slow ships | mender: repairs the three most damaged ships near it | foundry: lots of alloy, burns energy |
-| horrors | cheap hulls that grow back, slower economy | leech: heals on the damage it deals | hive: armed, regrows its planet's buildings |
+| furrians | fast, hard-hitting ships, thinner hulls and shields | prowler: fast raider, 2.5x damage to unarmed targets | lodge: raises up to three guard fighters |
+| robots | tough hulls, strong shields, quick factories, rich mines, slow ships | mender: repairs the three most damaged ships near it | foundry: lots of alloy, burns energy |
+| horrors | cheap hulls that grow back, weak shields, slower economy | leech: heals on the damage it deals | hive: armed, regrows its planet's buildings |
 
 `Faction.unit_kinds()` and `building_kinds()` list what a faction may build; `train` and the
 "build" order refuse the rest. A "build" order can name a `slot` (0 to 3) on the planet, and
@@ -4216,7 +4223,9 @@ battle.rest(party)      # the inn
 
 Actions are attack, guard, run, items (`"item:health_potion"`) and skills (`battle.SKILLS`)
 learned by class and level (`battle.LEARNS`): bash, cleave, aimed shot, backstab, venom, rage,
-firebolt, frost nova, lightning, heal, mend all, cure, shield, smite and revive. Damage follows
+firebolt, frost nova, lightning, heal, mend all, cure, shield, ward, smite and revive. Ward wraps an
+ally in a bubble of blue force that soaks damage until it breaks or fades (`warded` on the damage
+event; `broke` when it shatters), for the game to draw with `procibattle.shields`. Damage follows
 attack and defence with a little luck, critical hits, misses, the foes' weaknesses and resistances
 from `rpg.enemy` (fire on wolves, holy on the undead), guarding, shields and poison. Each family of
 foes has a special move (slime acid, undead drain, golem quake...). Events are dicts (damage, heal,
