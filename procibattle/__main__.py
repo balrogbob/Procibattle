@@ -1000,8 +1000,8 @@ def cmd_voices(args):
         lang = voices.Language(_seeds(args.seeds)[0], args.style or None)
         for kind in _list(args.kinds, sorted(voices.KINDS), "voice"):
             line = voices.speak(args.say, voices.voice(kind, _seeds(args.seeds)[0]), lang, mood=args.mood)
-            path = os.path.join(folder, f"say_{kind}.wav")
-            wavio.write_wav(path, line.audio)
+            path = os.path.join(folder, f"say_{kind}{'_radio' * args.radio}.wav")
+            wavio.write_wav(path, voices.radio(line.audio) if args.radio else line.audio)
             print(f"  {kind}: {line.made} ({line.seconds:.1f}s) -> {path}")
         return
     for seed in _seeds(args.seeds):
@@ -1794,6 +1794,7 @@ def main(argv=None):
                     "ghost, beast or all (comma separated)")
     sp.add_argument("--say", default="", help="just say this line in each voice")
     sp.add_argument("--mood", default="calm", help="with --say: calm, happy, angry, sad, scared or sly")
+    sp.add_argument("--radio", action="store_true", help="with --say: as heard over a radio")
     sp.set_defaults(func=cmd_voices)
 
     sp = sub.add_parser("craft", help="aircraft and boat specs, and a test flight or voyage of each (JSON traces)")

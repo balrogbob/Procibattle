@@ -158,3 +158,33 @@ def test_story_cast():
     v, mood = got[conv.speaker] if conv.speaker in got else (voices.voice("man"), "calm")
     sp = voices.speak(conv.text, v, lang, mood=mood)
     assert sp.seconds > 0.3 and sp.chars_at(sp.seconds + 1) == len(conv.text)
+
+
+def test_radio_and_barks(tmp_path):
+    lang = voices.Language(4, style="harsh")
+    plain = voices.speak("Moving out.", voices.voice("man", 3), lang)
+    over = voices.radio(plain.audio)
+    assert over.dtype == np.float32 and len(over) > len(plain.audio) and np.abs(over).max() <= 0.81
+    spec = np.abs(np.fft.rfft(over))
+    freqs = np.fft.rfftfreq(len(over), 1 / 22050)
+    assert spec[freqs < 200].mean() < spec[(freqs > 600) & (freqs < 2500)].mean() * 0.2  # the handset's band
+
+    b = voices.Barks(voices.voice("man", 3), lang, radio=True, seed=1)
+    said = [b.line("move") for _ in range(12)]
+    assert all(s in voices.BARKS["move"] for s in said)
+    assert all(a != c for a, c in zip(said, said[1:])) and len(set(said)) > 2  # never the same twice running
+    sp = b.say("hurt")
+    assert sp.text in voices.BARKS["hurt"] and sp.mood == "scared"
+    assert sp.chars_at(voices.RADIO_LEAD * 0.5) == 0 and sp.chars_at(sp.seconds) == len(sp.text)
+    assert b.speak(sp.text, "scared") is sp  # made once and kept
+    assert b.say("nothing") is None
+
+    tower = voices.Barks(voices.voice("woman", 2), lang, {"job": ["Take {what} to {island}."]}, moods={})
+    assert tower.line("job", what="the post", island="Gullrock") == "Take the post to Gullrock."
+    assert tower.say("job", what="bread", island="Wick").mood == "calm"
+
+    env = dict(os.environ, PYTHONPATH=ROOT)
+    out = subprocess.run([sys.executable, "-m", "procibattle", "voices", "--out", str(tmp_path), "--say",
+                          "Cleared to land.", "--kinds", "woman", "--radio"], capture_output=True, text=True, env=env)
+    assert out.returncode == 0, out.stderr
+    assert os.path.exists(tmp_path / "voices" / "say_woman_radio.wav")

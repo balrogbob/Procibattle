@@ -3743,6 +3743,15 @@ types out, for games that would rather not speak whole lines. `voices.emote(kind
 a wordless sound: `laugh`, `giggle`, `sigh`, `gasp`, `hmm`, `yes` (mm-hm), `no` (uh-uh), `huh`,
 `ow`, `cheer`, `grumble` and `scream`.
 
+**Barks and radio.** Barks are the short lines a unit, a crew or a controller says when something
+happens: an order taken, a fight, a job done. `voices.Barks(voice, lang)` speaks one of an event's
+lines from `voices.BARKS` (`select`, `move`, `attack`, `done`, `hurt`, `base`, `lost`, `ready`,
+`built`, `kill`, `win`, `lose`), never the same one twice running, in a mood that suits it
+(`BARK_MOODS`: under fire sounds scared), and keeps what it has made. Give it lines of your own
+(`{"cleared": ["{name}, cleared to land."]}`, filled from `say()`'s words) for a pit wall, a harbour
+master or a control tower. `radio=True`, or `voices.radio(audio)` on any line, puts it through a
+handset: a narrow 450-3000 Hz band, a little crunch, hiss, and a squelch as the key goes down and up.
+
 ```python
 from procibattle import voices
 lang = voices.Language(seed=0)
@@ -3750,11 +3759,14 @@ lang.translate("Well met, traveller!")              # 'Fu wu, veni!'
 line = voices.speak("Is that you?", voices.voice("elder", 2), lang, mood="happy")
 line.audio, line.seconds, line.chars_at(0.5), line.mouth(30)
 voices.emote("laugh", voices.voice("goblin"))
+tank = voices.Barks(voices.voice("man", 3), voices.Language(4, style="harsh"), radio=True)
+tank.say("move").text, tank.say("hurt").mood       # 'Moving out.', 'scared'
 ```
 
 ```sh
 python -m procibattle voices --seeds 0-2             # voices/<style>_<seed>/: lines, blips, emotes, chart
 python -m procibattle voices --say "Who goes there?" --kinds ghost,giant --mood scared --style hiss
+python -m procibattle voices --say "Cleared to land." --kinds woman --radio   # over a radio
 ```
 
 ## Music
