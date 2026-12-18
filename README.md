@@ -18,10 +18,11 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Maps](#maps) | `terrain` | heightmaps, biomes, rivers, fair starts and resources | numpy |
 | [Regions](#regions) | `region` | large seamless areas with farms, villages, towns and cities, their landmarks, roads and bridges; maps, chunks and engine folders | numpy |
 | [Landscapes, skies and water](#landscapes-skies-and-water) | `landscape`, `sky` | 3D heightfields with splat layers, walk grids and scatter; cubemap skies with lighting; looping water | numpy |
-| [Effects](#effects) | `effects` | explosion, smoke, fire, muzzle flash… sprite sheets | numpy |
+| [Effects](#effects) | `effects` | explosion, smoke, fire, muzzle flash, shield flares… sprite sheets | numpy |
+| [Shields](#shields-and-force-fields) | `shields` | hex-cell force-field bubbles, ship shields that recharge, shield spells with a cooldown, 2D bubble sprites | numpy |
 | [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
-| [Sound effects](#sound-effects) | `sfx`, `foley` | 128 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, creatures, work, farm animals, jingles and ambient loops | numpy |
+| [Sound effects](#sound-effects) | `sfx`, `foley` | 134 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, jingles and ambient loops | numpy |
 | [Made-up voices](#made-up-voices) | `voices` | invented languages spoken by synthesized voices: ten kinds of speaker, six language styles, moods, intonation from punctuation, typewriter timing and lip flaps, talk blips, and laughs, sighs, gasps and other wordless sounds | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory`, `sprites2d` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts; `sprites2d`: their 2D sheets, a row per state | stdlib (icons: numpy) |
@@ -3482,9 +3483,39 @@ A sky folder holds the six faces, `panorama.png` and `lighting.json`.
 ![effects](docs/effects.png)
 
 The effects are `explosion`, `smoke`, `dust`, `fire` (loops), `muzzle_flash`, `splash`,
-`sparks`, `debris`, `impact`, `scorch` (a ground decal) and `tracer`. Each one comes as a
-transparent sheet of frames, and `effects.json` gives its frame count, fps, looping and blend
-mode (alpha or additive).
+`sparks`, `debris`, `impact`, `scorch` (a ground decal), `tracer`, `shield_flare` (a sphere of
+blue flame where a blow strikes a shield) and `shield_break` (a shield bursting into shards).
+Each one comes as a transparent sheet of frames, and `effects.json` gives its frame count, fps,
+looping and blend mode (alpha or additive).
+
+## Shields and force fields
+
+![ward bubbles, a ship's oval lit where it was struck, and the flare and break effects](docs/shields.png)
+
+`procibattle.shields` has what a game needs for force fields:
+
+- `hex_sphere(level)` builds the bubble: the dual of an icosphere, so its cells are hexagons
+  (with twelve pentagons). Level 3 has 642 cells. It comes as numpy arrays: positions, normals,
+  uvs, colours and indices. Each cell is a triangle fan whose colour's red channel runs from 0 at
+  the cell's centre to 1 on its edges, so a shader can draw the grid lines with a smoothstep. The
+  green channel holds a random value per cell, for shimmer.
+- `Shield` holds a shield's state, of one of two kinds:
+  - `Shield.ship(capacity)` is an oval round a ship, invisible until struck. It soaks damage and
+    recharges after a few quiet seconds. It collapses at zero and comes back up at a quarter
+    charge.
+  - `Shield.spell(capacity, duration, cooldown)` is a ward raised with `cast()`. It lasts until
+    its time runs out or it has soaked its capacity, then cools down.
+
+  `absorb(damage, direction)` returns the damage that gets through. The shield remembers its
+  last eight hits as local directions with an age, so a renderer can ripple and flash the grid
+  where each blow landed; `glow()` gives the overall visibility. `pop_events()` yields `up`,
+  `hit`, `break` and `down` events, and `sound(event)` names the sound for each.
+- `fit_box(lo, hi)` and `fit_points(points)` size an oval that wraps a model.
+- `local_dir()` and `surface_point()` convert between world points and directions on the shield.
+- `bubble_sprite(size, hit=None)` draws a hex bubble for 2D games, optionally lit round a hit.
+
+The sounds are `shield_up`, `shield_hit` and `shield_down` for ships, and `ward_cast`, `ward_hit`
+and `ward_break` for spells.
 
 ## Decals
 
@@ -3672,7 +3703,7 @@ Seven more are for racing games:
 - `start_beep` and `start_go` (the start lights);
 - `crowd_cheer`.
 
-`foley` adds 95 sounds for adventure, fantasy, working, platform and table games, all reached through `sfx.make` too:
+`foley` adds 101 sounds for adventure, fantasy, working, platform and table games, all reached through `sfx.make` too:
 
 | group | sounds |
 |---|---|
@@ -3681,6 +3712,7 @@ Seven more are for racing games:
 | doors and chests | `door_creak`, `door_slam`, `gate_rattle`, `chest_open`, `lever` |
 | items | `coin`, `pickup`, `potion_drink`, `equip`, `page_turn` |
 | magic | `spell_cast`, `magic_bolt`, `fireball`, `heal`, `curse`, `magic_explosion` |
+| shields | `shield_up`, `shield_hit`, `shield_down` (ships), `ward_cast`, `ward_hit`, `ward_break` (spells) |
 | creatures and people | `growl`, `roar`, `howl`, `hiss`, `rattle`, `squeak`, `squelch`, `buzz`, `grunt`, `hurt`, `death_cry` |
 | work | `pick_rock`, `rock_break`, `chop`, `dig`, `anvil`, `quench`, `bellows`, `saw`, `bubble`, `pour`, `grind`, `snip`, `milk`, `harvest`, `craft_done`, `skill_up` |
 | farm animals | `moo`, `baa` (pitch it up for a goat), `cluck`, `snort` |

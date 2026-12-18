@@ -147,6 +147,7 @@ def main():
     landscape_docs()
     recipes_docs()
     voxel_docs()
+    shields_docs()
 
 
 def frame(img, info, clip, column=0, index=0):
@@ -558,6 +559,22 @@ def kitbash_docs():
     save("kitbash_yard.png", grid([render.render(yard, a, 520, 40, 34) for a in styles], 3, 0))
     save("kitbash_atlas.png", grid([texgen.atlas_image(layout="kitbash", tile=32, style=st)
                                     for st in ("textured", "flat", "clay")], 3, 8))
+
+
+def shields_docs():
+    """Ward bubbles (idle and struck), a ship's oval lit only where hit, and the flare and break effects."""
+    from procibattle import shields
+    tiles = [shields.bubble_sprite(128), shields.bubble_sprite(128, hit=(0.45, -0.2))]
+    oval = shields.bubble_sprite(128, strength=0.0)
+    lit = shields.bubble_sprite(128, hit=(-0.5, 0.1), strength=1.0)
+    d = np.hypot(*np.meshgrid(np.linspace(-1, 1, 128) + 0.5, np.linspace(-1, 1, 128) - 0.1))
+    oval[..., 3] = (lit[..., 3] * np.clip(1.2 - d / 0.55, 0, 1)).astype(np.uint8)  # invisible but for the hit
+    oval[..., :3] = lit[..., :3]
+    tiles.append(oval[::2])   # squashed into a ship-like oval
+    for name in ("shield_flare", "shield_break"):
+        frames, _ = effects.make(name, 128, 0)
+        tiles += [frames[int(i * (len(frames) - 1) / 4)] for i in (1, 3)]
+    save("shields.png", grid(tiles, 7, 4, bg=(20, 22, 30)))
 
 
 def voxel_docs():
