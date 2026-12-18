@@ -1013,6 +1013,51 @@ def cmd_voices(args):
               f"({len(files)} files) -> {out}")
 
 
+def cmd_craft(args):
+    from . import craft
+
+    folder = os.path.join(args.out, "craft")
+    os.makedirs(folder, exist_ok=True)
+    era = args.era or None
+    air = [k for k in craft.kinds(era) if k in craft.AIRCRAFT]
+    sea_kinds = [k for k in craft.kinds(era) if k in craft.BOATS]
+    if args.list:
+        for k in air:
+            a = craft.AIRCRAFT[k]
+            print(f"  {k:13s} {a['cls']:7s} {a['era']:8s} top {a['top']:5.0f} m/s  stall {a['stall']:4.0f}  "
+                  f"seats {a['seats']:3d}  {a['about']}")
+        for k in sea_kinds:
+            b = craft.BOATS[k]
+            print(f"  {k:13s} {b['drive']:7s} {b['era']:8s} top {b['top']:5.1f} m/s  {b['length']:5.1f} m  "
+                  f"seats {b['seats']:3d}  {b['about']}")
+        return
+    with open(os.path.join(folder, "craft.json"), "w") as fh:
+        json.dump({"aircraft": craft.AIRCRAFT, "boats": craft.BOATS, "sea_states": craft.SEA_STATES}, fh, indent=1)
+    sea = craft.Sea(_seeds(args.seeds)[0], args.sea_state, wind=(args.wind_from, args.wind))
+    d = sea.describe()
+    print(f"  sea: {d['name']}, waves {d['wave_height']} m, wind {d['wind_speed']} m/s from {d['wind_from']}")
+    for k in _list(args.kinds, air + sea_kinds, "craft"):
+        trace = []
+        if k in craft.AIRCRAFT:
+            water = craft.AIRCRAFT[k]["lands_on"] == "water"
+            c = craft.Flight(k, ground=lambda x, z, w=water: (0.0, w), wind=sea.wind())
+            for i in range(int(args.seconds * 10)):
+                for _ in range(3):
+                    c.step(1 / 30, **craft.autopilot(c, args.altitude, 90 if i > args.seconds * 5 else None))
+                trace.append(c.to_dict())
+            print(f"  {k}: {c.state} at {c.altitude:.0f} m, {c.speed:.0f} m/s, heading {c.yaw:.0f}")
+        else:
+            c = craft.Boat(k, sea, heading=0)
+            for i in range(int(args.seconds * 10)):
+                for _ in range(3):
+                    c.step(1 / 30, **craft.helm(c, 90 if i > args.seconds * 5 else 0, depth=10))
+                trace.append(c.to_dict())
+            print(f"  {k}: {c.state}, {c.speed:.1f} m/s, heading {c.heading:.0f}")
+        with open(os.path.join(folder, f"{k}_trace.json"), "w") as fh:
+            json.dump({"kind": k, "fps": 10, "frames": trace}, fh)
+    print(f"    -> {folder}")
+
+
 def cmd_cutscene(args):
     from . import cutscene, pngio, racetrack
 
@@ -1750,6 +1795,19 @@ def main(argv=None):
     sp.add_argument("--say", default="", help="just say this line in each voice")
     sp.add_argument("--mood", default="calm", help="with --say: calm, happy, angry, sad, scared or sly")
     sp.set_defaults(func=cmd_voices)
+
+    sp = sub.add_parser("craft", help="aircraft and boat specs, and a test flight or voyage of each (JSON traces)")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--seeds", default="0")
+    sp.add_argument("--kinds", default="all", help="aircraft and boat kinds (comma separated) or all")
+    sp.add_argument("--era", default="", help="tribal, fantasy, early, modern, scifi or alien (default: all)")
+    sp.add_argument("--list", action="store_true", help="just list the kinds and their numbers")
+    sp.add_argument("--seconds", type=float, default=90.0)
+    sp.add_argument("--altitude", type=float, default=150.0)
+    sp.add_argument("--sea-state", type=int, default=2, help="0 (glassy) to 6 (storm)")
+    sp.add_argument("--wind", type=float, default=6.0, help="m/s")
+    sp.add_argument("--wind-from", type=float, default=0.0, help="the bearing it blows from")
+    sp.set_defaults(func=cmd_craft)
 
     sp = sub.add_parser("cutscene", help="cutscene camera timelines: intro, dialogue or a race track flyover (JSON)")
     sp.add_argument("--out", default="assets")

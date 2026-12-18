@@ -975,6 +975,22 @@ def emergency_docs():
     save("emergency_furniture.png", render.contact_sheet(shots, 8))
 
 
+def craft_docs():
+    """Aircraft and their airfield; boats and their harbour."""
+    from procibattle.kits import aircraft, boats
+    atl = texgen.atlas_image(layout="ship", tile=64)
+    shots = [render.render(registry.build("aircraft/plane", v, 1), atl, 240, 35, 22) for v in aircraft.PLANES]
+    shots += [render.render(registry.build("aircraft/helicopter", v, 1), atl, 240, 35, 22) for v in aircraft.ROTORCRAFT]
+    shots += [render.render(registry.build("aircraft/lighter", v, 1), atl, 240, 35, 15) for v in aircraft.LIGHTER]
+    shots += [render.render(registry.build("aircraft/airfield", v, 0, length=60.0), atl, 240, 35, 30)
+              for v in ("hangar", "tower", "windsock")]
+    save("aircraft.png", render.contact_sheet(shots, 5))
+    shots = [render.render(registry.build("boats/boat", v, 1), atl, 240, 35, 22) for v in boats.BOATS]
+    shots += [render.render(registry.build("boats/harbour", v, 0), atl, 240, 35, 25)
+              for v in ("jetty", "lighthouse", "boathouse", "crane", "channel_buoy", "pontoon")]
+    save("boats.png", render.contact_sheet(shots, 7))
+
+
 def ship_docs():
     """Ships and spaceships, outside and cut open, their small craft and furniture."""
     from procibattle.kits import ship, spaceship, walkable
@@ -1544,6 +1560,7 @@ if __name__ == "__main__":
         levels_docs()
         region_docs()
         ship_docs()
+        craft_docs()
         orbital_docs()
         settlement_docs()
         gear_docs()
@@ -1553,6 +1570,8 @@ if __name__ == "__main__":
         arena_docs()
         recipes_docs()
         voxel_docs()
+    elif sys.argv[1:] == ["craft"]:
+        craft_docs()
     elif sys.argv[1:] == ["encounters"]:
         encounters_docs()
     elif sys.argv[1:] == ["levels"]:

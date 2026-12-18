@@ -21,12 +21,13 @@ low-poly asset sets for other games in the same style, starting with modular roa
 | [Effects](#effects) | `effects` | explosion, smoke, fire, muzzle flash… sprite sheets | numpy |
 | [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
-| [Sound effects](#sound-effects) | `sfx`, `foley` | 106 synthesized sounds: weapons, engines, UI, voices, melee, footsteps, doors, magic, creatures, work, farm animals, jingles and ambient loops | numpy |
+| [Sound effects](#sound-effects) | `sfx`, `foley` | 128 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, creatures, work, farm animals, jingles and ambient loops | numpy |
 | [Made-up voices](#made-up-voices) | `voices` | invented languages spoken by synthesized voices: ten kinds of speaker, six language styles, moods, intonation from punctuation, typewriter timing and lip flaps, talk blips, and laughs, sighs, gasps and other wordless sounds | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory`, `sprites2d` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts; `sprites2d`: their 2D sheets, a row per state | stdlib (icons: numpy) |
 | [RPG content](#rpg-content) | `rpg`, `story` | item stats, rarity and affixes, enemy stats, loot, quests, NPC dialogue trees; quest chains that branch to different endings, a dialogue engine and a quest journal | stdlib (chart: numpy) |
 | [2D role-playing games](#2d-role-playing-games) | `jrpg`, `battle` | top-down and isometric RPG worlds: an overworld with roads and encounter zones, towns with shops, inns and people, dungeon floors with chests and a boss, all linked; walking sheets of big-headed heroes, map sprites, battle sprites; a turn-based battle engine with skills, items, xp and levels | numpy (`battle`: stdlib) |
+| [Aircraft and boats](#aircraft-and-boats) | `craft`, `kits.aircraft`, `kits.boats` | 16 aircraft (planes, helicopters, a gyrocopter, a VTOL, an airship, a balloon) and 22 boats from rafts to submarines, with their numbers, a flight model, boats that ride the waves and sail by the wind, autopilots; models with moving controls, airfields and harbours | stdlib |
 | [Names](#names) | `names` | factions, maps, units, commanders, briefings | stdlib |
 | [Factions](#factions) | `faction` | everything above, tied together per faction | stdlib / numpy |
 | [Asset kits](#asset-kits) | `registry`, `kits.*` | one catalogue of every asset: `rts`, `roads`, `city`, `construction`, `kitbash`, `suburbs`, `town`, `western`, `medieval`, `forest`, `desert`, `cyber`, `items`, `characters`, `creatures`, `dungeon`, `work`, `factory` | stdlib |
@@ -155,6 +156,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `landing` | `space` (8x16) | formation (8 rock kinds), flora (5 alien plants), outpost: landing_pad, hab_dome, hab_module, greenhouse, comms_mast, solar_array, drill_rig, tank, colony; site (a landing site, per rocky planet kind) |
 | `racing` | `sports` (8x16) | track (circuit, street, oval, kart, rally), ground, car, gantry, grandstand, pit_building, billboard, marshal_post, light_tower, tyre_stack, podium, venue: see [Race tracks](#race-tracks) |
 | `tabletop` | `tabletop` (8x8) | die (d4 to d20), chess, draughts, stone, piece, board, hex_tile, card, token, timer, table, chess_set, draughts_set: see [Cards, boards and puzzles](#cards-boards-and-puzzles) |
+| `aircraft` | `ship` (8x16) | plane (9), helicopter (5), lighter (airship, balloon), airfield: see [Aircraft and boats](#aircraft-and-boats) |
+| `boats` | `ship` (8x16) | boat (22, raft to submarine), harbour (jetty, pontoon, buoys, lighthouse, boathouse, slipway, crane, bollard): see [Aircraft and boats](#aircraft-and-boats) |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -1567,6 +1570,81 @@ python -m procibattle kit --kits racing --assets car,gantry,grandstand --seeds 0
 ![race cars and trackside models](docs/racing_props.png)
 
 ![on the grid at a circuit, a street track, the banking of an oval and a rally start](docs/racing_views.png)
+
+### Aircraft and boats
+
+![planes, helicopters, a gyrocopter, a VTOL, an airship, a balloon and airfield buildings](docs/aircraft.png)
+
+![boats from a raft to a submarine, and harbour pieces](docs/boats.png)
+
+`procibattle.craft` has the numbers and the physics for things that fly and float, with no
+dependencies. `AIRCRAFT` has 16 kinds: planes (`highwing`, `lowwing`, `biplane`, `floatplane`,
+`flying_boat`, `glider`, `fighter`, `airliner`, `cargo`), helicopters (`light_heli`,
+`utility_heli`, `tandem_heli`), a `gyrocopter`, a tilt-thrust `vtol`, an `airship` and a
+`balloon`. Each has its class, era, size, mass, top and stall speeds, climb rate, roll, pitch and
+yaw rates, takeoff run, seats, cargo, range, what it lands on (ground, water or any) and
+its engine sound. `BOATS` has 22: `raft`, `dugout`, `outrigger`, `reedboat`, `longship`, `junk`,
+`dhow`, `kayak`, `canoe`, `dinghy`, `catamaran`, `rib`, `fishing`, `tug`, `ferry`, `motor_yacht`,
+`jetski`, `hovercraft`, `hydrofoil`, `skimmer`, `submarine` and the `bioskiff` (an ocean world's
+own boat, grown rather than built). Each has its era, length, beam, draft, mass, top speed, turn
+rate, drive (paddle, sail, motor, jet, hover, foil or sub), the roughest sea it can take, seats,
+cargo and sound. `kinds(era, cls)` filters them.
+
+- **`Flight(kind, pos, yaw, ground, wind)`** flies one aircraft. `ground(x, z)` gives the height
+  under it and whether that is water. `step(dt, throttle, pitch, roll, yaw, lift, brake)` takes
+  stick inputs from -1 to 1 (`lift` is the collective, the airship's trim or the balloon's burner)
+  and returns events: `takeoff`, `touchdown`, `stall`, `crash` and `splash`. Planes need flying
+  speed in their takeoff run, bank to turn, stall when slow and crash if they come down too hard
+  or not level. Floatplanes and flying boats only use water. Helicopters hover at half collective
+  and tilt the rotor to move. The VTOL hovers until it is fast, then flies on its wing. The airship
+  motors and trims; the balloon only goes up and down, and drifts with a wind that gets stronger
+  with height.
+- **`Sea(seed, state, wind)`** is waves to ride: a swell and wind waves, from 0 (glassy) to 6
+  (storm). `height(x, z, t)` and `slope` let a game draw the same sea.
+- **`Boat(kind, sea, pos, heading, land)`** rides it: it heaves, pitches and rolls with the waves,
+  and heels when it turns. `step(dt, throttle, rudder, dive)`. Sails trim themselves and drive the
+  boat by the wind's angle (`sail_speed`): nothing into the wind, fastest on a reach, and the boat
+  heels away from the wind. A hydrofoil rises onto its foils at speed, a hovercraft drives up the
+  beach, a submarine dives and surfaces, other boats run aground, and small boats swamp in seas
+  too rough for them. Events: `aground`, `swamped`, `dive`, `surface` and `foiling`.
+- **`autopilot(flight, altitude, heading)`** and **`helm(boat, heading, throttle, depth)`** return
+  the inputs to get there, for AI traffic or a "hold" button.
+
+The `aircraft` and `boats` kits build the models in the `ship` atlas. It gains riveted metal
+skins, doped fabric, invented tail codes, balloon envelope gores and runway concrete.
+
+| Asset | Variants | What |
+|---|---|---|
+| `aircraft/plane` | the 9 planes | propellers (`prop_0`...) spin, the rudder and elevator move; the cargo plane has a ramp; `paint` |
+| `aircraft/helicopter` | 3 helicopters, `gyrocopter`, `vtol` | rotors and tail rotors spin; the VTOL's nacelles tilt (`tilt`) |
+| `aircraft/lighter` | `airship`, `balloon` | the airship's props and fins; the balloon's basket and burner flame (`burn`; clip `burn`) |
+| `aircraft/airfield` | runway, taxiway, helipad, hangar, tower, windsock, fuel_pump, beacon, apron_light | a runway or taxiway of any `length`; the windsock swings and the beacon turns |
+| `boats/boat` | the 22 boats | the rudder (or the outboard `motor`, or air rudders) turns, propellers spin, sails swing on their masts, a submarine's dive planes tilt, the hydrofoil's foils raise; `paint` |
+| `boats/harbour` | jetty, pontoon, mooring_buoy, channel_buoy, lighthouse, boathouse, slipway, crane, bollard | jetties and pontoons of any `length` with mooring spots; the lighthouse lamp turns, the crane's jib swings |
+
+Every aircraft and boat has the clips `idle` and `run` (propellers and rotors turning).
+`meta["craft"]` is its `AIRCRAFT` or `BOATS` entry, so a game can build the model and fly it with
+the same name. A boat's `meta["waterline"]` is where the water comes to, `meta["helm"]` where
+whoever steers it sits, and `meta["masts"]` and `meta["sails"]` its rig. New sounds go with them:
+`engine_heli`, `engine_outboard` and `amb_sea`.
+
+```python
+from procibattle import craft, registry
+
+plane = craft.Flight("floatplane", ground=lambda x, z: (0.0, True))   # all sea
+while plane.state != "flying" or plane.altitude < 190:
+    plane.step(1 / 30, **craft.autopilot(plane, 200, heading=90))
+sea = craft.Sea(seed=3, state=2, wind=(45, 8))                       # wind from the north-east
+boat = craft.Boat("dhow", sea, heading=150)
+boat.step(1 / 30, rudder=0.2)                                        # boat.x, z, y, roll, sail...
+model = registry.build("boats/boat", "dhow", 3)                      # its model, sail and rudder
+```
+
+```sh
+python -m procibattle craft --list                    # every kind and its numbers
+python -m procibattle craft --kinds vtol,junk --sea-state 4 --wind 12   # test runs as JSON traces
+python -m procibattle kit --kits aircraft,boats --seeds 0 --formats glb
+```
 
 ### Hospitals, fire, ambulance and police stations
 
