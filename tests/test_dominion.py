@@ -214,6 +214,9 @@ def test_each_race_has_its_own_ship_and_building():
     assert len({u for u, b in own.values()}) == 4 and len({b for u, b in own.values()}) == 4
     for f in w.factions:
         unit, building = own[f.race]
+        assert not f.can_build(unit) and not f.can_build("frigate")      # hulls to research first
+        w.learn(f, "frigate")
+        w.learn(f, "own")
         assert f.can_build(unit) and unit in f.unit_kinds() and building in f.building_kinds()
         assert f.can_build("frigate") and "mine" in f.building_kinds()
         for r, (u2, b2) in own.items():
@@ -350,3 +353,63 @@ def test_ai_personalities_finish(difficulty):
     w = D.new_game(seed=11, races=["horror", "furrian", "robot", "human"], player=None, difficulty=difficulty)
     _run(w, 3600, dt=0.25, until=lambda: w.over)
     assert w.over and w.winner is not None
+
+
+def test_research_unlocks_hulls_and_parts():
+    w = _quiet(D.new_game(seed=9, races=["human", "robot"]))
+    me = w.player
+    base = me.bases()[0]
+    me.alloy = me.energy = 9000
+    assert not me.can_build("frigate") and not w.train(base, "frigate")
+    assert "cruiser" not in me.techs() and "frigate" in me.techs()          # cruisers need frigates first
+    assert w.research(me, "frigate") and not w.research(me, "railgun")     # one at a time
+    assert me.research[0] == "frigate" and "frigate" not in me.techs()
+    left = me.alloy
+    assert w.stop_research(me) and me.alloy > left
+    assert w.research(me, "frigate")
+    _run(w, D.TECHS["frigate"]["time"] + 1.0)
+    assert "frigate" in me.known and me.can_build("frigate") and "cruiser" in me.techs()
+    assert ("researched", me, "frigate") in w.pop_events()
+    assert w.train(base, "frigate")
+    assert not any(p.startswith("railgun") for p in me.parts())
+    w.learn(me, "railgun")
+    assert "railgun_s1" in me.parts() and "railgun_s2" not in me.parts()
+    w.learn(me, "mk2")
+    assert "railgun_m2" in me.parts() and "fusion_s2" in me.parts() and me.tier == 2
+    w.learn(me, "own")
+    assert me.can_build("carrier")
+
+
+def test_designs_train_with_their_own_numbers():
+    from procibattle import shipyard as SY
+    w = _quiet(D.new_game(seed=10, races=["human", "horror"]))
+    me = w.player
+    me.alloy = me.energy = 20000
+    base = me.bases()[0]
+    d = me.stock("gunship")
+    gun = next(s["id"] for s in SY.slots(d) if s["type"] == "weapon")
+    railed = SY.fit(d, gun, "railgun_s1")
+    assert me.problems(railed) and w.add_design(me, railed) is None         # railguns aren't researched
+    w.learn(me, "railgun")
+    assert me.problems(railed) == []
+    name = w.add_design(me, railed, "Longshot")
+    assert name == "Longshot" and me.designs[name]["kind"] == "gunship"
+    spec = me.spec(name)
+    assert spec["range"] > D.UNITS["gunship"]["range"]                     # railguns reach further
+    assert w.add_design(me, railed, "Longshot") == "Longshot 2"            # names stay unique
+    assert w.add_design(me, me.stock("frigate")) is None                   # no frigate hulls yet
+    assert w.train(base, name) and base.queue == [name]
+    _run(w, spec["time"] + 1.0)
+    u = next(u for u in me.units(kind="gunship") if u.design == name)
+    assert u.range == spec["range"] and u.max_hp == pytest.approx(spec["hp"])
+
+
+def test_ai_researches_and_refits():
+    w = D.new_game(seed=4, races=["furrian", "horror"])
+    w.factions[0].ai = D.AI(w, w.factions[0])
+    _run(w, 900, dt=0.2, until=lambda: w.over)
+    for f in w.factions:
+        if f.out:
+            continue
+        assert "frigate" in f.known and f.tier >= 2
+        assert any(d["kind"] == "gunship" for d in f.designs.values())

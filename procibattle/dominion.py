@@ -10,6 +10,8 @@ game draws it however it likes (Andopy's galactic_dominion.py draws a galaxy vie
     for _ in range(600):
         w.step(0.1)                               # ships fly, mine, build, fight; AIs think
     w.events                                      # [(kind, thing, ...)] since the last pop_events()
+    w.research(me, "frigate")                     # paid now; ("researched", me, "frigate") when it's done
+    name = w.add_design(me, design)               # a shipyard design it can fly; w.train(base, name)
 
 The map: four star systems joined by warp lanes. Every system has a star, one asteroid field (alloy, mined
 by miners and carried home), two habitable planets with four building slots each (mines make alloy, power
@@ -20,6 +22,14 @@ along the lanes: a ship ordered to another system flies to the gate, crosses the
 far system's gate. Ships, bases and defence batteries carry shields that soak damage before the hull
 and come back after SHIELD_DELAY quiet seconds ("shield_down" and "shield_up" events). A faction with no
 base, and no constructor that can afford one, is out; the last one left wins.
+
+Research (TECHS, World.research) unlocks the rest: a faction starts with miners, constructors, fighters and
+gunships, and researches frigate and cruiser hulls, its race's own ship, more shipyard parts (railguns,
+missiles, lances, afterburners, regenerating shields...) and better tiers of every part (Mk II, Mk III), one
+tech at a time, paid up front. Its shipyard designs (procibattle.shipyard, World.add_design) then train like
+any ship, by name: a design of a hull it can train, with parts it has researched, flies as that ship kind
+with numbers scaled by how the design compares with the class's stock loadout. The AIs research their race's
+way and refit their warships to each new tier.
 
 Races (RACES) change how a faction's ships and economy work: humans, furrians (fast), robots (tough, quick
 factories) and horrors (cheap hulls that mend themselves). Each has a ship and a planet building of its own
@@ -37,6 +47,7 @@ import random
 
 from . import fleet
 from . import galaxy as G
+from . import shipyard as SY
 
 RESOURCES = ("alloy", "energy")
 SYSTEM_RADIUS = 1000.0
@@ -139,6 +150,49 @@ SURFACE = {"human": {"mine": ("landing/outpost", "drill_rig"), "power": ("landin
                      "defense": ("rts/building", "gun_turret"), "trade_port": ("rts/building", "depot")},
            "other": {"mine": "workshop", "power": "granary", "defense": "tower", "lodge": "hall",
                      "foundry": "landmark", "hive": "temple"}}
+# research (World.research): what each tech costs (alloy, energy), its seconds, the techs it needs first, and what
+# it unlocks: hulls (ship kinds a base can train; "own" is the race's own ship), parts (procibattle.shipyard
+# families the shipyard may fit) or tier (the best Mk of every part)
+TECHS = {
+    "frigate": dict(label="Frigate hulls", cost=(250, 150), time=40, needs=[], hulls=["frigate"],
+                    about="The line of battle: frigates at every base"),
+    "cruiser": dict(label="Cruiser hulls", cost=(600, 350), time=70, needs=["frigate"], hulls=["cruiser"],
+                    about="Slow, long-ranged, hard to kill"),
+    "own": dict(label="Race ship", cost=(450, 250), time=55, needs=["frigate"], hulls=["own"],
+                about="Your race's own ship"),
+    "railgun": dict(label="Railguns", cost=(150, 100), time=30, needs=[], parts=["railgun"],
+                    about="Slow, long-ranged slugs for weapon slots"),
+    "missiles": dict(label="Missile racks", cost=(180, 120), time=35, needs=[], parts=["missiles"],
+                     about="Guided missiles: hard-hitting and long-ranged"),
+    "flak": dict(label="Flak turrets", cost=(120, 80), time=25, needs=[], parts=["flak"],
+                 about="Short-ranged bursts that stop fighters"),
+    "lance": dict(label="Lances", cost=(400, 300), time=60, needs=["railgun", "frigate"], parts=["lance"],
+                  about="Heavy beam turrets for M and L hulls"),
+    "afterburner": dict(label="Afterburners", cost=(140, 100), time=30, needs=[], parts=["afterburner"],
+                        about="More push for much more power"),
+    "ion_drive": dict(label="Ion drives", cost=(120, 80), time=25, needs=[], parts=["ion_drive"],
+                      about="Light, frugal engines"),
+    "regen_shield": dict(label="Regenerating shields", cost=(160, 120), time=35, needs=[], parts=["regen_shield"],
+                         about="Shields that come back by themselves"),
+    "ablative": dict(label="Ablative armour", cost=(100, 60), time=25, needs=[], parts=["ablative"],
+                     about="Lighter armour plates"),
+    "repair": dict(label="Repair bays", cost=(200, 150), time=40, needs=[], parts=["repair_bay", "tractor"],
+                   about="Hulls that mend in flight, and tractor beams"),
+    "hangar": dict(label="Hangars", cost=(350, 200), time=50, needs=["cruiser"], parts=["hangar", "drone_bay"],
+                   about="Hangars and drone bays for big hulls"),
+    "antimatter": dict(label="Antimatter cores", cost=(450, 350), time=70, needs=["mk2"], parts=["antimatter"],
+                       about="Far more power for less weight"),
+    "cloak": dict(label="Cloaks", cost=(500, 400), time=80, needs=["mk2"], parts=["cloak"],
+                  about="Hides a ship while it holds its fire"),
+    "mk2": dict(label="Mk II parts", cost=(500, 300), time=60, needs=[], tier=2,
+                about="Every part you know, a tier better"),
+    "mk3": dict(label="Mk III parts", cost=(1100, 700), time=100, needs=["mk2"], tier=3,
+                about="The best of every part"),
+}
+START_HULLS = ["miner", "constructor", "fighter", "gunship"]
+START_PARTS = ["blaster", "turret", "thruster", "fusion", "deflector", "plating", "sensor", "drill", "cargo_pod",
+               "wings"]
+
 BASE = dict(cost=(800, 300), time=55, shield=1500, hp=4500, dps=60, range=320, alloy=2.0, energy=1.4,
             orbital="shipyard", label="Base", queue=5)
 COLOURS = [(70, 150, 240), (230, 80, 70), (90, 200, 110), (240, 190, 60)]
@@ -276,8 +330,9 @@ class Unit(Thing):
     """A ship: kind (UNITS), owner (a Faction), system, pos, hp; order (a dict or None); lane (while
     crossing one: {"a", "b", "t", "time"}); target (what it's firing at, or None); cargo (miners)."""
 
-    def __init__(self, world, uid, kind, owner, system, pos):
-        spec, race = UNITS[kind], owner.traits
+    def __init__(self, world, uid, kind, owner, system, pos, design=None):
+        spec, race = owner.spec(design or kind), owner.traits
+        self.design = design                  # the name of its design (Faction.designs), or None: stock
         self.world, self.id, self.kind, self.owner = world, uid, kind, owner
         self.system, self.pos = system, (float(pos[0]), float(pos[1]))
         self.max_hp = self.hp = spec["hp"] * race["hp"]
@@ -360,6 +415,14 @@ class Faction:
         self.player, self.out = player, False
         self.ai = None if player else AI(world, self)
         self.mined = self.lost = self.killed = 0
+        self.known = set()                    # techs researched (TECHS)
+        self.research = None                  # [tech, seconds into it] while one is being researched
+        self.hulls = set(START_HULLS)         # ship kinds its bases may train
+        self.families = set(START_PARTS)      # shipyard part families it may fit
+        if self.look["style"] == "grown":     # grown hulls carry regenerating shields from the start
+            self.families.add("regen_shield")
+        self.tier = 1                         # the best Mk of its parts
+        self.designs = {}                     # name -> {"design", "kind", "spec", "stats"} (add_design)
 
     def units(self, kind=None, system=None):
         return [u for u in self.world.units if u.owner is self and (kind is None or u.kind == kind)
@@ -374,11 +437,65 @@ class Faction:
                 if b.owner is self and (kind is None or b.kind == kind)]
 
     def can_build(self, kind):
-        """Whether this race may build a ship or a planet building (each race has one of each of its own)."""
+        """Whether this race may build a ship or a planet building (each race has one of each of its own); a ship
+        also needs its hull researched (hulls), a design its kind's."""
+        if kind in self.designs:
+            return self.can_build(self.designs[kind]["kind"])
         spec = UNITS.get(kind) or BUILDINGS.get(kind)
         if spec is None:
             return False
-        return not spec.get("race") or spec["race"] == self.race
+        if spec.get("race") and spec["race"] != self.race:
+            return False
+        return kind not in UNITS or kind in self.hulls
+
+    def spec(self, entry):
+        """The numbers of a ship kind (UNITS) or of one of its designs (by name)."""
+        if entry in self.designs:
+            return self.designs[entry]["spec"]
+        return UNITS[entry]
+
+    def kind_of(self, entry):
+        """The ship kind a queue entry (a kind or a design's name) trains."""
+        return self.designs[entry]["kind"] if entry in self.designs else entry
+
+    def label_of(self, entry):
+        return entry if entry in self.designs else UNITS[entry]["label"]
+
+    # ------------------------------------------------------------------ research and designs
+    def techs(self):
+        """Techs it could research now: not known, not under way, with what they need known."""
+        busy = self.research[0] if self.research else None
+        return [t for t, spec in TECHS.items() if t not in self.known and t != busy
+                and all(n in self.known for n in spec["needs"])]
+
+    def parts(self):
+        """The shipyard part ids it may fit: its families, in every size, up to its tier."""
+        return {pid for pid, p in SY.PARTS.items() if p["family"] in self.families and p["tier"] <= self.tier}
+
+    def classes(self):
+        """The hull classes (procibattle.fleet) its shipyard may design: those of the ship kinds it can train."""
+        return [UNITS[k]["ship"] for k in self.unit_kinds()]
+
+    def kind_for(self, cls):
+        """The ship kind a hull class flies as (a frigate design is a frigate), or None."""
+        return next((k for k in self.unit_kinds() if UNITS[k]["ship"] == cls), None)
+
+    def stock(self, kind, tier=1):
+        """A shipyard design of a ship kind's own loadout, in the race's style."""
+        return SY.stock(UNITS[kind]["ship"], style=self.look["style"], trim=self.look["trim"],
+                        glow=self.look["glow"], seed=self.index, tier=tier, name=UNITS[kind]["label"])
+
+    def problems(self, design):
+        """Why a design can't be added (an empty list if it can): a hull it can't train, parts it hasn't
+        researched, or whatever stops it flying (procibattle.shipyard.validate)."""
+        out = []
+        if self.kind_for(design.get("class")) is None:
+            out.append(f"{design.get('class')} hulls aren't researched")
+        allowed = self.parts()
+        missing = sorted({p["id"] for _, p in SY.installed(design) if p["id"] not in allowed})
+        if missing:
+            out.append("not researched: " + ", ".join(SY.part(m)["name"] for m in missing))
+        return out + SY.validate(design)
 
     def unit_kinds(self):
         return [k for k in UNITS if self.can_build(k)]
@@ -408,6 +525,11 @@ class Faction:
         e = sum(BASE["energy"] for _ in self.bases()) + sum(BUILDINGS[b.kind]["energy"] for b in self.buildings()
                                                             if b.built)
         return a * m, e * m
+
+    def best(self, kind):
+        """The design to train for a ship kind: the newest of its designs, or the kind itself."""
+        names = [n for n, d in self.designs.items() if d["kind"] == kind]
+        return names[-1] if names else kind
 
     def strength(self, system=None):
         return sum(u.dps * (u.hp + u.shield) for u in self.world.units if u.owner is self and u.dps > 0
@@ -460,8 +582,8 @@ class World:
         return next((f for f in self.factions if f.player), None)
 
     # ------------------------------------------------------------------ things
-    def spawn(self, kind, owner, system, pos):
-        u = Unit(self, self._next_id, kind, owner, system, pos)
+    def spawn(self, kind, owner, system, pos, design=None):
+        u = Unit(self, self._next_id, kind, owner, system, pos, design)
         self._next_id += 1
         self.units.append(u)
         return u
@@ -545,15 +667,16 @@ class World:
         raise ValueError(f"unknown order {kind!r}")
 
     def train(self, base, kind):
-        """Queues a ship at a base (paid now); False if it can't be paid for, the queue is full, the faction's race
-        can't build it or the faction already has UNIT_CAP ships."""
-        if kind not in UNITS:
-            raise ValueError(f"unknown ship {kind!r}: use one of {sorted(UNITS)}")
+        """Queues a ship at a base (paid now): a ship kind, or the name of one of the faction's designs. False if
+        it can't be paid for, the queue is full, the hull isn't researched, the faction's race can't build it or
+        the faction already has UNIT_CAP ships."""
         f = base.owner
+        if kind not in UNITS and kind not in f.designs:
+            raise ValueError(f"unknown ship {kind!r}: use one of {sorted(UNITS)} or a design's name")
         if not f.can_build(kind) or not base.alive or not base.built or len(base.queue) >= BASE["queue"]:
             return False
         own = sum(1 for u in f.units() if u.parent is None) + sum(len(b.queue) for b in f.bases(built=None))
-        if own >= UNIT_CAP or not f.pay(f.cost(*UNITS[kind]["cost"])):
+        if own >= UNIT_CAP or not f.pay(f.cost(*f.spec(kind)["cost"])):
             return False
         base.queue.append(kind)
         return True
@@ -563,12 +686,77 @@ class World:
         if not base.queue:
             return False
         kind = base.queue.pop(k)
-        a, e = base.owner.cost(*UNITS[kind]["cost"])
+        a, e = base.owner.cost(*base.owner.spec(kind)["cost"])
         base.owner.alloy += a
         base.owner.energy += e
         if k in (0, -len(base.queue) - 1):
             base.progress = 0.0
         return True
+
+    def research(self, faction, tech):
+        """Starts researching a tech (TECHS), paid now; False if it can't: already known or under way, another
+        one under way, what it needs isn't known, or it can't be paid for."""
+        if tech not in TECHS:
+            raise ValueError(f"unknown tech {tech!r}: use one of {sorted(TECHS)}")
+        f = faction
+        if f.research is not None or tech not in f.techs() or not f.pay(f.cost(*TECHS[tech]["cost"])):
+            return False
+        f.research = [tech, 0.0]
+        return True
+
+    def stop_research(self, faction):
+        """Stops the research under way and gives its cost back."""
+        f = faction
+        if f.research is None:
+            return False
+        a, e = f.cost(*TECHS[f.research[0]]["cost"])
+        f.alloy += a
+        f.energy += e
+        f.research = None
+        return True
+
+    def learn(self, faction, tech):
+        """Gives a faction a tech at once (research finishing, or a game's or a test's head start)."""
+        f, spec = faction, TECHS[tech]
+        f.known.add(tech)
+        f.hulls.update(RACES[f.race]["unit"] if h == "own" else h for h in spec.get("hulls", ()))
+        f.families.update(spec.get("parts", ()))
+        f.tier = max(f.tier, spec.get("tier", 1))
+        if f.research and f.research[0] == tech:
+            f.research = None
+        self._event("researched", f, tech)
+
+    def add_design(self, faction, design, name=None):
+        """Adds a shipyard design (procibattle.shipyard, standard or voxel) to what a faction's bases can train,
+        under its name (made unique); returns the name, or None if the faction can't fly it (Faction.problems).
+        Its numbers scale its kind's (UNITS) by how the design compares with the class's stock loadout: hull,
+        shield, damage, range and speed; its cost and build time by its price."""
+        f = faction
+        if f.problems(design):
+            return None
+        kind = f.kind_for(design["class"])
+        base = UNITS[kind]
+        st = SY.stats(design)
+        s0 = SY.stats(SY.stock(design["class"], style=design.get("style", f.look["style"])))
+
+        def ratio(k):
+            return st[k] / s0[k] if s0[k] else (1.0 if not st[k] else 1.5)
+        rng = [w["range"] for w in st["weapons"]] or [0]
+        rng0 = [w["range"] for w in s0["weapons"]] or [1]
+        price = max(0.3, st["cost"] / max(1.0, s0["cost"]))
+        spec = dict(base, hp=base["hp"] * ratio("hull"), shield=base.get("shield", 0) * ratio("shield"),
+                    dps=base["dps"] * ratio("dps"), range=base["range"] * max(0.5, max(rng) / max(1, max(rng0))),
+                    speed=base["speed"] * ratio("speed"),
+                    cost=(int(base["cost"][0] * price), int(base["cost"][1] * price)),
+                    time=round(base["time"] * price ** 0.5, 1))
+        name = str(name or design.get("name") or base["label"])
+        while name in UNITS or name in f.designs:
+            head, _, tail = name.rpartition(" ")
+            name = f"{head} {int(tail) + 1}" if head and tail.isdigit() else f"{name} 2"
+        d = dict(design, name=name)
+        f.designs[name] = {"design": d, "kind": kind, "spec": spec, "stats": st}
+        self._event("designed", f, name)
+        return name
 
     def demolish(self, building):
         """Pulls down a building (its owner gets half its cost back); False if it's gone already."""
@@ -595,6 +783,11 @@ class World:
             a, e = f.income()
             f.alloy += a * dt
             f.energy = max(0.0, f.energy + e * dt)
+        for f in self.factions:
+            if f.research is not None and not f.out:
+                f.research[1] += dt
+                if f.research[1] >= TECHS[f.research[0]]["time"]:
+                    self.learn(f, f.research[0])
         for s in self.systems:
             b = s.lagrange.base
             if b is not None and b.alive and b.built:
@@ -669,13 +862,15 @@ class World:
         if not b.queue:
             b.progress = 0.0
             return
-        kind = b.queue[0]
+        entry = b.queue[0]
+        f = b.owner
         b.progress += dt
-        if b.progress >= UNITS[kind]["time"] * b.owner.traits["build"]:
+        if b.progress >= f.spec(entry)["time"] * f.traits["build"]:
             b.queue.pop(0)
             b.progress = 0.0
             x, z = _polar(b.size + 20.0, self.rng.uniform(0, 360))
-            u = self.spawn(kind, b.owner, b.system, (b.pos[0] + x, b.pos[1] + z))
+            design = entry if entry in f.designs else None
+            u = self.spawn(f.kind_of(entry), f, b.system, (b.pos[0] + x, b.pos[1] + z), design)
             if b.rally is not None:
                 self.order([u], "move", system=b.rally[0], pos=b.rally[1])
             elif u.role == "miner":
@@ -1005,7 +1200,52 @@ class AI:
             return
         self._economy(bases)
         self._builders(bases)
+        self._research()
+        self._designs()
         self._fleet(bases)
+
+    def _plan(self):
+        """What it researches, in order: the hulls its mix needs, then better parts."""
+        mix = self.style.get("mix") or {}
+        own = RACES[self.f.race]["unit"]
+        out = []
+        if any(k in mix for k in ("frigate", "cruiser", own)):
+            out += ["frigate", "own"] if own in mix else ["frigate"]
+        if "cruiser" in mix:
+            out.append("cruiser")
+        out += ["mk2", "regen_shield", "railgun", "ablative", "missiles", "mk3"]
+        if "cruiser" in mix:
+            out.append("lance")
+        return out
+
+    def _research(self):
+        """Starts the next tech in its plan after the first minute; it saves up for that one rather than skipping
+        ahead, and, once it has a few warships, trains no more until it can pay for it."""
+        w, f = self.w, self.f
+        self.saving = None
+        if f.research is not None or w.time < 60.0:
+            return
+        for t in self._plan():
+            if t in f.known:
+                continue
+            if t in f.techs():
+                cost = f.cost(*TECHS[t]["cost"])
+                if not w.research(f, t):
+                    self.saving = cost              # the fleet waits while it saves up (see _fleet)
+            return
+
+    def _designs(self):
+        """With a better tier of parts, it refits each warship kind it trains to the new tier (a design)."""
+        w, f = self.w, self.f
+        done = getattr(self, "_designed", set())
+        self._designed = done
+        if f.tier < 2:
+            return
+        for k in f.unit_kinds():
+            if UNITS[k]["role"] != "warship" or (k, f.tier) in done:
+                continue
+            done.add((k, f.tier))
+            w.add_design(f, f.stock(k, tier=f.tier), f"{UNITS[k]['label']} {SY.TIER_NAMES[f.tier]}")
 
     def _economy(self, bases):
         f = self.f
@@ -1070,15 +1310,18 @@ class AI:
             mix = self.style.get("mix") or {"fighter": 1, "gunship": 2, "frigate": 2, "cruiser": 1}
             kinds = [k for k in mix if f.can_build(k)]
             self._next = self.rng.choices(kinds, [mix[k] for k in kinds])[0]
-        if not f.can_pay(f.cost(*UNITS[self._next]["cost"])):
+        best = f.best(self._next)               # its newest design of that kind, if it has one
+        if not f.can_pay(f.cost(*f.spec(best)["cost"])):
             return None
-        kind, self._next = self._next, None
-        return kind
+        self._next = None
+        return best
 
     def _fleet(self, bases):
         w, f = self.w, self.f
+        ships = [u for u in f.units() if u.dps > 0]
+        saving = getattr(self, "saving", None) and len(ships) >= 4
         for b in bases:
-            if len(b.queue) < 2:
+            if len(b.queue) < 2 and not saving:
                 kind = self._pick()
                 if kind:
                     w.train(b, kind)

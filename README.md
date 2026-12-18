@@ -2740,6 +2740,24 @@ Ships (`UNITS`) are the miner, constructor, fighter, gunship, frigate and cruise
 a `procibattle.fleet` class, and `Faction.look` (from `fleet.faction`) gives its model refs in the
 race's style.
 
+Research and designs. A faction starts with miners, constructors, fighters and gunships and the basic
+shipyard parts. `w.research(faction, tech)` pays for a tech (`TECHS`) and works on it, one at a time
+(`stop_research` gives the cost back). Techs unlock frigate and cruiser hulls, the race's own ship, more
+parts (railguns, missiles, flak, lances, afterburners, ion drives, regenerating shields, ablative armour,
+repair bays, hangars, antimatter cores, cloaks) and the Mk II and Mk III tiers of every part. Some need
+others first (`faction.techs()` lists what can be started). A `procibattle.shipyard` design of a hull the
+faction can train, with parts it has researched (`faction.problems(design)` says what's missing), becomes
+trainable by name with `w.add_design(faction, design, name)`. It flies as that ship kind, with hull, shield,
+damage, range and speed scaled by how it compares with the class's stock loadout, and costs more or less by
+its price. The AIs research their race's way and refit their warships to each new tier.
+
+```python
+w.research(me, "frigate")                              # ("researched", me, "frigate") when done
+d = sy.fit(me.stock("gunship"), "weapon1", "railgun_s1")    # after researching railguns
+name = w.add_design(me, d, "Longshot")                 # None if it can't fly it
+w.train(me.bases()[0], name)
+```
+
 Ships, bases and defence batteries carry shields (`shield`, `max_shield`). A shield takes damage
 before the hull, and comes back at a tenth of its strength a second once the thing has gone
 `SHIELD_DELAY` seconds without a hit. `soaked` adds up what the shield took, so a view can light the
