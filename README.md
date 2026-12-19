@@ -5,6 +5,9 @@ gives you units, buildings, scenery, textures, maps, effects, UI, sound effects,
 whole factions, all in one consistent style. On top of that, [asset kits](#asset-kits) add
 low-poly asset sets for other games in the same style, starting with modular roads and a city.
 
+Free for non-commercial use, and for commercial use up to US$1,000 of revenue; games and apps made with
+[Andopy](https://github.com/balrogbob/Andopy) use it royalty-free. See [License](#license).
+
 ![every unit](docs/units.png)
 
 | Generator | Module | Makes | Needs |
@@ -4579,3 +4582,21 @@ The tests check that:
 The GLB and glTF files pass the Khronos glTF validator with no errors or warnings. The bundles
 were also loaded in Godot 4.3 (sprite frames, tile sets, maps, GLB animations), in raylib 6.2
 (skinned animation), in pygame with pytmx, and the C headers compile with `gcc -Wall -Wextra`.
+
+## License
+
+Procibattle is source-available under the [Procibattle License](LICENSE), not an open-source license.
+
+- **Non-commercial use** of the code and of everything it generates is free.
+- **Commercial use** is free until your products together have earned US$1,000 (counted over their
+  whole lifetime, before costs). After that, any further commercial use needs a commercial license.
+- **Andopy products are royalty-free.** Games, apps and other programs written in
+  [Andopy](https://github.com/balrogbob/Andopy) may use the generated assets commercially, with no
+  revenue limit and no royalties.
+- **Never allowed without a separate license:** selling or sharing the assets as assets (asset packs,
+  libraries, templates, exported files), or a wrapper around them. That covers a "game", viewer or
+  exporter whose real purpose is to hand out the assets, or a thin Andopy app made only to qualify
+  for the Andopy exception. Splitting products or companies to stay under the limit doesn't count either.
+
+The [LICENSE](LICENSE) file is the full text. If you're not sure whether a use is allowed, or you need a
+commercial license, get in touch through [GitHub](https://github.com/balrogbob).
