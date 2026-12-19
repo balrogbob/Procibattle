@@ -1924,3 +1924,58 @@ PENNANT = register_layout(Layout(
              "ticket_sign", "booth_sign", "painted_backdrop", "checker", "bunting", "harlequin", "target",
              "candy_stripe", "midway_paint"},
     cutout={"bunting"}))
+
+
+# --------------------------------------------------------------------------- arcade (tower defence and shoot-em-up kits)
+
+ARCADE_SHARED = [
+    "metal", "steel", "gunmetal", "chrome", "brass", "copper", "iron", "rust", "concrete", "stone", "brick", "planks",
+    "oak", "dark_wood", "grass", "dirt", "gravel", "sand", "water", "lava", "ash", "snow", "ice", "glass",
+    "lamp_amber", "lamp_red", "lamp_white", "neon_cyan", "neon_pink", "neon_yellow", "glow", "fire", "steam", "hazard",
+    "rubber", "white_paint", "paint_red", "paint_blue", "paint_green", "paint_yellow", "paint_black", "bone",
+    "crystal", "marble", "gold", "gold_pile", "canvas", "thatch", "roof_tile", "cobble", "flagstone", "moss", "rock",
+    "basalt", "magma", "sandstone", "dry_grass", "asphalt", "roof_tar", "circuit", "panel_tech", "panel_dark",
+    "panel_light", "plate_bolted", "tread_plate", "hull_plate", "hull_plate_dark", "energy_blue", "energy_green",
+    "energy_red", "energy_violet", "thruster", "engine_glow", "armour_red", "armour_blue", "rune_glow", "magic_blue",
+    "magic_purple", "frost", "tesla_arc", "copper_coil", "cable", "grate", "banner_blue", "banner_red", "solar_panel",
+    "screen", "star_white", "cloth_red", "cloth_blue", "visor", "leaves",
+]
+
+ARCADE_COLOURS = {
+    # tower defence
+    "td_path": (170, 140, 100), "build_pad": (150, 146, 136), "spawn_swirl": (150, 60, 200),
+    "range_ring": (120, 220, 255), "crystal_core": (90, 200, 255), "upgrade_star": (240, 200, 60),
+    "arcane_stone": (70, 66, 96),
+    # shoot-em-up
+    "hull_hero": (226, 232, 240), "hull_foe": (170, 40, 46), "hull_boss": (96, 60, 130), "cockpit": (40, 90, 140),
+    "shot_yellow": (255, 230, 90), "shot_pink": (255, 90, 190), "laser_cyan": (110, 240, 255),
+    "plasma_green": (120, 255, 120), "missile_body": (230, 230, 226), "explosion": (255, 160, 40),
+    "power_weapon": (220, 60, 50), "power_shield": (60, 140, 230), "power_speed": (60, 200, 90),
+    "power_bomb": (240, 180, 40), "power_life": (240, 90, 140), "score_gem": (140, 255, 230),
+    "ocean_deep": (24, 70, 120), "canopy_top": (50, 110, 50), "rooftops": (120, 110, 104),
+    "station_deck": (110, 116, 126), "starfield": (8, 8, 20), "nebula": (60, 30, 90), "asteroid": (96, 88, 80),
+    "boss_eye": (255, 60, 60),
+}
+
+ARCADE_SLOTS = ARCADE_SHARED + list(ARCADE_COLOURS)
+
+
+def _arcade_colours():
+    out = {}
+    for lay in LAYOUTS.values():
+        out.update({k: v for k, v in lay.colours.items() if k in ARCADE_SHARED and k not in out})
+    out.update(ARCADE_COLOURS)
+    return out
+
+
+ARCADE = register_layout(Layout(
+    "arcade", ARCADE_SLOTS, 8, 16, _arcade_colours(),
+    unlit={"fire", "glow", "lamp_amber", "lamp_red", "lamp_white", "neon_cyan", "neon_pink", "neon_yellow", "steam",
+           "lava", "magma", "energy_blue", "energy_green", "energy_red", "energy_violet", "engine_glow", "thruster",
+           "rune_glow", "tesla_arc", "spawn_swirl", "crystal_core", "shot_yellow", "shot_pink",
+           "laser_cyan", "plasma_green", "explosion", "score_gem", "starfield", "nebula", "boss_eye"},
+    graphic={"brick", "circuit", "hazard", "panel_tech", "plate_bolted", "tread_plate", "hull_plate", "grate",
+             "banner_blue", "banner_red", "solar_panel", "screen", "roof_tile", "build_pad", "range_ring",
+             "upgrade_star", "hull_hero", "hull_foe", "hull_boss", "missile_body", "power_weapon", "power_shield",
+             "power_speed", "power_bomb", "power_life", "rooftops", "station_deck"},
+    cutout={"range_ring"}))

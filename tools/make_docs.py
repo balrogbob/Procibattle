@@ -145,6 +145,7 @@ def main():
     salvage_docs()
     heritage_docs()
     pennant_docs()
+    arcade_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -649,6 +650,34 @@ def pennant_docs():
                for k, v in (("sail", "harbour"), ("sail", "pirate_cove"), ("sail", "shipwreck_beach"),
                             ("carnival", "midway"), ("carnival", "fairground"), ("carnival", "circus"))]
     save("pennant_patches.png", grid(patches, 3, 0))
+
+
+def arcade_docs():
+    arc = texgen.atlas_image(layout="arcade", tile=64)
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    save("arcade_atlas.png", grid([texgen.atlas_image(layout="arcade", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+
+    def shots(aid, size, elevation=25, **params):
+        a = registry.get(aid)
+        return [render.render(a.build(v, 1, **params), folk if a.layout == "folk" else arc, size, 35, elevation,
+                              shadow="under") for v in a.variants]
+    towers = [render.render(registry.build("towerdefence/tower", v, 0, level=lv), arc, 220, 35, 25, shadow="under")
+              for v in ("arrow", "cannon", "tesla", "missile") for lv in (1, 2, 3)]
+    save("td_towers.png", render.contact_sheet(shots("towerdefence/tower", 220) + towers, 8))
+    save("td_creeps.png", render.contact_sheet(shots("towerdefence/creep", 200), 8))
+    save("td_parts.png", render.contact_sheet(shots("towerdefence/tile", 150, 40) + shots("towerdefence/prop", 150)
+                                              + shots("towerdefence/projectile", 150), 9))
+    maps = [render.render(registry.build("towerdefence/map", v, 1), arc, 380, 35, 50) for v in ("meadow", "desert",
+                                                                                               "frost", "volcano")]
+    save("td_maps.png", grid(maps, 4, 0))
+    save("shmup_craft.png", render.contact_sheet(shots("shmup/ship", 200) + shots("shmup/enemy", 200)
+                                                 + shots("shmup/boss", 200), 8))
+    save("shmup_parts.png", render.contact_sheet(shots("shmup/pickup", 130, 10) + shots("shmup/bullet", 130, 10)
+                                                 + shots("shmup/backdrop", 130, 40), 10))
+    stages = [render.render(registry.build("shmup/stage", v, 1, length=64.0), arc, 300, 0, 60)
+              for v in ("ocean", "forest", "city", "space")]
+    save("shmup_stages.png", grid(stages, 4, 0))
 
 
 def cyber_docs():
@@ -1801,6 +1830,8 @@ if __name__ == "__main__":
         heritage_docs()
     elif sys.argv[1:] == ["pennant"]:
         pennant_docs()
+    elif sys.argv[1:] == ["arcade"]:
+        arcade_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:

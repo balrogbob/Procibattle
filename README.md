@@ -149,6 +149,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `gothic` | `heritage` (8x16), animals on `folk` | grave (7), structure (7), prop (12), plant (6), animal (5), ground (7), patch (4): see [Classical and gothic](#classical-and-gothic) |
 | `sail` | `pennant` (8x16), animals on `folk` | ship (7), building (7), prop (12), plant (4), animal (3), ground (6), patch (4): see [Age of sail and carnival](#age-of-sail-and-carnival) |
 | `carnival` | `pennant` (8x16) | ride (6), stall (8), tent (4), prop (10), ground (5), patch (3): see [Age of sail and carnival](#age-of-sail-and-carnival) |
+| `towerdefence` | `arcade` (8x16), creeps on `folk` | tower (8, at 3 levels), creep (8), tile (11), prop (8), projectile (8), map (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
+| `shmup` | `arcade` (8x16) | ship (4), enemy (8), boss (4), bullet (7), pickup (7), backdrop (6), stage (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -320,6 +322,19 @@ harlequin diamonds, a target and candy stripes. Bulbs, the marquee and the cryst
 are unlit.
 
 ![the pennant atlas, textured and flat](docs/pennant_atlas.png)
+
+The `arcade` layout (8x16) is shared by the tower defence and shoot-em-up kits. It keeps
+metals, stone, brick, woods and ground, water, lava, snow and ice, lamps, neon, flames and
+steam, paints, hazard stripes, tech panels and hull plates, energy colours, thrusters, magic
+glows, a tesla arc, copper coil, banners, screens and leaves. It adds a creep path, a build pad
+with corner marks, a spawn portal's swirl, a range ring (cut out), a defended crystal, an
+upgrade star and runed arcane stone; hero, foe and boss hulls, a cockpit canopy, yellow and
+pink shots, a cyan laser, green plasma, a missile's body, an explosion, five power-up badges
+(weapon, shield, speed, bomb and life), a score gem, the deep ocean, forest canopy and city
+rooftops seen from above, a station deck, a starfield, a nebula, an asteroid and a boss's
+eye. Glows, shots, the swirl, the crystal, stars and the eye are unlit.
+
+![the arcade atlas, textured and flat](docs/arcade_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -1100,6 +1115,68 @@ python -m procibattle kit --kits carnival --assets ride,patch --formats glb
 ![harbour buildings, props, plants and animals](docs/sail_harbour.png)
 ![rides and tents](docs/carnival_rides.png)
 ![stalls and props](docs/carnival_props.png)
+
+### Tower defence and shoot-em-up
+
+![tower defence maps on meadow, desert, frost and volcanic ground](docs/td_maps.png)
+
+Two arcade genres on the shared `arcade` atlas.
+
+The `towerdefence` kit is everything a lane defence game needs:
+
+- **`towerdefence/tower`**: arrow, cannon, mage, frost, tesla, mortar, laser and missile
+  towers on a 4 m cell. `level` (1 to 3) makes each taller and better armed, with a banner
+  and an upgrade badge. The head turns in `aim` (the mage's orb and the frost crystal spin).
+  There is a `muzzle` socket. `meta` holds `range`, `damage`, `rate`, `splash`, `slow`,
+  `chain`, `targets` (`ground`, `air` or `both`), `cost` and the `upgrade` price (none at
+  level 3).
+- **`towerdefence/creep`**: a slime, a runner, a brute, a bat, an armoured beetle, a swarmer,
+  a raptor and a boss on beast rigs (the `folk` atlas), with `hp`, `speed`, `armour`,
+  `bounty`, `lives` (taken at the core) and `flying` in `meta`.
+- **`towerdefence/tile`**: 4 m cells: path tiles (straight, corner, tee and cross, with
+  `meta["links"]`), a spawn and a goal, a build pad, open ground, rocks, trees and water.
+  `theme` is `meadow`, `desert`, `frost` or `volcano`.
+- **`towerdefence/prop`**: the crystal core to defend, which spins and glows; a spawn portal
+  whose swirl turns; a barricade; a spike trap whose spikes rise; a gold mine; a range ring 1 m
+  across, to scale to a tower's range; a banner; and crates.
+- **`towerdefence/projectile`**: an arrow, a cannonball, a magic orb, a frost shard,
+  lightning, a mortar shell, a laser and a missile, flying along +z.
+- **`towerdefence/map`**: a whole level `size` metres square. A path winds from a portal on
+  the west edge to the core on the east, with pads beside it and scenery. `meta["path"]`
+  gives the waypoints at each turn, `meta["pads"]` the pad centres, `meta["grid"]` each cell
+  (`path`, `pad`, `open` or `blocked`) and `meta["waves"]` the waves (which creeps, how many,
+  how far apart and how much tougher; a boss every sixth wave).
+
+The `shmup` kit is a scrolling shooter seen from above, flying along +z:
+
+- **`shmup/ship`**: the player's interceptor, striker, gunship and delta. Each rolls in
+  `bank` and has `muzzle_N`, `engine` and `shield` sockets. `meta` holds a small `hitbox`,
+  `speed`, `shots` and `bombs`; `paint` recolours the hull.
+- **`shmup/enemy`**: a drone, a fighter, a bomber, a turret pod whose gun turns, a kamikaze
+  dart, a carrier that launches drones, a saucer and a mine. Each has `hp`, `score`, `speed`,
+  a suggested `pattern` and `gun_N` sockets. They face -z, toward the player.
+- **`shmup/boss`**: a battleship, a ground fortress, a serpent whose ten segments sway, and a
+  mothership. Turrets turn in `attack` and the glowing `weak_point` is a socket. `meta` holds
+  `hp` and `phases`.
+- **`shmup/bullet`** and **`shmup/pickup`**: the player's shot, an enemy orb, a laser, a
+  spread shot, a missile, a bomb and a beam; weapon, shield, speed, bomb and life capsules, a
+  score gem and a coin that spin in `spin`.
+- **`shmup/backdrop`** and **`shmup/stage`**: 8 m squares of ocean, forest, city, desert,
+  station deck or space. A stage lays a strip of them 24 m wide and `length` metres long, with
+  ground turrets. `meta["waves"]` gives when each wave comes (metres of scroll), the enemy,
+  the count, its formation offsets and flight path, and the boss at the end.
+
+```
+python -m procibattle kit --kits towerdefence --assets tower --param level=3 --formats glb
+python -m procibattle kit --kits towerdefence,shmup --assets map,stage --formats glb
+```
+
+![towers, and four of them at each level](docs/td_towers.png)
+![creeps](docs/td_creeps.png)
+![tiles, props and projectiles](docs/td_parts.png)
+![player ships, enemies and bosses](docs/shmup_craft.png)
+![pickups, bullets and backdrops](docs/shmup_parts.png)
+![stages over ocean, forest, city and space](docs/shmup_stages.png)
 
 ### Cyber city
 
