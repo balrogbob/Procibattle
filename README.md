@@ -142,6 +142,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `railway` | `railway` (8x16) | track, loco, car, train, station, prop, ground, patch: see [Railways](#railways) |
 | `jungle` | `jungle` (8x16), animals on `folk` | tree, plant, ruin, camp, animal (7), critter (7), ground, patch: see [Jungle and swamp](#jungle-and-swamp) |
 | `swamp` | `jungle` (8x16), animals on `folk` | tree, plant, structure, prop, animal (3), ground, patch: see [Jungle and swamp](#jungle-and-swamp) |
+| `cave` | `cave` (8x16), animals on `folk` | cavern, tunnel, system, entrance, formation, crystal, fungus, mine, prop, animal (4), critter (6), ground: see [Natural caves](#natural-caves) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -258,6 +259,16 @@ green and banded snakeskin, tree frog and poison frog skin, and dragonfly and bu
 The will-o'-the-wisp glow is unlit.
 
 ![the jungle atlas, textured and flat](docs/jungle_atlas.png)
+
+The `cave` layout (8x16) is for the natural caves kit. It keeps the dungeon and work kit's cave
+walls and floors, wet stone, limestone, quartz, basalt, coal, ice, lava and glowing crystal and
+fungus, and adds flowstone, dripstone, calcite, shale, cave mud, guano, cave sand, rimstone pools,
+cave paintings and chalk marks; lake, pool and waterfall water and magma; green and violet
+glowcaps, glow moss and glowworms; amethyst, citrine and geode rind; iron, copper, gold and silver
+ore veins; mine timber and dynamite; and olm, cave fish, cricket, spider and crayfish skins.
+Lava, magma and everything that glows are unlit.
+
+![the cave atlas, textured and flat](docs/cave_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -761,6 +772,64 @@ python -m procibattle kit --kits jungle,swamp --assets patch --param size=64 --f
 ![temple ruins and camp gear](docs/jungle_ruins.png)
 ![jungle and swamp animals and critters](docs/jungle_wildlife.png)
 ![swamp buildings and props](docs/swamp_buildings.png)
+
+### Natural caves
+
+![eight cave systems: limestone, flooded, crystal, fungal, lava, ice, painted and a mine](docs/cave_systems.png)
+
+The `cave` kit carves caves out of solid rock (`procibattle.caves`: a signed-distance field over
+a 0.5 m lattice, smoothed together and meshed with surface nets). The carved pieces are rock
+shells seen from inside (`meta["faces"] == "inward"`; drawn with back faces culled, they show as
+cutaways from outside) with flat floors at `y = 0`, a `decor` part of formations, crystals and
+fungi that keeps a clear way along every passage, `light` sockets at the glowing things and a
+`water` part for lakes and lava (neither is a floor). Every opening is a 1.8 m tunnel (or a
+3.2 x 2.8 m mine drive) cut square across a 0.5 m grid point, so any two openings that face each
+other join exactly; their sockets have `kind` `"cave"` or `"mine"`. All of them can be walked
+with `procibattle.nav`.
+
+- **`cave/cavern`**: a grotto, a great hall, a lake, a crystal geode, a fungal grotto, a lava
+  cave, an ice cave and a painted cave. `exits` (0 to 4) opens tunnels through the -z, +z, +x and
+  -x sides (`exit_0`...), `size` sets the width; `centre` is a spawn point (on the shore of a
+  lake). The lake and lava caves have `meta["water_level"]` / `meta["lava_level"]`.
+- **`cave/tunnel`**: straight, bend (`hand`), slope (`rise`), fork, crossing, squeeze (a stoop:
+  `meta["crawl"]` is the height a walker needs), dead end and a stream, from `end_a` at the
+  origin facing -z; `length` and `style` (any cavern style) apply.
+- **`cave/system`**: a whole cave in a `size` square (24 to 96 m): chambers at several floor
+  levels joined by winding tunnels and ramps, an `entrance` through the -z side, a `spawn_N` in
+  every chamber, a `treasure` in the farthest and `meta["chambers"]`. Limestone, flooded (lakes),
+  crystal, fungal, lava, ice and painted caves, and a worked mine of drives, stopes and timber
+  sets with a rail line, an ore cart and ore piles.
+- **`cave/entrance`**: a cliff mouth, a hillside opening, a sinkhole with a rope ladder down to a
+  tunnel 6 m below (`meta["below"]`), a mine adit and a boarded-up adit. The `inside` socket
+  takes a tunnel, a cavern exit or a system's entrance.
+- **`cave/formation`**: stalagmite, stalactite, column, flowstone, curtain, soda straws, rimstone
+  pools, a boulder, rubble, icicles, an ice column, basalt columns and a lava vent (`height`).
+  Things that hang (`meta["hangs"]`) are built down from a roof point at `y = 0`.
+- **`cave/crystal`**: amethyst, quartz, citrine, glowing, a giant crystal, a geode, ice and a
+  wall cluster (`meta["wall"]`, standing out of a wall along +z). **`cave/fungus`**: three kinds of
+  glowcaps, a giant mushroom whose cap sways in `sway`, puffballs, shelf fungus (wall), glow moss
+  and glowworms (hanging); the glowing ones have `meta["glows"]` and a `light` socket.
+- **`cave/mine`**: a timber set, a gallery (`length`, `end_a` / `end_b`), a shaft (`length` sets
+  `meta["depth"]`), a headframe whose wheel and cage `wind`, an ore cart that rolls in `roll`
+  (`meta["kind"] == "vehicle"`), track, a winch, an ore vein, an ore pile (`ore`: iron, copper,
+  gold, silver, coal or gems), a dynamite crate, a lamp that swings in `swing` and a ladder.
+- **`cave/prop`**: a camp, a rope ladder (`length`), a lost explorer, a chest that opens in
+  `open`, a lantern, a cairn, bones, a plank bridge and an altar.
+- **`cave/animal`**: a bat, a giant bat, a cave bear and a giant salamander.
+  **`cave/critter`**: the olm and the cave fish `swim`, the cave cricket hops, the cave spider
+  (`venomous`) and the crayfish walk, and a bat roost hangs from the roof and stirs in `stir`.
+- **`ground`** tiles: cave floor, mud, guano, sand, gravel, calcite, basalt, blue ice, lava crust
+  with glowing cracks and a cave pool (`meta["water"]`).
+
+```sh
+python -m procibattle kit --kits cave --assets system --param size=64 --formats glb
+```
+
+![eight caverns](docs/cave_caverns.png)
+![cave entrances and tunnels](docs/cave_tunnels.png)
+![formations, crystals and fungi](docs/cave_formations.png)
+![mine gear and cave props](docs/cave_mines.png)
+![cave animals and critters](docs/cave_wildlife.png)
 
 ### Cyber city
 

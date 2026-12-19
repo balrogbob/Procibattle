@@ -141,6 +141,7 @@ def main():
     frost_docs()
     railway_docs()
     jungle_docs()
+    cave_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -568,6 +569,25 @@ def jungle_docs():
     patches = [render.render(registry.build(aid, v, 0, size=40), jung, 400, 35, 40)
                for aid in ("jungle/patch", "swamp/patch") for v in registry.get(aid).variants]
     save("jungle_patches.png", grid(patches, 5, 0))
+
+
+def cave_docs():
+    cav = texgen.atlas_image(layout="cave", tile=64)
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    save("cave_atlas.png", grid([texgen.atlas_image(layout="cave", tile=32, style=st)
+                                 for st in ("textured", "flat")], 2, 8))
+
+    def shots(names, size, elevation=22, skip=()):
+        return [render.render(a.build(v, 1), folk if a.layout == "folk" else cav, size, 35, elevation, shadow="under")
+                for a in registry.assets("cave") if a.name in names for v in a.variants if v not in skip]
+    save("cave_caverns.png", render.contact_sheet(shots(("cavern",), 300, 55), 4))
+    save("cave_tunnels.png", render.contact_sheet(shots(("tunnel", "entrance"), 240, 45), 7))
+    systems = [render.render(registry.build("cave/system", v, 1), cav, 360, 35, 60)
+               for v in registry.get("cave/system").variants]
+    save("cave_systems.png", grid(systems, 4, 0))
+    save("cave_formations.png", render.contact_sheet(shots(("formation", "crystal", "fungus"), 140), 10))
+    save("cave_mines.png", render.contact_sheet(shots(("mine", "prop"), 160, 25), 7))
+    save("cave_wildlife.png", render.contact_sheet(shots(("animal", "critter"), 140), 10))
 
 
 def cyber_docs():
@@ -1712,6 +1732,8 @@ if __name__ == "__main__":
         railway_docs()
     elif sys.argv[1:] == ["jungle"]:
         jungle_docs()
+    elif sys.argv[1:] == ["cave"]:
+        cave_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:
