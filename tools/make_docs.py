@@ -146,6 +146,7 @@ def main():
     heritage_docs()
     pennant_docs()
     arcade_docs()
+    leisure_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -678,6 +679,26 @@ def arcade_docs():
     stages = [render.render(registry.build("shmup/stage", v, 1, length=64.0), arc, 300, 0, 60)
               for v in ("ocean", "forest", "city", "space")]
     save("shmup_stages.png", grid(stages, 4, 0))
+
+
+def leisure_docs():
+    lei = texgen.atlas_image(layout="leisure", tile=64)
+    save("leisure_atlas.png", grid([texgen.atlas_image(layout="leisure", tile=32, style=st)
+                                    for st in ("textured", "flat")], 2, 8))
+
+    def shots(aid, size, elevation=25):
+        a = registry.get(aid)
+        return [render.render(a.build(v, 1), lei, size, 35, elevation, shadow="under") for v in a.variants]
+    save("fishing_catch.png", render.contact_sheet(shots("fishing/fish", 180, 15) + shots("fishing/tackle", 180), 10))
+    save("fishing_places.png", render.contact_sheet(shots("fishing/boat", 200) + shots("fishing/place", 200)
+                                                    + shots("fishing/plant", 200), 9))
+    save("fishing_spots.png", grid([render.render(registry.build("fishing/patch", v, 1), lei, 380, 35, 45)
+                                    for v in registry.get("fishing/patch").variants], 4, 0))
+    save("golf_holes.png", render.contact_sheet([render.render(registry.build("golf/hole", v, 1), lei, 300, 20, 55)
+                                                 for v in registry.get("golf/hole").variants], 6))
+    save("golf_course.png", render.contact_sheet(shots("golf/minigolf", 200, 40) + shots("golf/vehicle", 200)
+                                                 + shots("golf/building", 200), 7))
+    save("golf_gear.png", render.contact_sheet(shots("golf/gear", 150), 7))
 
 
 def cyber_docs():
@@ -1832,6 +1853,8 @@ if __name__ == "__main__":
         pennant_docs()
     elif sys.argv[1:] == ["arcade"]:
         arcade_docs()
+    elif sys.argv[1:] == ["leisure"]:
+        leisure_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:

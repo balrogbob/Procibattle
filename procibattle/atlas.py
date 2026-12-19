@@ -1979,3 +1979,56 @@ ARCADE = register_layout(Layout(
              "upgrade_star", "hull_hero", "hull_foe", "hull_boss", "missile_body", "power_weapon", "power_shield",
              "power_speed", "power_bomb", "power_life", "rooftops", "station_deck"},
     cutout={"range_ring"}))
+
+
+# --------------------------------------------------------------------------- leisure (fishing and golf kits)
+
+LEISURE_SHARED = [
+    "water", "reeds", "lily_pad", "mud", "sand", "wet_sand", "grass", "dry_grass", "moss", "rock", "pebbles", "gravel",
+    "dirt", "planks", "dark_wood", "oak", "weathered", "driftwood", "logs", "bark", "bark_birch", "leaves",
+    "pine", "pine_dark", "rope", "net", "canvas", "rubber", "cork", "brass", "steel", "chrome", "gunmetal",
+    "metal", "iron", "rust", "gold", "white_paint", "paint_red", "paint_blue", "paint_green", "paint_yellow",
+    "paint_black", "hull_white", "hull_red", "hull_green", "leather", "glass", "lamp_amber", "glow",
+    "fire", "flagstone", "brick", "stone", "plaster", "roof_tile", "thatch", "shingle", "wood_shingle", "siding",
+    "siding_blue", "siding_cream", "awning_green", "house_window", "front_door", "ice", "snow", "frozen_lake",
+    "fish_eye", "fin", "fish_belly", "scales_silver", "scales_blue", "scales_gold", "scales_green", "scales_red",
+    "crate", "barrel", "cloth_red", "stripes_red", "plastic_white", "plastic_black", "plastic_red",
+    "plastic_green", "felt_green", "turf", "asphalt", "concrete",
+    "menu_board",
+]
+
+# the fishing and golf kits' own (leisuretex.py)
+LEISURE_COLOURS = {
+    # fish skins
+    "trout_skin": (150, 140, 110), "bass_skin": (100, 124, 64), "pike_skin": (92, 112, 62), "carp_skin": (184, 144, 64),
+    "catfish_skin": (92, 86, 78), "perch_stripes": (176, 166, 72), "koi_skin": (240, 236, 230),
+    "sunfish_skin": (110, 140, 120),
+    # tackle and the water
+    "lure_spoon": (210, 190, 120), "lure_paint": (230, 200, 40), "bobber": (220, 40, 40), "tackle_green": (60, 110, 70),
+    "worm_pink": (200, 120, 120), "pond_water": (60, 92, 72), "river_water": (70, 112, 132), "dock_boards": (140, 130, 116),
+    "life_ring": (230, 96, 40), "bait_sign": (232, 222, 192), "ice_hole": (20, 40, 60),
+    # golf
+    "fairway": (92, 160, 60), "putting_green": (84, 172, 72), "rough": (70, 118, 50), "bunker_sand": (230, 214, 170),
+    "tee_box": (96, 168, 70), "golf_ball": (246, 246, 240), "golf_flag": (222, 40, 40), "hole_cup": (30, 30, 30),
+    "cart_body": (236, 234, 226), "golf_bag": (40, 80, 140), "club_head": (200, 200, 206), "grip_rubber": (40, 40, 40),
+    "scorecard": (240, 236, 220), "yardage_post": (240, 240, 240), "minigolf_felt": (40, 150, 80),
+    "mini_bumper": (220, 180, 40), "windmill_sail": (230, 220, 200), "driving_mat": (60, 124, 60),
+}
+
+LEISURE_SLOTS = LEISURE_SHARED + list(LEISURE_COLOURS)
+
+
+def _leisure_colours():
+    out = {}
+    for lay in LAYOUTS.values():
+        out.update({k: v for k, v in lay.colours.items() if k in LEISURE_SHARED and k not in out})
+    out.update(LEISURE_COLOURS)
+    return out
+
+
+LEISURE = register_layout(Layout(
+    "leisure", LEISURE_SLOTS, 8, 16, _leisure_colours(),
+    unlit={"fire", "glow", "lamp_amber"},
+    graphic={"brick", "roof_tile", "menu_board", "stripes_red", "perch_stripes", "koi_skin", "lure_paint", "bobber",
+             "life_ring", "bait_sign", "golf_flag", "hole_cup", "golf_bag", "scorecard", "yardage_post", "mini_bumper",
+             "windmill_sail", "driving_mat", "fairway", "tee_box"}))

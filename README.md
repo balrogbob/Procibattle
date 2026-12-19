@@ -151,6 +151,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `carnival` | `pennant` (8x16) | ride (6), stall (8), tent (4), prop (10), ground (5), patch (3): see [Age of sail and carnival](#age-of-sail-and-carnival) |
 | `towerdefence` | `arcade` (8x16), creeps on `folk` | tower (8, at 3 levels), creep (8), tile (11), prop (8), projectile (8), map (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
 | `shmup` | `arcade` (8x16) | ship (4), enemy (8), boss (4), bullet (7), pickup (7), backdrop (6), stage (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
+| `fishing` | `leisure` (8x16) | fish (8), tackle (12), boat (4), place (8), plant (6), ground (8), patch (4): see [Fishing and golf](#fishing-and-golf) |
+| `golf` | `leisure` (8x16) | hole (6), minigolf (6), gear (14), vehicle (3), building (5): see [Fishing and golf](#fishing-and-golf) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -335,6 +337,19 @@ rooftops seen from above, a station deck, a starfield, a nebula, an asteroid and
 eye. Glows, shots, the swirl, the crystal, stars and the eye are unlit.
 
 ![the arcade atlas, textured and flat](docs/arcade_atlas.png)
+
+The `leisure` layout (8x16) is shared by the fishing and golf kits. It keeps grass, sand,
+mud, pebbles, water, ice and snow, woods, roofs, paints, cloth, metals and plastics, bark and
+leaves from the other atlases. It adds eight fish skins (a spotted trout with its pink band, a
+bass's dark stripe, a pike's pale beans, a carp's big scales, a mottled catfish, a barred
+perch, a patched koi and a sunfish's wavy lines), a hammered spoon, a painted lure, a float,
+a green tackle box, a worm, pond and river water, dock boards, a life ring, a bait sign and a
+hole in the ice; a striped fairway, a putting green, the rough, raked bunker sand, a tee box,
+a dimpled ball, the flag, the cup, a cart's body, a bag, a club head, a grip, a scorecard, a
+yardage post, minigolf felt, a bumper rail, a windmill sail and a driving range mat. Fire,
+glow and amber lamps are unlit.
+
+![the leisure atlas, textured and flat](docs/leisure_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -1177,6 +1192,60 @@ python -m procibattle kit --kits towerdefence,shmup --assets map,stage --formats
 ![player ships, enemies and bosses](docs/shmup_craft.png)
 ![pickups, bullets and backdrops](docs/shmup_parts.png)
 ![stages over ocean, forest, city and space](docs/shmup_stages.png)
+
+### Fishing and golf
+
+Two outdoor pastimes on the shared `leisure` atlas.
+
+The `fishing` kit:
+
+- **`fishing/fish`**: a trout, a bass, a pike, a carp, a catfish, a perch, a koi and a
+  sunfish. The tail swings in `swim` and the `mouth` socket takes a hook. `meta` holds this
+  fish's `weight`, the species' `weight_range`, `rarity`, `fight`, `habitat` (`lake`, `river` or
+  `pond`) and the `bait` it takes.
+- **`fishing/tackle`**: a rod and a fly rod whose tips bend in `cast` (the `tip_line` socket
+  is where the line leaves), a reel that turns in `reel`, a float, a spoon, a crankbait, a
+  popper, a landing net, a tackle box and a cooler whose lids open in `open`, a bait tin and a
+  bucket.
+- **`fishing/boat`**: a rowboat whose oars pull in `row`, a jon boat and a bass boat whose
+  outboard props turn in `run`, and a float tube. `meta["waterline"]` says how deep each sits
+  and there are `rod_N` sockets.
+- **`fishing/place`**: a dock and a fishing pier `length` metres long (with `shore` and `end`
+  sockets), a bait shop, an ice hut with a hole in its floor (`meta["hole"]`), a cleaning
+  table, a rod rack, a bench and a sign.
+- **`fishing/plant`** and **`fishing/ground`**: a willow, a birch, a pine, cattails, water
+  lilies and a bush (crowns sway in `sway`); 8 m tiles of shore grass, reeds, mud, pebbles, a
+  pond, a river, ice and snow.
+- **`fishing/patch`**: a lake shore, a river bank, a frozen lake with ice huts and a marina, `size`
+  metres square, with boats afloat and `meta["spots"]` marking where fish bite.
+
+The `golf` kit:
+
+- **`golf/hole`**: a par 3, 4 and 5, a dogleg each way and an island green, `length` metres
+  from the tee (at the origin) to the pin (up +z). Each has rough, a fairway, a raised tee box,
+  a green with its cup, bunkers, water and trees. The flag on its flagstick blows in `wind`.
+  `meta` holds `par`, `tee`, `pin`, `green_radius`, the `centre_line` to follow and the
+  `hazards`.
+- **`golf/minigolf`**: straight, L-bend, zigzag, windmill (its sails turn in `run`), ramp and
+  castle holes on 1.5 m cells, with `tee` and `cup` sockets and a `par`.
+- **`golf/gear`**: a ball, a tee, a driver, an iron, a wedge and a putter (with `grip` and
+  `face` sockets and their `carry` and `loft` in `meta`), a bag, a flagstick, a ball washer, a
+  tee marker, a yardage post, a rake, a bench and a bucket of balls.
+- **`golf/vehicle`**: a cart, a utility cart and a greens mower whose wheels turn in `drive`.
+- **`golf/building`**: a clubhouse, a pro shop, a halfway hut, a five-bay driving range and a
+  cart shed with its carts.
+
+```
+python -m procibattle kit --kits fishing --assets fish,tackle --formats glb
+python -m procibattle kit --kits golf --assets hole --param length=420 --formats glb
+```
+
+![fish and tackle](docs/fishing_catch.png)
+![boats, places and plants](docs/fishing_places.png)
+![a lake shore, a river bank, a frozen lake and a marina](docs/fishing_spots.png)
+![golf holes: par 3, 4 and 5, two doglegs and an island green](docs/golf_holes.png)
+![minigolf holes, carts and buildings](docs/golf_course.png)
+![clubs and course gear](docs/golf_gear.png)
 
 ### Cyber city
 
