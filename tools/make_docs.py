@@ -140,6 +140,7 @@ def main():
     coast_docs()
     frost_docs()
     railway_docs()
+    jungle_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -548,6 +549,25 @@ def railway_docs():
     shots = [render.render(registry.build("railway/patch", v, 0, size=48), rail, 480, 35, 40)
              for v in registry.get("railway/patch").variants]
     save("railway_patches.png", grid(shots, 2, 0))
+
+
+def jungle_docs():
+    jung = texgen.atlas_image(layout="jungle", tile=64)
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    save("jungle_atlas.png", grid([texgen.atlas_image(layout="jungle", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+
+    def shots(kits, names, size, skip=()):
+        return [render.render(a.build(v, 1), folk if a.layout == "folk" else jung, size, 35, 22, shadow="under")
+                for k in kits for a in registry.assets(k) if a.name in names for v in a.variants if v not in skip]
+    save("jungle_trees.png", render.contact_sheet(shots(("jungle", "swamp"), ("tree",), 220), 6))
+    save("jungle_plants.png", render.contact_sheet(shots(("jungle", "swamp"), ("plant",), 140, ("duckweed",)), 9))
+    save("jungle_ruins.png", render.contact_sheet(shots(("jungle",), ("ruin", "camp"), 180), 7))
+    save("jungle_wildlife.png", render.contact_sheet(shots(("jungle", "swamp"), ("animal", "critter"), 140), 9))
+    save("swamp_buildings.png", render.contact_sheet(shots(("swamp",), ("structure", "prop"), 160), 8))
+    patches = [render.render(registry.build(aid, v, 0, size=40), jung, 400, 35, 40)
+               for aid in ("jungle/patch", "swamp/patch") for v in registry.get(aid).variants]
+    save("jungle_patches.png", grid(patches, 5, 0))
 
 
 def cyber_docs():
@@ -1690,6 +1710,8 @@ if __name__ == "__main__":
         frost_docs()
     elif sys.argv[1:] == ["railway"]:
         railway_docs()
+    elif sys.argv[1:] == ["jungle"]:
+        jungle_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:

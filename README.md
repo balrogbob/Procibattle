@@ -140,6 +140,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `frost` | `frost` (8x16), animals on `folk` | tree, ice, snow, camp, animal (7), ground, patch: see [Snow, ice and the Norse](#snow-ice-and-the-norse) |
 | `norse` | `frost` (8x16) | building, wall, prop, boat, patch: see [Snow, ice and the Norse](#snow-ice-and-the-norse) |
 | `railway` | `railway` (8x16) | track, loco, car, train, station, prop, ground, patch: see [Railways](#railways) |
+| `jungle` | `jungle` (8x16), animals on `folk` | tree, plant, ruin, camp, animal (7), critter (7), ground, patch: see [Jungle and swamp](#jungle-and-swamp) |
+| `swamp` | `jungle` (8x16), animals on `folk` | tree, plant, structure, prop, animal (3), ground, patch: see [Jungle and swamp](#jungle-and-swamp) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -244,6 +246,18 @@ board, a timetable, a canopy valance, a semaphore arm, a striped crossing boom a
 The signal lamps are unlit.
 
 ![the railway atlas, textured and flat](docs/railway_atlas.png)
+
+The `jungle` layout (8x16) is shared by the jungle and swamp kits. It keeps the wilds timber,
+bark, foliage, rock and ground materials and adds kapok and strangler bark, lianas, broad jungle,
+monstera, banana and palm leaves, heliconia, bromeliad, orchid and rafflesia flowers, green and
+dry bamboo, tree fern, cycad, pitcher plants and fruit; jungle floor, leaf litter, laterite and
+river mud; temple stone, carved stone, mossy stone and jade; a hammock and a mosquito net; cypress
+and mangrove bark, grey hanging moss, swamp water, duckweed, peat, bog, sawgrass, cattail heads,
+water hyacinth, algae, shelf fungus, rotten wood, shack boards and rusty corrugated iron; and
+green and banded snakeskin, tree frog and poison frog skin, and dragonfly and butterfly wings.
+The will-o'-the-wisp glow is unlit.
+
+![the jungle atlas, textured and flat](docs/jungle_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -696,6 +710,57 @@ python -m procibattle kit --kits railway --assets patch --variants station --par
 ![locomotives, carriages and wagons](docs/railway_stock.png)
 ![station buildings and lineside props](docs/railway_lineside.png)
 ![six trains](docs/railway_trains.png)
+
+### Jungle and swamp
+
+![rainforest, clearing, river, temple and bamboo grove; bayou, mangrove, bog, boardwalk and haunted hollow](docs/jungle_patches.png)
+
+The `jungle` and `swamp` kits share the `jungle` atlas; their animals are beast rigs on `folk`.
+Trees and plants rock their leaves in `sway` (a `crown` part) and trees give their
+`trunk_radius`; ruins and buildings have box colliders.
+
+- **`jungle/tree`**: a buttressed kapok, a strangler fig, a canopy tree, a banana, a tree fern,
+  a bamboo clump, a palm and a cycad, all hung with lianas. `height` sets the height.
+- **`jungle/plant`**: monstera, elephant ear, heliconia, bromeliad, orchid, pitcher plant,
+  rafflesia, fern, ground cover and a giant water lily.
+- **`jungle/ruin`**: a stepped shrine (`summit` and `stairs` sockets, `meta["top"]`, walkable),
+  a great carved head, a stele, an idol, an archway, a wall (`length`, `end_a` / `end_b`),
+  stairs, an altar, a pillar and a fallen pillar. Moss covers their upward faces in patches and
+  vines hang down their sides.
+- **`jungle/camp`**: a tent, a hammock that swings in `swing` (with a `seat`), a rope bridge
+  (`length`, `end_a` / `end_b` at `deck` height, `meta["sag"]`), a dugout canoe, a hut on stilts
+  (`door` socket at `meta["floor"]`), a campfire that burns in `burn` (with a `light` socket), a
+  supply cache, a log drum and a lookout tower.
+- **`jungle/animal`**: a jaguar, a tapir, a capybara, a monkey, an anteater, a parrot and a
+  toucan. **`jungle/critter`**: two snakes that `slither`, two frogs that `hop` (the poison frog
+  is `venomous`), a butterfly and a dragonfly that `flap` (`flies`), and a river turtle.
+- **`swamp/tree`**: a bald cypress with its knees round about, a mangrove on arching prop roots,
+  a live oak dripping with hanging moss and a dead snag with shelf fungus.
+- **`swamp/plant`**: cattails, sawgrass, water lilies, duckweed, water hyacinth, cypress knees,
+  bog cotton and a fungus stump.
+- **`swamp/structure`**: a shack on stilts with a porch and a rusty tin roof (`door` and
+  `porch` sockets), a boardwalk and an arched plank bridge (`length`, `end_a` / `end_b` at
+  `deck` height, walkable), a dock with a `mooring` at its end and a ruined shack.
+- **`swamp/prop`**: a punt, a fish trap, a crab pot, a lantern post whose lantern swings in
+  `swing`, a rotten log, bones, a will-o'-the-wisp that bobs in `float` (a `light` socket), a
+  copper still, a rocking chair that rocks in `rock`, and oil drums.
+- **`swamp/animal`**: an alligator, a heron and a nutria.
+- **`ground`** tiles: jungle floor, leaf litter, laterite, moss, river mud, temple paving and
+  shallows; swamp water, duckweed, bog, peat, mud and moss. Water tiles have `meta["water"]`.
+- **`patch`**es: a rainforest, a clearing, a river crossed by a rope bridge, a temple and a
+  bamboo grove; a bayou with a shack, a dock and a punt, a mangrove thicket, a bog crossed by a
+  boardwalk, a boardwalk through the swamp lit by lanterns, and a haunted hollow of dead trees,
+  bones and wisps round a ruined shack. `size` and `density` apply.
+
+```sh
+python -m procibattle kit --kits jungle,swamp --assets patch --param size=64 --formats glb
+```
+
+![jungle and swamp trees](docs/jungle_trees.png)
+![jungle and swamp plants](docs/jungle_plants.png)
+![temple ruins and camp gear](docs/jungle_ruins.png)
+![jungle and swamp animals and critters](docs/jungle_wildlife.png)
+![swamp buildings and props](docs/swamp_buildings.png)
 
 ### Cyber city
 
