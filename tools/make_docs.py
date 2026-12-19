@@ -137,6 +137,7 @@ def main():
     construction_docs()
     towns_docs()
     wilds_docs()
+    coast_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -489,6 +490,20 @@ def wilds_docs():
     swamp = registry.build("forest/patch", "swamp", 2, size=40)
     dunes = registry.build("desert/patch", "dunes", 2, size=40)
     save("wilds_flat.png", grid([render.render(sc, wilds_flat, 600, 35, 40) for sc in (swamp, dunes)], 2, 0))
+
+
+def coast_docs():
+    coast = texgen.atlas_image(layout="coast", tile=64)
+    save("coast_atlas.png", grid([texgen.atlas_image(layout="coast", tile=32, style=st)
+                                  for st in ("textured", "flat")], 2, 8))
+    for name, assets in (("coast_sea", ("fish", "creature")), ("coast_reef", ("coral", "seaweed", "seabed")),
+                         ("coast_shore", ("wreck", "beach", "structure"))):
+        shots = [render.render(a.build(v, 0), coast, 160, 35, 22, shadow="under")
+                 for a in registry.assets("coast") if a.name in assets for v in a.variants]
+        save(f"{name}.png", render.contact_sheet(shots, 8))
+    patches = [("reef", 1), ("kelp_forest", 1), ("beach", 1), ("rocky_shore", 1), ("wreck_site", 0)]
+    shots = [render.render(registry.build("coast/patch", v, s, size=32), coast, 480, 35, 40) for v, s in patches]
+    save("coast_patches.png", grid(shots, 3, 0))
 
 
 def cyber_docs():
@@ -1558,6 +1573,7 @@ if __name__ == "__main__":
         construction_docs()
         towns_docs()
         wilds_docs()
+        coast_docs()
         cyber_docs()
         folk_docs()
         creature_docs()
@@ -1623,6 +1639,8 @@ if __name__ == "__main__":
         towns_docs()
     elif sys.argv[1:] == ["wilds"]:
         wilds_docs()
+    elif sys.argv[1:] == ["coast"]:
+        coast_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:

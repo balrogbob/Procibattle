@@ -136,6 +136,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `medieval` | `rustic` (8x16) | building, town_wall, cart, prop, fence, ground |
 | `forest` | `wilds` (8x16) | tree, bush, plant, rock, debris, camp, water, ground, patch |
 | `desert` | `wilds` (8x16) | cactus, plant, tree, rock, dune, ruin, camp, water, ground, patch |
+| `coast` | `coast` (8x16) | fish (10), creature (12), coral, seaweed, seabed, wreck, beach, structure, ground, patch: see [Coast and underwater](#coast-and-underwater) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -209,6 +210,16 @@ desert cactus, agave, sage, dry grass, twigs, palm trunks, rippled dunes, cracke
 red rock, red sand, salt, flowers and a woven rug. Fire is unlit.
 
 ![the wilds atlas, textured and flat](docs/wilds_atlas.png)
+
+The `coast` layout (8x16) is for the coast kit. It shares the camp, timber, stone, earth, sand,
+water and palm materials and adds corals in six colours (one bleached), brain coral, sponge,
+anemone, kelp, seagrass, red weed, the seabed, wet sand, shingle, barnacles, driftwood, shells,
+pearl, starfish, crab shell, urchin and foam; silver, blue, gold, green and red scales, clownfish
+orange, reef stripes, fish bellies, fins and eyes; shark, ray, whale, dolphin, turtle, seal,
+octopus and eel skins; jelly; and a lifebuoy, lighthouse paint, a beach towel, parasol canvas
+and a fishing net. Fire, lamps and the glowing jelly are unlit.
+
+![the coast atlas, textured and flat](docs/coast_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -503,6 +514,55 @@ python -m procibattle kit --kits forest --assets patch --variants clearing --par
 ```
 
 ![a swamp and a dune field in the flat style](docs/wilds_flat.png)
+
+### Coast and underwater
+
+![scattered patches: a reef, a kelp forest, a beach, a rocky shore and a wreck site](docs/coast_patches.png)
+
+The `coast` kit covers the sea floor and the shore, on its own `coast` atlas (the shared tiles
+plus 49 sea ones: six corals, sponge, anemone, kelp, seagrass and red weed, the seabed, wet
+sand, shingle, barnacles, driftwood, shells, pearls, five kinds of fish scales, fins and eyes,
+shark, ray, whale, dolphin, turtle, seal, octopus and eel skins, two jellies, one of them
+glowing, and beach paint and cloth):
+
+- **`fish`**: reef fish (in four colours), clownfish, angelfish, tuna, cod, salmon, bream, a
+  spiny pufferfish, a swordfish and a flatfish lying on the bottom with both eyes on top. Every
+  fish has a pale belly and a tail on its own part that beats in `swim`.
+- **`creature`**: a shark, dolphin, whale (14 m) and seal with flippers and a tail or flukes
+  (`swim`); a sea turtle paddling four flippers; a ray beating its wings; a six-segment eel that
+  ripples along its length; a jellyfish whose bell pulses (`pulse`; odd seeds glow); an octopus
+  curling eight arms (`crawl`); a crab and a lobster working their legs and claws (`scuttle`);
+  and a starfish.
+- **`coral`**: branching, staghorn, brain, table, fan, tube and soft corals in five colours,
+  every fifth seed bleached white.
+- **`seaweed`**: kelp (3 to 6 m, or `height`) with blades on gas floats, seagrass, red weed and
+  sea lettuce, all swaying in `sway`.
+- **`seabed`**: rocks and barnacle-crusted rocks, anemones, barrel sponges, urchins, a giant
+  clam whose lid opens on a pearl (`open`), a scatter of shells and a pearl bed.
+- **`wreck`**: a keeled-over hull of ribs and torn planking, a bow standing out of the sand, a
+  fallen mast with its sail, an anchor and chain, a cannon and its shot, a treasure chest
+  (`open`), amphorae and a heap of barrels.
+- **`beach`**: a parasol, a deck chair, a towel, a sandcastle with a moat, driftwood, a rock
+  pool, a bobbing buoy (`bob`), a lifebuoy on its post, a palm (`sway`), a rowing boat hauled up
+  and a drying net.
+- **`structure`**: a pier (deck at 2 m), a jetty (0.8 m) and a breakwater, which run along +x
+  for `length` metres with `end_a` / `end_b` sockets at deck height; a striped lighthouse and a
+  harbour light whose lamps turn in `beam` (with a `light` socket); a beach hut; and a lifeguard
+  tower.
+- **`ground`** tiles (seabed, reef, kelp bed, beach, wet sand, shingle, rock shelf) and
+  **`patch`**es (reef, kelp forest, beach, rocky shore, and a wreck site round a sunken hull),
+  with `size` and `density` like the forest and desert ones.
+
+Swimmers face +z with their bellies on y = 0, like everything else in the kits, so lift them to
+the depth you want; `meta["swim_speed"]` gives fish a cruising speed in metres a second.
+
+```sh
+python -m procibattle kit --kits coast --assets patch --variants reef --param size=48 --formats glb
+```
+
+![fish and sea creatures](docs/coast_sea.png)
+![corals, weed and the seabed](docs/coast_reef.png)
+![wrecks, the beach and the shore](docs/coast_shore.png)
 
 ### Cyber city
 
