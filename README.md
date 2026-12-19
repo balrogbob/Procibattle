@@ -143,6 +143,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `jungle` | `jungle` (8x16), animals on `folk` | tree, plant, ruin, camp, animal (7), critter (7), ground, patch: see [Jungle and swamp](#jungle-and-swamp) |
 | `swamp` | `jungle` (8x16), animals on `folk` | tree, plant, structure, prop, animal (3), ground, patch: see [Jungle and swamp](#jungle-and-swamp) |
 | `cave` | `cave` (8x16), animals on `folk` | cavern, tunnel, system, entrance, formation, crystal, fungus, mine, prop, animal (4), critter (6), ground: see [Natural caves](#natural-caves) |
+| `wasteland` | `salvage` (8x16), animals on `folk` | wreck (7), structure (8), barricade (6), prop (12), plant (6), animal (6), ground (7), patch (5): see [Wasteland and steampunk](#wasteland-and-steampunk) |
+| `steampunk` | `salvage` (8x16) | airship (5), machine (9), structure (6), prop (12), vehicle (3), ground (5), patch (3): see [Wasteland and steampunk](#wasteland-and-steampunk) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -269,6 +271,21 @@ ore veins; mine timber and dynamite; and olm, cave fish, cricket, spider and cra
 Lava, magma and everything that glows are unlit.
 
 ![the cave atlas, textured and flat](docs/cave_atlas.png)
+
+The `salvage` layout (8x16) is shared by the wasteland and steampunk kits. It keeps rust,
+corrugated iron, scrap boards, tyres, sandbags, concrete, rebar, chain-link, dry ground,
+cracked earth, drums and crates, and the steam age's brass, copper, smokebox black, boiler
+lagging, bolted plate, girders, soot-dark woods, brick, cobbles, slate, clocks and stained
+glass, and adds riveted scrap panels, four faded and rusting car paints, flaking rust, barbed
+wire (cut out), a bullet-holed plate, a blast door, duct tape, wasteland dust and drifts,
+scorched earth, a cracked road, dead grass and wood, glowing radiation and sludge, a radiation
+barrel, a skull warning, scrawled signs, rags, a patched tarp and mutant hide; polished brass,
+verdigris, a gear, a gauge, boiler and cast iron, a brass grille, a copper coil, a clock dial,
+airship envelopes in tan and oxblood, a laminated propeller, button-tufted leather, velvet,
+damask, sooty brick and a blueprint; and the glows of a furnace, the aether and a spark gap.
+Glows, flames, lamps and steam are unlit.
+
+![the salvage atlas, textured and flat](docs/salvage_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -830,6 +847,100 @@ python -m procibattle kit --kits cave --assets system --param size=64 --formats 
 ![formations, crystals and fungi](docs/cave_formations.png)
 ![mine gear and cave props](docs/cave_mines.png)
 ![cave animals and critters](docs/cave_wildlife.png)
+
+### Wasteland and steampunk
+
+![a walled settlement, a ruined town, a radiation zone, a foundry yard, an airfield and a factory street](docs/salvage_patches.png)
+
+Two settings on the shared `salvage` atlas.
+
+The `wasteland` kit is what is left after the end of the world:
+
+- **`wasteland/wreck`**: every city car (`sedan`, `hatchback`, `pickup`, `van`, `bus`,
+  `school_bus`, `truck`) stripped and rusted, its paint faded, its body dented, with some wheels
+  gone so it sits down on those corners. Panels and tyres lie beside it. It has a `loot` socket
+  and a collider.
+- **`wasteland/structure`**: the following buildings.
+  - A scrap shack with a `door`.
+  - A lean-to with a `shelter`.
+  - A watchtower with a ladder and a `lookout` at `meta["top"]`.
+  - A scrap wall that runs `length` metres along +x from `end_a` to `end_b`.
+  - A 4 m gate whose two leaves swing in `open` and which chains onto walls.
+  - A bunker in a mound behind a blast door.
+  - A two-storey ruined block with stairs to a holed upper floor (`meta["floors"]`).
+  - A water tower with a `tap`.
+- **`wasteland/barricade`**: tyre walls, sandbags, a stake barrier, concrete barriers, a line of
+  drums and a barbed wire fence. Each runs `length` metres along +x with `end_a` and `end_b`
+  sockets and a collider.
+- **`wasteland/prop`**: the following props.
+  - Radiation barrels leaking glowing sludge (`meta["hazard"]`).
+  - Scrap and tyre piles.
+  - A burning barrel that flickers in `burn`.
+  - A generator and a wind turbine that turn in `spin`, each with a `power` socket.
+  - A skull warning sign and a signpost.
+  - A fuel pump, a shopping cart and a mattress (`bed`).
+  - A scavenger's cart with a `handle`.
+- **`wasteland/plant`**: a dead tree, a dry bush, weeds and glowing fungus and cactus, which all
+  sway. There is also a tumbleweed that turns over in `roll`.
+- **`wasteland/animal`**: a scrap hound, a giant rat, a mutant boar and a vulture on beast rigs,
+  and a dust scorpion and a radiation roach as bugs, all on `folk`.
+- **`wasteland/ground`**: wasteland, cracked earth, dust drifts, scorched earth, a cracked road
+  (two lanes along x), rubble and a radiation pool (`meta["water"]`).
+- **`wasteland/patch`**: the following patches.
+  - A scrapyard.
+  - A settlement inside a scrap wall with a gate, a watchtower, shacks, a turbine and a
+    generator.
+  - A ruined town on a broken road.
+  - A highway of wrecks.
+  - A radiation zone.
+
+The `steampunk` kit is brass, steam and airships:
+
+- **`steampunk/airship`**: the following craft. Each rests on its keel with a good cruising
+  height in `meta["hover"]` and a `helm`. Propellers, rotors and wings move in `fly`.
+  - A sky yacht.
+  - A sky galleon with a walkable `deck`.
+  - A twin-envelope cargo lifter with a slung crate.
+  - A gyrocopter.
+  - An ornithopter whose wings beat.
+
+  The envelope airships have a `mooring` socket at the nose.
+- **`steampunk/machine`**: the following machines, which all run in `run`.
+  - A boiler whose valve wheel turns, with `steam` and `smoke` sockets.
+  - A beam engine with a rocking beam and a flywheel.
+  - A spark coil with flickering arcs.
+  - A calculating engine of turning gear columns.
+  - A steam hammer.
+  - A furnace whose door swings.
+  - A telescope.
+  - An orrery.
+  - A clockwork automaton that winds its key and moves its arms.
+- **`steampunk/structure`**: the following buildings.
+  - A brick workshop with skylights.
+  - A clock tower.
+  - A lattice mooring mast with a platform at `meta["top"]` and a `mooring` ring.
+  - A gas holder whose bell rises and falls in `breathe`.
+  - A chimney stack.
+  - An airship dock on girders with stairs, a `deck` and a `berth` beside it.
+- **`steampunk/prop`**: gas lamps, pipes with a gauge, a steam vent, a gear pile, luggage, a
+  workbench, an armchair (`seat`), a gramophone and a long-case clock that run, a drafting table,
+  a pressure tank and a coal scuttle.
+- **`steampunk/vehicle`**: a steam carriage, a traction engine whose flywheel also runs, and a
+  high-wheel cycle. Their wheels (`meta["wheels"]`) turn in `drive`.
+- **`steampunk/ground`**: cobbles, sooty brick paving, an iron grating, boards and chequer
+  plate.
+- **`steampunk/patch`**: a foundry yard, an airfield with an airship moored at its mast, and a
+  factory street.
+
+```
+python -m procibattle kit --kits wasteland --assets patch --param size=48 --formats glb
+python -m procibattle kit --kits steampunk --assets airship --formats glb
+```
+
+![wasteland buildings and wrecks](docs/wasteland_buildings.png)
+![wasteland barricades, props, plants and animals](docs/wasteland_props.png)
+![airships and steam-age buildings](docs/steampunk_airships.png)
+![machines, props and steam vehicles](docs/steampunk_machines.png)
 
 ### Cyber city
 

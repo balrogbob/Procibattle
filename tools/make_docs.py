@@ -142,6 +142,7 @@ def main():
     railway_docs()
     jungle_docs()
     cave_docs()
+    salvage_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -588,6 +589,26 @@ def cave_docs():
     save("cave_formations.png", render.contact_sheet(shots(("formation", "crystal", "fungus"), 140), 10))
     save("cave_mines.png", render.contact_sheet(shots(("mine", "prop"), 160, 25), 7))
     save("cave_wildlife.png", render.contact_sheet(shots(("animal", "critter"), 140), 10))
+
+
+def salvage_docs():
+    sal = texgen.atlas_image(layout="salvage", tile=64)
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    save("salvage_atlas.png", grid([texgen.atlas_image(layout="salvage", tile=32, style=st)
+                                    for st in ("textured", "flat")], 2, 8))
+
+    def shots(kit, names, size, elevation=25):
+        return [render.render(a.build(v, 1), folk if a.layout == "folk" else sal, size, 35, elevation, shadow="under")
+                for a in registry.assets(kit) if a.name in names for v in a.variants]
+    save("wasteland_buildings.png", render.contact_sheet(shots("wasteland", ("structure", "wreck"), 240), 5))
+    save("wasteland_props.png", render.contact_sheet(shots("wasteland", ("barricade", "prop", "plant", "animal"), 150),
+                                                     10))
+    save("steampunk_airships.png", render.contact_sheet(shots("steampunk", ("airship", "structure"), 260), 4))
+    save("steampunk_machines.png", render.contact_sheet(shots("steampunk", ("machine", "prop", "vehicle"), 150), 8))
+    patches = [render.render(registry.build(f"{k}/patch", v, 1), sal, 360, 35, 55)
+               for k, v in (("wasteland", "settlement"), ("wasteland", "ruined_town"), ("wasteland", "rad_zone"),
+                            ("steampunk", "foundry_yard"), ("steampunk", "airfield"), ("steampunk", "factory_street"))]
+    save("salvage_patches.png", grid(patches, 3, 0))
 
 
 def cyber_docs():
@@ -1734,6 +1755,8 @@ if __name__ == "__main__":
         jungle_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
+    elif sys.argv[1:] == ["salvage"]:
+        salvage_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:
