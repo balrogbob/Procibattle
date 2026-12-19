@@ -153,6 +153,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `shmup` | `arcade` (8x16) | ship (4), enemy (8), boss (4), bullet (7), pickup (7), backdrop (6), stage (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
 | `fishing` | `leisure` (8x16) | fish (8), tackle (12), boat (4), place (8), plant (6), ground (8), patch (4): see [Fishing and golf](#fishing-and-golf) |
 | `golf` | `leisure` (8x16) | hole (6), minigolf (6), gear (14), vehicle (3), building (5): see [Fishing and golf](#fishing-and-golf) |
+| `food` | `pantry` (8x16) | produce (22), bakery (11), meal (14, `cooked` raw/cooked/burnt), drink (10), kitchen (12): see [Food](#food) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -350,6 +351,21 @@ yardage post, minigolf felt, a bumper rail, a windmill sail and a driving range 
 glow and amber lamps are unlit.
 
 ![the leisure atlas, textured and flat](docs/leisure_atlas.png)
+
+The `pantry` layout (8x16) is the food kit's. It keeps the apple, toffee apple, pumpkin,
+popcorn, mushrooms, bread, cheese, meat and egg shell from other atlases, with porcelain,
+kitchen tile, countertops, cast iron, steel, copper, chrome, glass, woods, marble, cloth,
+paints and plastics, crates and sacks. It adds produce skins (a freckled pear, dimpled
+citrus, a banana, grapes, a seeded strawberry, a melon's rind and flesh, a carrot, a potato,
+an onion, a tomato, a cabbage leaf, corn, an eggplant, a chili and broccoli); a crust and
+its crumb, sponge, pink and white frosting, chocolate, sprinkles, a lattice pie top, donut
+glaze, cookie dough and flaky pastry; a bun, a patty, lettuce, a pizza's top, rice, nori,
+salmon, noodles, broth, raw and seared steak, roast skin, egg white and yolk, a pancake,
+syrup, a sausage and bacon; coffee, tea, red wine, milk, orange juice, a soda label, green
+bottle glass and foam; and a plate's rim, gingham, red enamel, a stove top, an oven window, a
+fridge door and a price tag. Fire, glow, steam and amber lamps are unlit.
+
+![the pantry atlas, textured and flat](docs/pantry_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -1246,6 +1262,44 @@ python -m procibattle kit --kits golf --assets hole --param length=420 --formats
 ![golf holes: par 3, 4 and 5, two doglegs and an island green](docs/golf_holes.png)
 ![minigolf holes, carts and buildings](docs/golf_course.png)
 ![clubs and course gear](docs/golf_gear.png)
+
+### Food
+
+The `food` kit, on the `pantry` atlas, has things to eat and drink and the kitchen they come
+from. Everything edible has `meta["nutrition"]`: the `hunger` and `thirst` it restores (out of
+100), `health` (negative when it disagrees with you), `stamina`, the chance it makes you
+`sick` and how many days it keeps (`keeps_days`). Drinks with a kick add `tipsy`.
+
+- **`food/produce`**: an apple, a pear, an orange, a lemon, a banana, grapes, a strawberry,
+  a watermelon and a slice of one, a carrot, a potato, an onion, a tomato, a cabbage, corn,
+  an eggplant, a chili, broccoli, a pumpkin, a mushroom, a wedge of cheese and an egg, at
+  life size.
+- **`food/bakery`**: a loaf, a baguette, a roll, a croissant, a birthday cake whose candles
+  flicker in `flicker`, a slice of cake, a cupcake, a donut, a lattice pie, a cookie and a
+  pretzel.
+- **`food/meal`**: a burger, a pizza, sushi, a noodle bowl, soup, a steak, a roast chicken,
+  fried eggs, pancakes, sausages, bacon, a salad, a sandwich and a skewer, plated. `cooked`
+  is `raw`, `cooked` or `burnt`, and changes the meat, eggs, batter and crusts and what
+  eating it does: raw meat can make you sick, burnt food fills you less. Hot dishes steam
+  in `steam`. There is a `fork` socket.
+- **`food/drink`**: a coffee mug, a teacup, a teapot, a bottle and a glass of wine, a milk
+  bottle, a glass of juice, a soda can, a mug of ale and a water jug, with a `sip` socket.
+  Hot ones steam.
+- **`food/kitchen`**: a plate, a bowl, a frying pan, a pot whose lid rattles in `boil`, a
+  kettle, a cutting board, a rolling pin, a stove (its oven door opens in `open`, with four
+  `burner_N` sockets), a fridge whose door opens, a pantry shelf of jars, tins and sacks, a
+  market stall (with a `vendor` socket) and a table laid for six (`place_N` sockets).
+
+```
+python -m procibattle kit --kits food --assets meal --param cooked=burnt --formats glb
+python -m procibattle kit --kits food --assets produce,drink --formats glb
+```
+
+![produce](docs/food_produce.png)
+![the bakery and drinks](docs/food_bakery_drinks.png)
+![meals](docs/food_meals.png)
+![raw, cooked and burnt](docs/food_cooking.png)
+![the kitchen](docs/food_kitchen.png)
 
 ### Cyber city
 

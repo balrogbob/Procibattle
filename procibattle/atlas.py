@@ -2032,3 +2032,61 @@ LEISURE = register_layout(Layout(
     graphic={"brick", "roof_tile", "menu_board", "stripes_red", "perch_stripes", "koi_skin", "lure_paint", "bobber",
              "life_ring", "bait_sign", "golf_flag", "hole_cup", "golf_bag", "scorecard", "yardage_post", "mini_bumper",
              "windmill_sail", "driving_mat", "fairway", "tee_box"}))
+
+
+# --------------------------------------------------------------------------- pantry (the food kit)
+
+PANTRY_SHARED = [
+    "apple", "bread", "cheese", "meat", "fruit", "popcorn", "pumpkin", "mushroom_brown", "mushroom_red", "egg_shell",
+    "toffee_apple", "candy_floss", "porcelain", "kitchen_tile", "countertop", "cast_iron", "checker", "salt", "sacks",
+    "crate", "steel", "copper", "iron", "chrome", "glass", "oak", "dark_wood", "wood_light", "planks", "marble_white",
+    "granite_dark", "cloth_red", "cloth_blue", "white_paint", "paint_red", "paint_black", "paint_yellow", "paint_green",
+    "paint_blue", "plastic_white", "plastic_red", "leaves", "grass", "thatch", "canvas", "gold", "fire", "glow",
+    "steam", "lamp_amber", "brick", "plaster", "awning_red", "menu_board", "barrel", "char", "coal",
+    "plastic_black", "metal", "wheat", "cloth_white", "water", "paper", "terracotta", "rope", "cork",
+]
+
+# the food kit's own (pantrytex.py)
+PANTRY_COLOURS = {
+    # produce
+    "pear_skin": (196, 200, 90), "orange_peel": (240, 140, 30), "lemon_peel": (246, 220, 70),
+    "banana_peel": (240, 210, 80), "grape_skin": (100, 50, 110), "strawberry_skin": (220, 40, 50),
+    "melon_rind": (60, 120, 50), "melon_flesh": (236, 80, 80), "carrot_skin": (236, 120, 30),
+    "potato_skin": (190, 150, 100), "onion_skin": (200, 140, 80), "tomato_skin": (220, 50, 40),
+    "cabbage_leaf": (140, 190, 100), "corn_kernels": (240, 200, 70), "eggplant_skin": (70, 40, 90),
+    "chili_skin": (200, 30, 30), "broccoli": (60, 120, 50),
+    # baking
+    "bread_crust": (180, 110, 50), "bread_crumb": (236, 214, 170), "cake_sponge": (240, 210, 150),
+    "frosting_pink": (246, 170, 190), "frosting_white": (248, 244, 236), "chocolate": (92, 54, 34),
+    "sprinkles": (246, 200, 210), "pie_lattice": (210, 150, 80), "donut_glaze": (236, 140, 170),
+    "cookie_dough": (214, 170, 110), "pastry_flaky": (226, 170, 90),
+    # meals
+    "burger_bun": (210, 140, 60), "patty": (100, 60, 40), "lettuce": (120, 190, 70), "pizza_top": (230, 180, 90),
+    "rice_grains": (244, 242, 236), "nori": (30, 50, 36), "salmon_flesh": (246, 140, 100), "noodles": (240, 210, 140),
+    "broth": (200, 140, 70), "steak_raw": (180, 50, 60), "steak_seared": (120, 70, 50), "roast_skin": (190, 120, 50),
+    "egg_white": (250, 250, 246), "egg_yolk": (250, 190, 40), "pancake": (220, 160, 80), "maple_syrup": (160, 80, 20),
+    "sausage_skin": (170, 80, 50), "bacon": (200, 90, 80),
+    # drinks
+    "coffee": (60, 36, 24), "tea": (170, 90, 40), "wine_red": (110, 20, 40), "milk": (248, 248, 244),
+    "orange_juice": (250, 160, 40), "soda_label": (200, 30, 40), "bottle_green": (40, 90, 50), "foam": (240, 230, 210),
+    # the kitchen and the market
+    "plate_rim": (240, 240, 236), "gingham": (200, 60, 60), "enamel_red": (200, 40, 40), "stove_top": (40, 40, 44),
+    "oven_window": (40, 30, 30), "fridge_white": (236, 238, 240), "price_tag": (250, 240, 200),
+}
+
+PANTRY_SLOTS = PANTRY_SHARED + list(PANTRY_COLOURS)
+
+
+def _pantry_colours():
+    out = {}
+    for lay in LAYOUTS.values():
+        out.update({k: v for k, v in lay.colours.items() if k in PANTRY_SHARED and k not in out})
+    out.update(PANTRY_COLOURS)
+    return out
+
+
+PANTRY = register_layout(Layout(
+    "pantry", PANTRY_SLOTS, 8, 16, _pantry_colours(),
+    unlit={"fire", "glow", "lamp_amber", "steam"},
+    graphic={"checker", "kitchen_tile", "menu_board", "brick", "sprinkles", "pie_lattice", "pizza_top", "soda_label",
+             "plate_rim", "gingham", "price_tag", "oven_window", "awning_red", "corn_kernels"}))

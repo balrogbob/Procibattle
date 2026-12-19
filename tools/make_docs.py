@@ -147,6 +147,7 @@ def main():
     pennant_docs()
     arcade_docs()
     leisure_docs()
+    food_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -699,6 +700,23 @@ def leisure_docs():
     save("golf_course.png", render.contact_sheet(shots("golf/minigolf", 200, 40) + shots("golf/vehicle", 200)
                                                  + shots("golf/building", 200), 7))
     save("golf_gear.png", render.contact_sheet(shots("golf/gear", 150), 7))
+
+
+def food_docs():
+    pan = texgen.atlas_image(layout="pantry", tile=64)
+    save("pantry_atlas.png", grid([texgen.atlas_image(layout="pantry", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+
+    def shots(aid, size, elevation=25, **params):
+        a = registry.get(aid)
+        return [render.render(a.build(v, 1, **params), pan, size, 35, elevation, shadow="under") for v in a.variants]
+    save("food_produce.png", render.contact_sheet(shots("food/produce", 140), 11))
+    save("food_bakery_drinks.png", render.contact_sheet(shots("food/bakery", 150) + shots("food/drink", 150), 7))
+    save("food_meals.png", render.contact_sheet(shots("food/meal", 170, 35), 7))
+    cooked = [render.render(registry.build("food/meal", v, 1, cooked=c), pan, 170, 35, 30, shadow="under")
+              for v in ("steak", "burger", "pancakes", "roast_chicken") for c in ("raw", "cooked", "burnt")]
+    save("food_cooking.png", render.contact_sheet(cooked, 6))
+    save("food_kitchen.png", render.contact_sheet(shots("food/kitchen", 200), 6))
 
 
 def cyber_docs():
@@ -1855,6 +1873,8 @@ if __name__ == "__main__":
         arcade_docs()
     elif sys.argv[1:] == ["leisure"]:
         leisure_docs()
+    elif sys.argv[1:] == ["food"]:
+        food_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:
