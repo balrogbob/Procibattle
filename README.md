@@ -145,6 +145,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `cave` | `cave` (8x16), animals on `folk` | cavern, tunnel, system, entrance, formation, crystal, fungus, mine, prop, animal (4), critter (6), ground: see [Natural caves](#natural-caves) |
 | `wasteland` | `salvage` (8x16), animals on `folk` | wreck (7), structure (8), barricade (6), prop (12), plant (6), animal (6), ground (7), patch (5): see [Wasteland and steampunk](#wasteland-and-steampunk) |
 | `steampunk` | `salvage` (8x16) | airship (5), machine (9), structure (6), prop (12), vehicle (3), ground (5), patch (3): see [Wasteland and steampunk](#wasteland-and-steampunk) |
+| `classical` | `heritage` (8x16) | temple (4), column (5), building (6), ship (4), prop (12), plant (6), ground (8), patch (4): see [Classical and gothic](#classical-and-gothic) |
+| `gothic` | `heritage` (8x16), animals on `folk` | grave (7), structure (7), prop (12), plant (6), animal (5), ground (7), patch (4): see [Classical and gothic](#classical-and-gothic) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -286,6 +288,20 @@ damask, sooty brick and a blueprint; and the glows of a furnace, the aether and 
 Glows, flames, lamps and steam are unlit.
 
 ![the salvage atlas, textured and flat](docs/salvage_atlas.png)
+
+The `heritage` layout (8x16) is shared by the classical and gothic kits. It keeps marbles,
+alabaster, terracotta, a painted frieze, sandstone, ashlar, flagstones, roof tiles, gold and
+bronze, woods, sailcloth and rope, cloths, candle wax, bone, grasses, moss and leaves, stained
+and church glass, crypt walls, cobwebs and iron bars (cut out), slate and shingles, verdigris,
+damask, velvet, tapestry, books, wisps and ecto, and adds travertine, a mosaic, a fresco, a
+carved inscription in made-up capitals, a pot's figure band, laurel, olive leaves and bark, a
+stone pine's crown, arena sand, a galley's painted hull with its eye, porphyry, a grape vine
+and a bronze shield; a gravestone, grave soil, wrought iron, a pointed window dark and lit,
+ivy, rotted shingles, manor siding, a ghostly glow, a carved lantern gourd and a plain one, an
+old portrait of a made-up sitter and cemetery grass. Lit windows, the ghost glow, the lantern
+and flames are unlit.
+
+![the heritage atlas, textured and flat](docs/heritage_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -941,6 +957,71 @@ python -m procibattle kit --kits steampunk --assets airship --formats glb
 ![wasteland barricades, props, plants and animals](docs/wasteland_props.png)
 ![airships and steam-age buildings](docs/steampunk_airships.png)
 ![machines, props and steam vehicles](docs/steampunk_machines.png)
+
+### Classical and gothic
+
+![a forum, a sanctuary, ruins, a graveyard, haunted grounds and abbey ruins](docs/heritage_patches.png)
+
+Two settings on the shared `heritage` atlas.
+
+The `classical` kit is an invented ancient world of marble and bronze:
+
+- **`classical/temple`**: a temple with columns all round (`peripteral`), a small one with a
+  porch of four (`prostyle`), a round one (`tholos`) and a `ruined` one open to the sky. They
+  face +z, with a `door`, an `altar` place in front and `meta["floor"]`. `order` picks doric,
+  ionic or corinthian columns.
+- **`classical/column`**: doric, ionic and corinthian columns on plinths (`height`), a broken
+  one and a fallen one in drums.
+- **`classical/building`**: the following buildings.
+  - An open-air theatre with rows of seats round a mosaic floor and a stage building.
+  - An arena: an oval of arcades round a sand floor.
+  - An aqueduct that runs `length` metres along +x and chains by `end_a` and `end_b`.
+  - A stoa: a long colonnade with a painted back wall and `stall` sockets.
+  - A triumphal arch with three openings and an inscribed attic.
+  - A villa: rooms round a courtyard with a pool open to the sky.
+- **`classical/ship`**: a war galley with a bronze ram, a bireme with two banks of oars a side,
+  a merchant ship with its cargo, and a fishing boat. The oar banks dip and lift in `row`, the
+  sail swings on its mast, and `meta["waterline"]` says how far down the water is.
+- **`classical/prop`**: statues, busts, an altar, a brazier, an amphora rack, an urn, a fountain,
+  a sundial, a two-horse chariot whose wheels turn in `drive`, a bronze tripod, a scroll shelf
+  and an olive press whose millstones turn in `run`.
+- **`classical/plant`**: an olive tree, a cypress, a stone pine, a laurel bush, a vine pergola
+  with hanging grapes and acanthus.
+- **`classical/ground`** and **`classical/patch`**: paving, travertine, mosaic, arena sand,
+  grass, dry grass, soil and gravel; a forum, a sanctuary, an olive grove and a field of ruins.
+
+The `gothic` kit is graveyards and haunted houses under a low moon:
+
+- **`gothic/grave`**: headstones, crosses, an obelisk, a slab, a weeping angel, an open grave
+  with a `pit` socket and a sunken one. Most lean a little; heads are to -z.
+- **`gothic/structure`**: the following buildings.
+  - A mausoleum with a portico and an iron door that opens.
+  - A chapel with a spire and lancet windows.
+  - Cemetery railings that run `length` metres along +x and a 4 m gate whose leaves swing in
+    `open`.
+  - A crypt entrance with steps down and a `stairs` socket of kind `dungeon`.
+  - A haunted manor with lit windows, a porch and a tower.
+  - A ruined abbey of broken pointed arcades.
+- **`gothic/prop`**: lantern posts, a coffin whose lid lifts in `open`, a candelabra, a gargoyle,
+  benches, a bubbling cauldron, pumpkins and carved lanterns, a scarecrow, a well, bones and a
+  ghost that drifts in `run`.
+- **`gothic/plant`**: a dead oak, a weeping willow, a yew, a thorn bush, a pumpkin patch and
+  toadstools, some of which glow.
+- **`gothic/animal`**: a raven, a bat, a black cat, a wolf and a grave spider on beast rigs, on
+  the `folk` atlas.
+- **`gothic/ground`** and **`gothic/patch`**: cemetery grass, grave soil, dead grass, mud,
+  cobbles, flagstones and leaf litter; a railed graveyard, haunted grounds round the manor,
+  abbey ruins and a pumpkin field.
+
+```
+python -m procibattle kit --kits classical --assets temple,building --formats glb
+python -m procibattle kit --kits gothic --assets patch --param size=48 --formats glb
+```
+
+![temples and civic buildings](docs/classical_buildings.png)
+![columns, ships, props and plants](docs/classical_props.png)
+![gothic buildings and graves](docs/gothic_buildings.png)
+![gothic props, plants and animals](docs/gothic_props.png)
 
 ### Cyber city
 

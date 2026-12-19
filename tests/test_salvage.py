@@ -50,11 +50,13 @@ class EveryAssetTests(unittest.TestCase):
         lay = atlas.layout("salvage")
         self.assertEqual(set(salvagetex.PAINTERS), set(atlas.SALVAGE_COLOURS))
         self.assertLessEqual(set(salvagetex.PAINTERS), set(lay.slots))
-        others = set()
-        for name, other in atlas.LAYOUTS.items():
-            if name != "salvage":
-                others |= set(other.colours)
-        self.assertEqual(set(atlas.SALVAGE_COLOURS) & others, set())
+        import importlib
+        import pkgutil
+        import procibattle
+        for info in pkgutil.iter_modules(procibattle.__path__):
+            if info.name.endswith("tex") and info.name != "salvagetex":
+                other = importlib.import_module("procibattle." + info.name)
+                self.assertFalse(set(salvagetex.PAINTERS) & set(getattr(other, "PAINTERS", {})), info.name)
 
     def test_seeds_vary_and_repeat(self):
         for aid, v in (("wasteland/wreck", "sedan"), ("wasteland/prop", "scrap_pile"), ("steampunk/prop", "luggage")):

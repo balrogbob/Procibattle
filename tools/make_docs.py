@@ -143,6 +143,7 @@ def main():
     jungle_docs()
     cave_docs()
     salvage_docs()
+    heritage_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -609,6 +610,25 @@ def salvage_docs():
                for k, v in (("wasteland", "settlement"), ("wasteland", "ruined_town"), ("wasteland", "rad_zone"),
                             ("steampunk", "foundry_yard"), ("steampunk", "airfield"), ("steampunk", "factory_street"))]
     save("salvage_patches.png", grid(patches, 3, 0))
+
+
+def heritage_docs():
+    her = texgen.atlas_image(layout="heritage", tile=64)
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    save("heritage_atlas.png", grid([texgen.atlas_image(layout="heritage", tile=32, style=st)
+                                     for st in ("textured", "flat")], 2, 8))
+
+    def shots(kit, names, size, elevation=25):
+        return [render.render(a.build(v, 1), folk if a.layout == "folk" else her, size, 35, elevation, shadow="under")
+                for a in registry.assets(kit) if a.name in names for v in a.variants]
+    save("classical_buildings.png", render.contact_sheet(shots("classical", ("temple", "building"), 260), 5))
+    save("classical_props.png", render.contact_sheet(shots("classical", ("column", "ship", "prop", "plant"), 150), 9))
+    save("gothic_buildings.png", render.contact_sheet(shots("gothic", ("structure", "grave"), 200), 7))
+    save("gothic_props.png", render.contact_sheet(shots("gothic", ("prop", "plant", "animal"), 150), 8))
+    patches = [render.render(registry.build(f"{k}/patch", v, 1), her, 360, 35, 55)
+               for k, v in (("classical", "forum"), ("classical", "sanctuary"), ("classical", "ruins"),
+                            ("gothic", "graveyard"), ("gothic", "haunted_grounds"), ("gothic", "abbey_ruins"))]
+    save("heritage_patches.png", grid(patches, 3, 0))
 
 
 def cyber_docs():
@@ -1757,6 +1777,8 @@ if __name__ == "__main__":
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:
         salvage_docs()
+    elif sys.argv[1:] == ["heritage"]:
+        heritage_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:
