@@ -144,6 +144,7 @@ def main():
     cave_docs()
     salvage_docs()
     heritage_docs()
+    pennant_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -629,6 +630,25 @@ def heritage_docs():
                for k, v in (("classical", "forum"), ("classical", "sanctuary"), ("classical", "ruins"),
                             ("gothic", "graveyard"), ("gothic", "haunted_grounds"), ("gothic", "abbey_ruins"))]
     save("heritage_patches.png", grid(patches, 3, 0))
+
+
+def pennant_docs():
+    pen = texgen.atlas_image(layout="pennant", tile=64)
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    save("pennant_atlas.png", grid([texgen.atlas_image(layout="pennant", tile=32, style=st)
+                                    for st in ("textured", "flat")], 2, 8))
+
+    def shots(kit, names, size, elevation=25):
+        return [render.render(a.build(v, 1), folk if a.layout == "folk" else pen, size, 35, elevation, shadow="under")
+                for a in registry.assets(kit) if a.name in names for v in a.variants]
+    save("sail_ships.png", render.contact_sheet(shots("sail", ("ship",), 260), 4))
+    save("sail_harbour.png", render.contact_sheet(shots("sail", ("building", "prop", "plant", "animal"), 170), 8))
+    save("carnival_rides.png", render.contact_sheet(shots("carnival", ("ride", "tent"), 240), 5))
+    save("carnival_props.png", render.contact_sheet(shots("carnival", ("stall", "prop"), 170, 20), 6))
+    patches = [render.render(registry.build(f"{k}/patch", v, 1), pen, 360, 35, 50)
+               for k, v in (("sail", "harbour"), ("sail", "pirate_cove"), ("sail", "shipwreck_beach"),
+                            ("carnival", "midway"), ("carnival", "fairground"), ("carnival", "circus"))]
+    save("pennant_patches.png", grid(patches, 3, 0))
 
 
 def cyber_docs():
@@ -1779,6 +1799,8 @@ if __name__ == "__main__":
         salvage_docs()
     elif sys.argv[1:] == ["heritage"]:
         heritage_docs()
+    elif sys.argv[1:] == ["pennant"]:
+        pennant_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:

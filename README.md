@@ -147,6 +147,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `steampunk` | `salvage` (8x16) | airship (5), machine (9), structure (6), prop (12), vehicle (3), ground (5), patch (3): see [Wasteland and steampunk](#wasteland-and-steampunk) |
 | `classical` | `heritage` (8x16) | temple (4), column (5), building (6), ship (4), prop (12), plant (6), ground (8), patch (4): see [Classical and gothic](#classical-and-gothic) |
 | `gothic` | `heritage` (8x16), animals on `folk` | grave (7), structure (7), prop (12), plant (6), animal (5), ground (7), patch (4): see [Classical and gothic](#classical-and-gothic) |
+| `sail` | `pennant` (8x16), animals on `folk` | ship (7), building (7), prop (12), plant (4), animal (3), ground (6), patch (4): see [Age of sail and carnival](#age-of-sail-and-carnival) |
+| `carnival` | `pennant` (8x16) | ride (6), stall (8), tent (4), prop (10), ground (5), patch (3): see [Age of sail and carnival](#age-of-sail-and-carnival) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -302,6 +304,22 @@ old portrait of a made-up sitter and cemetery grass. Lit windows, the ghost glow
 and flames are unlit.
 
 ![the heritage atlas, textured and flat](docs/heritage_atlas.png)
+
+The `pennant` layout (8x16) is shared by the age of sail and carnival kits. It keeps hull
+paints and planks, decks, sailcloth, tar, rope and nets, brass, copper, iron and gold, woods,
+barrels, crates and sacks, sands, water, palm trunks and fronds, grasses, cobbles, brick,
+flagstones and slate, paints, shells and starfish, lamps, flames and steam, gold coins,
+cloths, striped canvases, neon, mirror, velvet and chrome, and the ship atlas's sea chart. It
+adds a strip of gun ports, copper sheathing, patched sails, a black flag with a skull, an
+ensign, signal flags, a tavern's anchor sign, pitch, coconut, fort stone, gilded carving,
+stern windows and a powder keg; a big top's stripes, gold stars on navy, carousel enamel,
+strings of bulbs and a marquee's lights, a ticket sign, popcorn, candy floss, a toffee glaze,
+sawdust, painted midway boards, plush, a game booth's sign with a made-up name, ride enamel, a
+fortune teller's glow, a painted backdrop, a chequerboard, confetti, bunting (cut out),
+harlequin diamonds, a target and candy stripes. Bulbs, the marquee and the crystal ball's glow
+are unlit.
+
+![the pennant atlas, textured and flat](docs/pennant_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -1022,6 +1040,66 @@ python -m procibattle kit --kits gothic --assets patch --param size=48 --formats
 ![columns, ships, props and plants](docs/classical_props.png)
 ![gothic buildings and graves](docs/gothic_buildings.png)
 ![gothic props, plants and animals](docs/gothic_props.png)
+
+### Age of sail and carnival
+
+![a harbour, a pirate cove, a shipwreck beach, a midway, a fairground and a circus](docs/pennant_patches.png)
+
+Two settings on the shared `pennant` atlas.
+
+The `sail` kit is square riggers, harbours and pirate coves:
+
+- **`sail/ship`**: a sloop, a schooner, a brig, a frigate, a ship of the line, a merchantman
+  and a longboat. Bows point along +z with the main deck at y = 0 and `meta["waterline"]`
+  below it. Each mast's sails are one part that braces round in `sail` (the longboat's oar
+  banks swing in `row`). `meta["guns"]` lists gun ports and deck guns as `[x, y, z, side]`,
+  `meta["masts"]` the masts, and `flag` picks the colours flown (`ensign`, `black_flag` or
+  `signal_flags`). There are `helm`, `deck` and gangway sockets.
+- **`sail/building`**: the following buildings.
+  - A half-timbered tavern with a hanging sign.
+  - A brick warehouse with a hoist.
+  - A customs house flying the ensign.
+  - A sea fort's gun battery with a ramp up behind.
+  - A shipwright's slip with a hull in frame.
+  - A pier that runs `length` metres along +x and chains by `end_a` and `end_b`.
+  - A treadwheel crane whose wheel and jib turn in `run`.
+- **`sail/prop`**: a cannon whose barrel lifts in `aim`, a pile of shot, an anchor, a capstan
+  and a ship's wheel that turn in `run`, powder kegs, a sea chest and a treasure chest whose
+  lids open, a coil of rope, a net rack, a lantern and stacked barrels.
+- **`sail/plant`**: a palm, a leaning palm, beach grass and sea grape.
+- **`sail/animal`**: a ship's parrot, a seagull and a ship's rat on beast rigs, on the `folk`
+  atlas.
+- **`sail/ground`** and **`sail/patch`**: beach sand, wet sand, dock boards, cobbles, grass
+  and shallows; a harbour front with a ship alongside, a pirate cove, a naval fort and a
+  shipwreck beach. Ships in a patch float at their waterline.
+
+The `carnival` kit is a travelling fair and its circus:
+
+- **`carnival/ride`**: a carousel whose horses rise and fall, a ferris wheel whose cabins hang
+  level as it turns, a swing ride, spinning teacups, a drop tower and a helter skelter. All
+  move in `run`, take `meta["seats"]` riders and have a `board` socket.
+- **`carnival/stall`**: a ticket booth, a popcorn stall, a candy floss stall, ring toss, a
+  shooting gallery whose targets slide, a strength tester whose puck flies up, a fortune
+  teller and a prize stall. Each has a `play` socket and `meta["game"]` or `meta["food"]`.
+- **`carnival/tent`**: the big top, with tiered benches round a sawdust ring, a `door` and a
+  `ring` socket; a small tent, a sideshow tent with painted banners and a circus wagon whose
+  wheels turn in `drive`.
+- **`carnival/prop`**: balloons that bob, bunting that runs `length` metres along +x, lamp
+  posts, benches, a popcorn cart, a bin, a pile of prizes, toffee apples, a circus pedestal
+  and a hoop of fire.
+- **`carnival/ground`** and **`carnival/patch`**: sawdust, grass, boardwalk, a chequerboard
+  and gravel; a midway of stalls under bunting, a fairground of rides and a circus round the
+  big top.
+
+```
+python -m procibattle kit --kits sail --assets ship --param flag=black_flag --formats glb
+python -m procibattle kit --kits carnival --assets ride,patch --formats glb
+```
+
+![sailing ships](docs/sail_ships.png)
+![harbour buildings, props, plants and animals](docs/sail_harbour.png)
+![rides and tents](docs/carnival_rides.png)
+![stalls and props](docs/carnival_props.png)
 
 ### Cyber city
 
