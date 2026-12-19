@@ -139,6 +139,7 @@ def main():
     wilds_docs()
     coast_docs()
     frost_docs()
+    railway_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -526,6 +527,27 @@ def frost_docs():
                ("norse/patch", "farmstead", 0, 40), ("norse/patch", "harbour", 0, 48)]
     shots = [render.render(registry.build(aid, v, s, size=sz), frost, 480, 35, 40) for aid, v, s, sz in patches]
     save("frost_patches.png", grid(shots, 3, 0))
+
+
+def railway_docs():
+    rail = texgen.atlas_image(layout="railway", tile=64)
+    save("railway_atlas.png", grid([texgen.atlas_image(layout="railway", tile=32, style=st)
+                                    for st in ("textured", "flat")], 2, 8))
+    shots = [render.render(registry.build("railway/track", v, 0), rail, 200, 35, 22, shadow="under")
+             for v in registry.get("railway/track").variants]
+    save("railway_track.png", render.contact_sheet(shots, 9))
+    shots = [render.render(a.build(v, 0), rail, 200, 35, 22, shadow="under")
+             for a in registry.assets("railway") if a.name in ("loco", "car") for v in a.variants]
+    save("railway_stock.png", render.contact_sheet(shots, 8))
+    shots = [render.render(a.build(v, 0), rail, 160, 35, 22, shadow="under")
+             for a in registry.assets("railway") if a.name in ("station", "prop") for v in a.variants]
+    save("railway_lineside.png", render.contact_sheet(shots, 9))
+    trains = [render.render(registry.build("railway/train", v, 0, cars=3), rail, 320, 35, 18, shadow="under")
+              for v in registry.get("railway/train").variants]
+    save("railway_trains.png", render.contact_sheet(trains, 3))
+    shots = [render.render(registry.build("railway/patch", v, 0, size=48), rail, 480, 35, 40)
+             for v in registry.get("railway/patch").variants]
+    save("railway_patches.png", grid(shots, 2, 0))
 
 
 def cyber_docs():
@@ -1666,6 +1688,8 @@ if __name__ == "__main__":
         coast_docs()
     elif sys.argv[1:] == ["frost"]:
         frost_docs()
+    elif sys.argv[1:] == ["railway"]:
+        railway_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:

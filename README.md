@@ -139,6 +139,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `coast` | `coast` (8x16) | fish (10), creature (12), coral, seaweed, seabed, wreck, beach, structure, ground, patch: see [Coast and underwater](#coast-and-underwater) |
 | `frost` | `frost` (8x16), animals on `folk` | tree, ice, snow, camp, animal (7), ground, patch: see [Snow, ice and the Norse](#snow-ice-and-the-norse) |
 | `norse` | `frost` (8x16) | building, wall, prop, boat, patch: see [Snow, ice and the Norse](#snow-ice-and-the-norse) |
+| `railway` | `railway` (8x16) | track, loco, car, train, station, prop, ground, patch: see [Railways](#railways) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -232,6 +233,17 @@ runestone, shield paint in red, blue and yellow, wool in four weaves, a striped 
 bronze and dried fish. Fire and the forge glow are unlit.
 
 ![the frost atlas, textured and flat](docs/frost_atlas.png)
+
+The `railway` layout (8x16) is for the railway kit. It shares the urban, hard-surface, timber
+and nature materials and adds ballast, timber and concrete sleepers, bright and rusty rail,
+cinders, girders and a tunnel mouth; locomotive liveries in green, red, maroon, black and blue,
+a smokebox, boiler lagging and steam; diesel yellow, blue and red and an electric white and red;
+coach green, maroon, cream and teak, train windows and seat moquette; freight brown, red and
+grey and black and silver tank paint; and platform paving and its white edge, a station name
+board, a timetable, a canopy valance, a semaphore arm, a striped crossing boom and a crossbuck.
+The signal lamps are unlit.
+
+![the railway atlas, textured and flat](docs/railway_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -623,6 +635,67 @@ python -m procibattle kit --kits norse --assets patch --variants village --param
 ![snowy trees, ice, snow and an Arctic camp](docs/frost.png)
 ![Arctic animals](docs/frost_animals.png)
 ![the Norse kit: boats, buildings, props and walls](docs/norse.png)
+
+### Railways
+
+![a station, an engine yard, a junction and a country line with a level crossing](docs/railway_patches.png)
+
+The `railway` kit is standard gauge (1.435 m) on the `railway` atlas. Track runs along +z from
+`end_a` at the origin to `end_b`, with its rail tops at y 0.45 (`RAIL_TOP`); every piece keeps
+its centre line in `meta["path"]` (points of x, z and heading) so trains can follow it, and its
+`length`, `gauge` and `rail_top`.
+
+- **`track`**: a straight (`length`), a curve (`radius`, `angle` in degrees, `hand` left or
+  right), a switch whose blades move in `throw` with a third end `end_c` on the diverging road,
+  a diamond crossing, a buffer stop, a level crossing whose booms come down in `close` (with
+  `road_a` / `road_b` sockets), a girder bridge and a brick viaduct that stand on a valley floor
+  `meta["below"]` metres down, and a tunnel portal set into a hill. `gauge` and `concrete`
+  sleepers apply to all of them.
+- **`loco`**: a steam tank engine, a steam express (with its `tender`), a diesel shunter, a
+  mainline diesel, an electric with a pantograph that rises, and a handcar with a rocking lever.
+  Steam engines have a `smoke` socket and engines a `light` socket; `livery` picks the paint.
+- **`car`**: a coach, a modern carriage, a boxcar whose door slides open in `open`, an open
+  wagon, a flatcar with containers, a log car, a tanker, a hopper and a brake van. `load` (0 to
+  1) sets how full the wagons are.
+- Vehicles stand with their wheels on y 0 (lift them by `RAIL_TOP` onto the track), face +z and
+  have `front` and `rear` coupling sockets at buffer height, so `assembly.attach` couples them.
+  Wheelsets are `axle_k` parts that spin in `roll`; `meta` gives `length`, `axles`,
+  `wheel_radii` and `top_speed`.
+- **`train`**: whole trains coupled up, nose at the origin and the rest trailing back along -z:
+  a local, an express, a freight ending in a brake van, a shunting engine with wagons, an
+  intercity and an electric. `cars` sets how many vehicles follow the engine; `meta["consist"]`
+  lists them.
+- **`station`**: a platform beside the track (its edge 1.55 m from the centre line, 1.2 m high;
+  `length` and `width`), a canopy, a station house, a signal box, a water tower, a footbridge
+  over two tracks and a two-road engine shed.
+- **`prop`**: a semaphore signal that clears, a colour light signal, a crossbuck, a speed board,
+  a milepost, a luggage cart, a bench, a lamp post, a platform clock, a name board, a water
+  crane that swings, a coal pile, sleeper and rail stacks, a telegraph pole, a lineside fence
+  (`length`) and a buffer lamp.
+- **`ground`** tiles (ballast, cinders, platform, gravel, verge) and **`patch`**es: a station on
+  a double track between two platforms with a train in, an engine yard, a junction where a
+  branch leaves through a switch, and a country line with a level crossing.
+
+`railway.chain(pieces, at, heading)` lays track end to end and gives back each piece's place and
+where the line ends; `railway.lay(scene, pieces, ...)` puts them into a scene.
+
+```python
+from procibattle import registry, assembly as asm
+from procibattle.kits import railway
+
+sc = asm.scene("loop", "railway")
+end, heading = railway.lay(sc, [("straight", {"length": 24.0}), ("curve", {"radius": 30.0, "angle": 90.0})])
+asm.place(sc, registry.build("railway/train", "express", 3, cars=4), (0.0, railway.RAIL_TOP, 20.0))
+```
+
+```sh
+python -m procibattle kit --kits railway --assets patch --variants station --param size=64 --formats glb
+```
+
+![track pieces](docs/railway_track.png)
+![locomotives, carriages and wagons](docs/railway_stock.png)
+![station buildings and lineside props](docs/railway_lineside.png)
+![six trains](docs/railway_trains.png)
 
 ### Cyber city
 
