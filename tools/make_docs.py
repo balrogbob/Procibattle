@@ -138,6 +138,7 @@ def main():
     towns_docs()
     wilds_docs()
     coast_docs()
+    frost_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -504,6 +505,27 @@ def coast_docs():
     patches = [("reef", 1), ("kelp_forest", 1), ("beach", 1), ("rocky_shore", 1), ("wreck_site", 0)]
     shots = [render.render(registry.build("coast/patch", v, s, size=32), coast, 480, 35, 40) for v, s in patches]
     save("coast_patches.png", grid(shots, 3, 0))
+
+
+def frost_docs():
+    frost = texgen.atlas_image(layout="frost", tile=64)
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    save("frost_atlas.png", grid([texgen.atlas_image(layout="frost", tile=32, style=st)
+                                  for st in ("textured", "flat")], 2, 8))
+    shots = [render.render(a.build(v, 0), frost, 160, 35, 22, shadow="under")
+             for a in registry.assets("frost") if a.name in ("tree", "ice", "snow", "camp") for v in a.variants]
+    save("frost.png", render.contact_sheet(shots, 9))
+    shots = [render.render(registry.build("frost/animal", v, 0), folk, 160, 35, 22, shadow="under")
+             for v in registry.get("frost/animal").variants]
+    save("frost_animals.png", render.contact_sheet(shots, 7))
+    shots = [render.render(a.build(v, 1), frost, 200, 35, 22, shadow="under")
+             for a in registry.assets("norse") if a.name != "patch" for v in a.variants]
+    save("norse.png", render.contact_sheet(shots, 8))
+    patches = [("frost/patch", "snow_forest", 0, 32), ("frost/patch", "frozen_lake", 1, 32),
+               ("frost/patch", "glacier", 0, 32), ("norse/patch", "village", 0, 48),
+               ("norse/patch", "farmstead", 0, 40), ("norse/patch", "harbour", 0, 48)]
+    shots = [render.render(registry.build(aid, v, s, size=sz), frost, 480, 35, 40) for aid, v, s, sz in patches]
+    save("frost_patches.png", grid(shots, 3, 0))
 
 
 def cyber_docs():
@@ -1574,6 +1596,7 @@ if __name__ == "__main__":
         towns_docs()
         wilds_docs()
         coast_docs()
+        frost_docs()
         cyber_docs()
         folk_docs()
         creature_docs()
@@ -1641,6 +1664,8 @@ if __name__ == "__main__":
         wilds_docs()
     elif sys.argv[1:] == ["coast"]:
         coast_docs()
+    elif sys.argv[1:] == ["frost"]:
+        frost_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:

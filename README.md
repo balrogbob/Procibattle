@@ -137,6 +137,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `forest` | `wilds` (8x16) | tree, bush, plant, rock, debris, camp, water, ground, patch |
 | `desert` | `wilds` (8x16) | cactus, plant, tree, rock, dune, ruin, camp, water, ground, patch |
 | `coast` | `coast` (8x16) | fish (10), creature (12), coral, seaweed, seabed, wreck, beach, structure, ground, patch: see [Coast and underwater](#coast-and-underwater) |
+| `frost` | `frost` (8x16), animals on `folk` | tree, ice, snow, camp, animal (7), ground, patch: see [Snow, ice and the Norse](#snow-ice-and-the-norse) |
+| `norse` | `frost` (8x16) | building, wall, prop, boat, patch: see [Snow, ice and the Norse](#snow-ice-and-the-norse) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -220,6 +222,16 @@ octopus and eel skins; jelly; and a lifebuoy, lighthouse paint, a beach towel, p
 and a fishing net. Fire, lamps and the glowing jelly are unlit.
 
 ![the coast atlas, textured and flat](docs/coast_atlas.png)
+
+The `frost` layout (8x16) is shared by the frost and Norse kits. It takes the camp, timber,
+stone, earth, conifer, snow and ice materials from the other layouts and adds packed snow, drift
+snow, slush, blue and glacier ice, icicles, hoar frost, a frozen lake, snowy rock, permafrost,
+snow-laden needles, snow blocks and tundra scrub; hide and a fur rug; and for the Norse sod
+roofs, wattle and daub, carved knotwork, tarred and smoke-blackened timber, a studded door, a
+runestone, shield paint in red, blue and yellow, wool in four weaves, a striped sail, a hearth,
+bronze and dried fish. Fire and the forge glow are unlit.
+
+![the frost atlas, textured and flat](docs/frost_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -563,6 +575,54 @@ python -m procibattle kit --kits coast --assets patch --variants reef --param si
 ![fish and sea creatures](docs/coast_sea.png)
 ![corals, weed and the seabed](docs/coast_reef.png)
 ![wrecks, the beach and the shore](docs/coast_shore.png)
+
+### Snow, ice and the Norse
+
+![a snowy forest, a frozen lake, a glacier, a Norse village, a farmstead and a harbour on a frozen fjord](docs/frost_patches.png)
+
+The `frost` kit is the far north, on the `frost` atlas:
+
+- **`tree`**: a snowy pine and spruce whose tiers carry snow, a frosted birch, a dead snag and
+  a wind-stunted krummholz; crowns rock in `sway`, and `height` sets the size.
+- **`ice`**: an iceberg, a cluster of ice spikes, an ice arch, a frozen waterfall, an ice
+  boulder and a field of seracs.
+- **`snow`**: drifts and mounds, a snowman, a snow-block wall that runs along +x for `length`
+  metres with `end_a` / `end_b` sockets, a snow fort and a snow angel.
+- **`camp`**: an igloo (with a `door` socket), a hide tent, a sled, a ski rack, an ice-fishing
+  hole whose rod twitches in `fish`, a campfire that flickers in `burn` (with a `light`
+  socket), a cairn, a supply cache and a signpost.
+- **`animal`**: a polar bear, snow wolf, reindeer, arctic fox, snow hare, musk ox and snow owl,
+  on the beast rigs of the `folk` atlas with `idle`, `walk`, `run`, `attack`, `hit` and `die`,
+  their calls in `meta["voice"]` and their speeds in `meta["walk_speed"]` and `run_speed`.
+- **`ground`** tiles (snow, packed snow, drift, ice, frozen lake, tundra, snowy rock,
+  permafrost) and **`patch`**es (tundra, snowy forest, glacier, frozen lake with a snowy shore,
+  ice field).
+
+The `norse` kit builds a settlement on the same atlas, its fronts facing +z:
+
+- **`building`**: a longhouse with bowed walls and a sod roof, a great hall with a thatched
+  roof, carved gable heads and a porch, a pit hut, a storehouse on stilts, an open smithy with
+  its forge (a `light` socket), a boathouse and a watchtower (a `lookout` socket). `snow`
+  (0 to 1) lays a blanket of snow down from the ridge; doors have `door` sockets.
+- **`wall`**: a palisade of sharpened stakes with a walkway and a wattle fence, which run along
+  +x for `length` metres with `end_a` / `end_b` sockets, and a gate between log towers whose
+  leaves swing in `open`.
+- **`prop`**: a runestone, a carved post, a fire pit (`burn`), a fish-drying rack, weapon and
+  shield racks (round shields painted in wedges), barrels, a loom, an anvil, a cauldron, a high
+  seat, a long table, a bench, a banner that stirs in `wave`, and a well.
+- **`boat`**: a longship drawn up on log rollers with its shields along the side and its sail
+  furled, and a rowing boat on the shore.
+- **`patch`**es on the frost ground: a village inside a ring palisade with a gate, a great
+  hall, longhouses, a fire pit and a well, and trees outside the wall; a farmstead; and a
+  harbour on a frozen fjord.
+
+```sh
+python -m procibattle kit --kits norse --assets patch --variants village --param size=64 --formats glb
+```
+
+![snowy trees, ice, snow and an Arctic camp](docs/frost.png)
+![Arctic animals](docs/frost_animals.png)
+![the Norse kit: boats, buildings, props and walls](docs/norse.png)
 
 ### Cyber city
 
