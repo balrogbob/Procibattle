@@ -820,6 +820,14 @@ def mech_docs():
         step = max(1, len(models) // 6)
         rows += [render.render(f, hangar, 160, yaw, 15, shadow="under") for f in models[::step][:6]]
     save("mech_clips.png", render.contact_sheet(rows, 6))
+    from procibattle import views
+    ship = texgen.atlas_image(layout="ship", tile=64)
+    decks = [render.render(views.without_parts(registry.build("walkable/titan", v, 0), ["roof"]), ship, 360, 200, 55)
+             for v in registry.get("walkable/titan").variants]
+    save("titan_decks.png", render.contact_sheet(decks, 4))
+    save("titan_bridge.png", grid([render.render(views.without_parts(registry.build("walkable/titan", "bridge", 0),
+                                                                     ["roof"]), ship, 480, 330, 32),
+                                   render.render(registry.build("titan/chair", "command", 0), ship, 480, 30, 18)], 2, 0))
 
 
 def cyber_docs():

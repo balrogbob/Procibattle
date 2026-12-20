@@ -151,3 +151,60 @@ def test_titans_are_slow_and_tall():
     assert bastion.meta["height"] > 100 * suit.meta["height"]
     assert bastion.meta["rig"]["cycle"] > 3 * suit.meta["rig"]["cycle"]
     assert math.isfinite(bastion.meta["rig"]["stride"])
+
+
+# --------------------------------------------------------------------------- inside a titan
+
+DECKS = registry.get("walkable/titan").variants if registry.get("walkable/titan") else []
+
+
+@pytest.mark.parametrize("deck", ["bridge", "mess_hall", "head", "engineering", "weapons_control", "war_room"])
+def test_decks_asked_for_exist(deck):
+    assert deck in DECKS
+
+
+@pytest.mark.parametrize("deck", DECKS)
+def test_deck_walks_from_lift_to_room(deck):
+    from procibattle import levelpack
+    m = registry.build("walkable/titan", deck, 0)
+    data, g = levelpack.pack(m, encounters=False)
+    reg = g.regions()
+    sp = m.meta["spots"]
+
+    def region(s):
+        n = g.nearest(s[0], s[1], s[2], radius=1.5)
+        assert n is not None, s
+        return int(reg[n])
+    lift = region(sp["lift"][0])
+    assert region(sp["car"][0]) == lift            # into the lift car
+    for c in sp.get("crew", []):                   # and to every crew post
+        assert region(c) == lift
+    d = m.meta["titan_deck"]
+    assert region([0.0, 0.0, d["size"][1] / 2 - 2.0]) == lift or deck != "bridge"
+    assert d["deck"] == deck and d["decks"] == DECKS and d["name"]
+    assert data["lights"], "the deck is lit"
+
+
+def test_bridge_has_the_chair():
+    m = registry.build("walkable/titan", "bridge", 0, titan="bastion")
+    sp = m.meta["spots"]
+    (cx, cy, cz, cyaw), = sp["chair"]
+    (sx, _, sz, _), = sp["stand"]
+    assert cy > 0.3 and abs(cyaw) < 1e-6          # on the dais, facing the bow
+    assert 2.0 < math.hypot(sx - cx, sz - cz) < 4.0
+    assert sp["start"] == sp["stand"]
+    assert "glass" in {t[6] for t in m.parts["body"].mesh.tris}   # the window
+    assert registry.build("titan/chair", "command", 0).world_mesh().tris
+
+
+def test_decks_follow_the_titan():
+    small = registry.build("walkable/titan", "mess_hall", 0, titan="paladin").meta["titan_deck"]["size"]
+    big = registry.build("walkable/titan", "mess_hall", 0, titan="ark").meta["titan_deck"]["size"]
+    assert big[0] > small[0] and big[1] > small[1]
+    assert registry.build("titan/colossus", "warden", 0).meta["decks"] == "walkable/titan"
+
+
+def test_decks_do_not_zfight():
+    from procibattle import audit
+    for deck in DECKS:
+        assert audit.check(registry.build("walkable/titan", deck, 0))["zpairs"] == 0, deck

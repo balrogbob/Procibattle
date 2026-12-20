@@ -172,6 +172,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `armour` | `hangar` (8x16) | suit (8, `scheme`), weapon (5), dock (3): see [Mechs](#mechs-power-armour-combat-mechs-and-titans) |
 | `mech` | `hangar` (8x16) | walker (9, `scheme`), weapon (5), gantry (3): see [Mechs](#mechs-power-armour-combat-mechs-and-titans) |
 | `titan` | `hangar` (8x16) | colossus (6, `scheme`), wreck (3): see [Mechs](#mechs-power-armour-combat-mechs-and-titans) |
+| `walkable` (titan decks), `titan` | `ship` (8x16) | titan: bridge, war_room, weapons_control, mess_hall, quarters, medbay, head, engineering (`titan`); chair: see [Inside a titan](#inside-a-titan) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -1507,6 +1508,49 @@ python -m procibattle kit --kits titan --assets colossus --param scheme=red --fo
 ![titans: bastion, paladin, warden, seraph, ark, drake](docs/titans.png)
 ![titan wrecks: head, arm, hand](docs/titan_wrecks.png)
 ![clips: a trooper walking, a spider walking, an assault mech firing, a paladin falling](docs/mech_clips.png)
+
+#### Inside a titan
+
+`walkable/titan` builds the decks inside a titan, one deck per variant. Each deck is a level you
+can walk round, with a turbolift that joins it to the others:
+
+- **bridge**: the command chair on a dais in front of a wide window, flight consoles, ops
+  consoles and a holo table;
+- **war_room**: a large plotting table with map walls;
+- **weapons_control**: rows of fire-control stations facing a wall of plots, with lockers and
+  ammunition;
+- **mess_hall**: benches and the galley;
+- **quarters**: bunk pods and suit racks;
+- **medbay**: med pods, lab stations and a cryo pod;
+- **head**: stalls, basins under mirrors, showers and suit racks;
+- **engineering**: the reactor in a grated, hazard-ringed pit, engines, life support and fuel.
+
+Every deck has a lift lobby at the stern, with the lift car open behind it. The `titan` parameter
+(bastion, paladin, warden, seraph, ark or drake) sets the trim colour and the room size; the ark's
+decks are the largest. `titan/chair` is the command chair on its own.
+
+`meta["spots"]` has these keys:
+
+- `lift`: the lobby, facing the bow;
+- `car`: inside the lift (put the lift's controls here);
+- `entrance`: the same as `lift`;
+- `crew`: crew posts;
+- on the bridge only, `chair` (the command seat) and `stand` (where someone who gets up from the
+  chair stands, which is also `start`).
+
+`meta["titan_deck"]` names the deck and lists every lift stop. A titan's `meta["decks"]` names
+this asset. The ceiling and its lights are a part called `roof`, which you can leave out for a
+cutaway. Andopy uses these decks for walking aboard a titan: you take the chair to pilot it, and
+get up to walk the decks again.
+
+```python
+m = registry.build("walkable/titan", "bridge", 0, titan="warden")
+m.meta["spots"]["chair"]               # [[x, y, z, yaw]]
+m.meta["titan_deck"]["decks"]          # bridge, war_room, weapons_control, mess_hall, ...
+```
+
+![titan decks, ceilings off](docs/titan_decks.png)
+![the bridge and the command chair](docs/titan_bridge.png)
 
 ### Cyber city
 
