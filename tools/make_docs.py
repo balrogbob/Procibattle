@@ -90,13 +90,7 @@ def main():
     row.append(render.render(damage.wreck(heavy, 3), dam, 160, 35, 30, centre=c, radius=r))
     save("lod_wreck.png", render.contact_sheet(row, 4))
 
-    # effects: six frames of each
-    rows = []
-    for name in effects.EFFECTS:
-        frames, info = effects.make(name, 64, 0)
-        pick = [frames[int(i * (len(frames) - 1) / 5)] for i in range(6)] if len(frames) > 1 else frames * 1
-        rows.extend(pick + [np.zeros((64, 64, 4), np.uint8)] * (6 - len(pick)))
-    save("effects.png", grid(rows, 6, 2, bg=(30, 32, 36)))
+    effects_sheet()
 
     # emblems and flags
     ims = []
@@ -148,6 +142,7 @@ def main():
     arcade_docs()
     leisure_docs()
     food_docs()
+    gapfill_docs()
     cyber_docs()
     folk_docs()
     creature_docs()
@@ -717,6 +712,88 @@ def food_docs():
               for v in ("steak", "burger", "pancakes", "roast_chicken") for c in ("raw", "cooked", "burnt")]
     save("food_cooking.png", render.contact_sheet(cooked, 6))
     save("food_kitchen.png", render.contact_sheet(shots("food/kitchen", 200), 6))
+
+
+
+def effects_sheet():
+    """Six frames of every effect, one effect a row."""
+    rows = []
+    for name in effects.EFFECTS:
+        frames, info = effects.make(name, 64, 0)
+        pick = [frames[int(i * (len(frames) - 1) / 5)] for i in range(6)] if len(frames) > 1 else frames * 1
+        rows.extend(pick + [np.zeros((64, 64, 4), np.uint8)] * (6 - len(pick)))
+    save("effects.png", grid(rows, 12, 2, bg=(30, 32, 36)))
+
+
+def decals_sheet():
+    """Each decal on a plain ground, with its normal map under it."""
+    from procibattle import decals
+
+    def over(img, bg, blend):
+        a = img[:, :, 3:4] / 255.0
+        if blend == "additive":
+            return np.clip(np.array(bg, float) + img[:, :, :3] * a, 0, 255).astype(np.uint8)
+        return (img[:, :, :3] * a + np.array(bg, float) * (1 - a)).astype(np.uint8)
+    shots = []
+    for name in decals.NAMES:
+        img, info = decals.make(name, 128, 1)
+        shots.append(np.concatenate([over(img, (96, 104, 90), info["blend"]), decals.normal(name, 128, 1)], 0))
+    save("decals.png", grid(shots, 11, 4))
+
+
+def gapfill_docs():
+    """Fireworks and trails, decals, dialogue portraits, the vehicles and the mounts."""
+    from procibattle import assembly as asm
+    from procibattle import figure, portraits
+    from procibattle.mesh import Model, translate
+
+    effects_sheet()
+    decals_sheet()
+    # portraits: four of the cast in every mood, and a dialogue box
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    cast = [registry.build("characters/fantasy", v, s, armed=False) for v, s in
+            (("merchant", 2), ("blacksmith", 1), ("cleric", 4), ("rogue", 3))]
+    faces = [portraits.portrait(m, folk, mood, 112) for m in cast for mood in portraits.MOODS]
+    save("dialogue_portraits.png", on_bg(portraits.sheet(faces, len(portraits.MOODS), 4)))
+    box = portraits.dialogue_box(portraits.portrait(cast[0], folk, "worried", 128), "Odrin Vale",
+                                 "The caravan never reached the pass. Will you look for it?", width=560,
+                                 options=["I'll go at first light.", "What's in it for me?", "Not my problem."])
+    save("dialogue_box.png", on_bg(box))
+    # vehicles
+    gar = texgen.atlas_image(layout="garage", tile=64)
+    save("garage_atlas.png", grid([texgen.atlas_image(layout="garage", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+
+    def shots(aid, size, yaw=50, elevation=22):
+        a = registry.get(aid)
+        return [render.render(a.build(v, 1), gar, size, yaw, elevation, shadow="under") for v in a.variants]
+    save("vehicles_bikes.png", render.contact_sheet(shots("vehicles/bicycle", 220, 60) +
+                                                    shots("vehicles/motorbike", 220, 60), 6))
+    save("vehicles_trucks.png", render.contact_sheet(shots("vehicles/truck", 260), 5))
+    rigs = []
+    for i, v in enumerate(registry.get("vehicles/trailer").variants):
+        t = registry.build("vehicles/truck", ("semi_tractor", "cab_over")[i % 2], i)
+        asm.attach(t, "fifth_wheel", registry.build("vehicles/trailer", v, i), "kingpin")
+        rigs.append(render.render(t, gar, 360, 40, 22, shadow="under"))
+    save("vehicles_rigs.png", render.contact_sheet(rigs, 3))
+    # mounts, bare and ridden
+    a = registry.get("mounts/mount")
+    beasts = [render.render(a.build(v, 1), folk, 200, 55, 18, shadow="under") for v in a.variants]
+    save("mounts.png", render.contact_sheet(beasts, 5))
+    ridden = []
+    for i, (v, tack, who) in enumerate((("riding_horse", "saddle", "archer"), ("war_horse", "barding", "knight"),
+                                        ("desert_camel", "saddle", "merchant"), ("war_wolf", "saddle", "rogue"),
+                                        ("draft_horse", "harness", None), ("donkey", "pack", None))):
+        mount = a.build(v, i, tack=tack)
+        whole = mount.world_mesh()
+        if who:
+            rider = figure.clips(registry.build("characters/fantasy", who, i), ["ride"])["ride"]["models"][0]
+            m = asm.socket_matrix(mount, "rider")
+            whole.merge(rider.world_mesh().transformed(translate(m[0][3], m[1][3], m[2][3])))
+        pair = Model("ridden", dict(mount.meta))
+        pair.add("all", whole)
+        ridden.append(render.render(pair, folk, 260, 55, 15, shadow="under"))
+    save("mounts_ridden.png", render.contact_sheet(ridden, 3))
 
 
 def cyber_docs():
@@ -1716,7 +1793,7 @@ def levels_docs():
 
 
 def weather_docs():
-    from procibattle import decals, weather
+    from procibattle import weather
 
     def over(img, bg, blend):
         a = img[:, :, 3:4] / 255.0
@@ -1724,12 +1801,7 @@ def weather_docs():
             return np.clip(np.array(bg, float) + img[:, :, :3] * a, 0, 255).astype(np.uint8)
         return (img[:, :, :3] * a + np.array(bg, float) * (1 - a)).astype(np.uint8)
 
-    # each decal on a plain ground, with its normal map under it
-    shots = []
-    for name in decals.NAMES:
-        img, info = decals.make(name, 128, 1)
-        shots.append(np.concatenate([over(img, (96, 104, 90), info["blend"]), decals.normal(name, 128, 1)], 0))
-    save("decals.png", grid(shots, 9, 4))
+    decals_sheet()
     # sprites, one row each (variants, or the frames of an animation)
     rows = []
     for name in weather.SPRITES:
@@ -1875,6 +1947,8 @@ if __name__ == "__main__":
         leisure_docs()
     elif sys.argv[1:] == ["food"]:
         food_docs()
+    elif sys.argv[1:] == ["gapfill"]:
+        gapfill_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:

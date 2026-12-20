@@ -986,7 +986,7 @@ def cmd_story(args):
                 continue
             _need_numpy("story chart")
             folder = os.path.join(args.out, "story", f"{arc}_{seed}")
-            story.save(ch, folder)
+            story.save(ch, folder, with_portraits=args.portraits)
             print(f"    -> {folder}")
 
 
@@ -1784,6 +1784,7 @@ def main(argv=None):
     sp.add_argument("--arc", default="all", help="relic, cult, heir, feud or all (comma separated)")
     sp.add_argument("--level", type=int, default=2)
     sp.add_argument("--json-only", action="store_true", help="just chain JSON, no talk scripts or chart")
+    sp.add_argument("--portraits", action="store_true", help="also the cast's portraits in each mood they use")
     sp.set_defaults(func=cmd_story)
 
     sp = sub.add_parser("voices", help="made-up languages spoken by synthesized voices: lines, blips and emotes")

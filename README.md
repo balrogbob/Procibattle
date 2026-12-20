@@ -154,6 +154,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `fishing` | `leisure` (8x16) | fish (8), tackle (12), boat (4), place (8), plant (6), ground (8), patch (4): see [Fishing and golf](#fishing-and-golf) |
 | `golf` | `leisure` (8x16) | hole (6), minigolf (6), gear (14), vehicle (3), building (5): see [Fishing and golf](#fishing-and-golf) |
 | `food` | `pantry` (8x16) | produce (22), bakery (11), meal (14, `cooked` raw/cooked/burnt), drink (10), kitchen (12): see [Food](#food) |
+| `vehicles` | `garage` (8x16) | bicycle (5), motorbike (7), truck (10), trailer (6): see [Vehicles and mounts](#vehicles-and-mounts) |
+| `mounts` | `folk` (8x20) | mount (10, `tack` saddle/bareback/pack/harness/barding, `coat`): see [Vehicles and mounts](#vehicles-and-mounts) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -366,6 +368,20 @@ bottle glass and foam; and a plate's rim, gingham, red enamel, a stove top, an o
 fridge door and a price tag. Fire, glow, steam and amber lamps are unlit.
 
 ![the pantry atlas, textured and flat](docs/pantry_atlas.png)
+
+The `garage` layout (8x16) is the vehicles kit's. It keeps metals, chrome, glass, rubber,
+tyres, carbon, grips, gauges, leathers, hazard stripes, tread plate, grates, grilles, lamps,
+the car paints, plastics, canvas and tarps, rust, planks, logs and corrugated sheet from other
+atlases. It adds more car paints with a metal flake (orange, teal, purple, cream, maroon) and
+a matte olive; a road tyre's grooves and an off-road tyre's blocks; brushed aluminium, a
+heat-blued exhaust, an engine's cooling fins, a bike chain, a drilled brake disc and a chrome
+truck grille; pleated vinyl, a number plate, a headlamp and a tail lamp; a trailer's ribbed
+aluminium, a reefer's riveted panels, a tanker's polished shell, a deck of planks on steel
+rails, conspicuity tape, a mud flap, a dump bed's scraped yellow, a refuse truck's grimy
+green, a camper's fibreglass and three invented liveries (a freight line, an ice-cream van
+and a food truck). Lamps and glow are unlit.
+
+![the garage atlas, textured and flat](docs/garage_atlas.png)
 
 The `neon` layout (8x16) is for the cyber city kit. It shares the urban and hard-surface
 materials and adds neon tubes in six colours, glyph signs, holograms, LED and video adverts,
@@ -1301,6 +1317,80 @@ python -m procibattle kit --kits food --assets produce,drink --formats glb
 ![raw, cooked and burnt](docs/food_cooking.png)
 ![the kitchen](docs/food_kitchen.png)
 
+### Vehicles and mounts
+
+The `vehicles` kit, on the `garage` atlas, has things with wheels that the city's cars don't
+cover. All of them are invented designs. Every wheel is a part that spins: a rounded tyre on a
+rim, with wire spokes, cast spokes and a brake disc, or a dished disc with nuts. Wheels repeat
+every tenth of a turn, so the 8-frame `drive` clip loops. Handlebars and front wheels steer
+about their steering axis. `left` and `right` are `drive` with the steering turned. The
+joints are in `meta["joints"]`, with roles `wheel`, `steer`, `crank` and `work`.
+
+- **`vehicles/bicycle`**: road (drop bars), mountain (a suspension fork, knobbly tyres), bmx
+  (pegs, riser bars), city (a step-through frame, fenders, a rack, a basket and a lamp) and
+  cargo (a long frame with a box in front). The cranks and pedals turn in `drive`. Sockets:
+  `rider` (a seat), `grip_l`/`grip_r` and `cargo_*`.
+- **`vehicles/motorbike`**: sport (a nose cowl, lowers and a screen), cruiser (a finned
+  V-twin, pull-back bars, a long fork), dirt (wire wheels, knobblies, a high exhaust), scooter
+  (a step-through floor and a leg shield), moped, touring (a batwing fairing, panniers and a
+  top box, with a `passenger` seat) and sidecar (a tub with its own wheel and a `sidecar`
+  seat).
+- **`vehicles/truck`**: semi tractor (a long nose, a sleeper and a roof fairing), cab-over,
+  dump (its bed tips in `tip`), tow (its boom lifts in `lift`), refuse (its rear hopper swings
+  up in `lift`), flatbed (with a load of crates and a `cargo_deck` socket), step van, camper
+  van, ice-cream van and food truck (their serving hatches open in `serve`). Tractors have a
+  `fifth_wheel` socket. Every truck has `rider` and `passenger` seats in the cab.
+- **`vehicles/trailer`**: box (a freight line's livery), reefer (with its refrigeration
+  unit), tanker, flatbed, logging (bolsters and a stack of logs) and car carrier (its upper
+  deck lowers in `lower`; `cargo_L_N` sockets on both decks). The landing gear is down. The
+  `kingpin` socket sits under the front, so `asm.attach(tractor, "fifth_wheel", trailer,
+  "kingpin")` couples them.
+
+`meta` has the `wheels`, `wheel_radius`, `wheelbase`, `seat_height`, `top_speed` (m/s) and a
+box collider.
+
+The `mounts` kit puts saddles on beasts. `mounts/mount` builds a riding horse, a pony, a
+draft horse, a war horse, a long-eared donkey, a desert camel (its saddle sits on the hump),
+a war wolf, a strider lizard, a great elk and a riding ram. All are invented breeds on
+`procibattle.beast` rigs. `coat` picks the colouring (bay, chestnut, black, grey, white, dun
+or pinto for horses, and the breed's own colours for the rest). `cloth` sets the saddle
+cloth's colour. `tack` chooses what the mount wears:
+
+- `saddle`: a blanket, a seat with a pommel and cantle, fenders, a girth, stirrups, a bridle
+  and reins;
+- `bareback`: only the bridle;
+- `pack`: a pack frame, two bags and a bedroll;
+- `harness`: a collar, hames and traces to `hitch_l`/`hitch_r` sockets, for a western wagon's
+  shafts;
+- `barding`: a war saddle, a chest plate, a face plate and a cloth caparison.
+
+`auto` picks each breed's usual tack. The clips are idle, walk, run, eat, hit, die and
+`rear`. The `rider` socket (kind `seat`) is on the saddle, and `stirrup_l`/`stirrup_r` hang
+where a rider's feet reach. `meta["mount"]` has the seat height, the walk and run speeds, how
+much the mount carries and whether it pulls. To ride, pose a character with the figure clip
+`ride` (or `ride_fast` at a gallop) and drop it on the socket. The seated clips put the
+figure's origin at its seat:
+
+```python
+from procibattle import assembly as asm, figure, registry
+horse = registry.build("mounts/mount", "riding_horse", 3, coat="grey")
+rider = figure.clips(registry.build("characters/fantasy", "archer", 1), ["ride"])["ride"]["models"][0]
+seat = asm.socket_matrix(horse, "rider")         # place the rider's origin here
+rig = registry.build("vehicles/truck", "semi_tractor", 0)
+asm.attach(rig, "fifth_wheel", registry.build("vehicles/trailer", "logging", 0), "kingpin")
+```
+
+```
+python -m procibattle kit --kits vehicles --assets truck,trailer --formats glb
+python -m procibattle kit --kits mounts --param tack=barding --formats glb
+```
+
+![bicycles and motorbikes](docs/vehicles_bikes.png)
+![trucks and vans](docs/vehicles_trucks.png)
+![tractors with each trailer](docs/vehicles_rigs.png)
+![mounts](docs/mounts.png)
+![riders on a horse, a war horse, a camel and a war wolf; a draft horse in harness and a pack donkey](docs/mounts_ridden.png)
+
 ### Cyber city
 
 `cyber` is a neon night city on the 2 m grid. Floors are 3 m, over a 4.5 m street floor:
@@ -1386,7 +1476,9 @@ spine, chest, neck, head, and the arms and legs in three parts each), dressed an
 - **Clips**: idle, walk, run, attack (a swing, a shot or a cast, by the right hand's hold), hit
   and die, plus wave, cast or work where the archetype suits it, and the work clips
   (`figure.WORK_CLIPS`): mine, hoe, hammer, plant, tend, milk, shear, water, grind, stir, carry
-  and push, given to the workers that do them. Frames share the model's meshes
+  and push, given to the workers that do them. The seated clips (`figure.SEATED_CLIPS`) are
+  ride and ride_fast (astride, hands on the reins) and sit. They put the origin at the seat,
+  so a figure drops onto a mount's, a bike's or a chair's `seat` socket. Frames share the model's meshes
   and only move parts, so they are cheap; the feet stay on the ground.
 - `meta["rig"]` names each bone with its parent and its Mixamo and Unity humanoid names, for
   retargeting. Characters export to glTF with their clips like any other asset.
@@ -4308,9 +4400,22 @@ A sky folder holds the six faces, `panorama.png` and `lighting.json`.
 
 ![effects](docs/effects.png)
 
-The effects are `explosion`, `smoke`, `dust`, `fire` (loops), `muzzle_flash`, `splash`,
-`sparks`, `debris`, `impact`, `scorch` (a ground decal), `tracer`, `shield_flare` (a sphere of
-blue flame where a blow strikes a shield) and `shield_break` (a shield bursting into shards).
+The effects are:
+
+- **Combat**: `explosion`, `smoke`, `dust`, `fire` (loops), `muzzle_flash`, `splash`,
+  `sparks`, `debris`, `impact`, `scorch` (a ground decal), `tracer`, `slash` (a sword's
+  crescent swipe), `shield_flare` (a sphere of blue flame where a blow strikes a shield) and
+  `shield_break` (a shield bursting into shards).
+- **Fireworks**: `firework_peony`, `firework_willow` (drooping gold trails),
+  `firework_ring`, `firework_crossette` (stars that split in four),
+  `firework_chrysanthemum` (long trails) and `firework_palm`, each bursting, falling and
+  fading, plus a `rocket` climbing on its sparks.
+- **Water**: `ripple` (rings spreading, looping) and `wake` (a V behind a boat, looping).
+- **Trails**: `foam_trail`, `smoke_trail`, `contrail` and `magic_trail` (additive). These
+  are strips that tile along their height. `effects.ribbon(points, widths, up, tile)` builds
+  a mesh along a path for them to scroll along: positions, uvs and triangles, with v running
+  one repeat every `tile` metres.
+
 Each one comes as a transparent sheet of frames, and `effects.json` gives its frame count, fps,
 looping and blend mode (alpha or additive).
 
@@ -4347,13 +4452,14 @@ and `ward_break` for spells.
 
 ![decals, with their normal maps under them](docs/decals.png)
 
-`procibattle.decals` draws 18 marks to lay on the ground or a wall: `blood_splat`, `blood_pool`,
+`procibattle.decals` draws 22 marks to lay on the ground or a wall: `blood_splat`, `blood_pool`,
 `bullet_hole`, `crack`, `scorch`, `puddle`, `oil_stain`, `moss`, `leaves`, `dirt`, `snow`,
-`footprints`, `paw_prints`, `tyre_tracks`, `claw_marks`, `rune_circle` (it glows: additive),
-`slime` and `paint_splat`. Each is a transparent RGBA image that fades out before its edges,
+`footprints`, `paw_prints`, `tyre_tracks`, `hoof_prints`, `bike_track`, `tank_treads`,
+`skid_marks`, `claw_marks`, `rune_circle` (it glows: additive), `slime` and `paint_splat`. Each is a transparent RGBA image that fades out before its edges,
 with a tangent-space normal map, and an info dict: its width in metres, the surface it suits
 (ground, wall or any), its blend, and whether it tiles. Footprints, paw prints and tyre tracks
-tile along the image's height, so a strip of them makes a trail. `atlas()` packs any of them
+tile along the image's height, so a strip of them makes a trail. So do hoof prints, a bike's
+track and tank treads. `atlas()` packs any of them
 into one sheet with UVs.
 
 ```python
@@ -4854,7 +4960,39 @@ story.ending(ch, state)                         # {"title", "text"} once the las
 ```sh
 python -m procibattle story --arc relic,feud --seeds 0-2 --level 3
 # story/<arc>_<seed>/: chain.json, a .talk script for each of the cast, and chart.png
+python -m procibattle story --arc heir --portraits   # and portraits/<name>_<mood>.png
 ```
+
+**Moods and portraits.** A line can carry a mood: write `Ilsa (worried): ...` or put
+`~ angry` on its own line in a node. `Conversation.mood` gives the current line's mood,
+falling back to the talk's and then `neutral`. Generated chains set moods as they go:
+worried offers, happy thanks, thoughtful news. Each cast member's talk also takes a mood from
+their personality: cheerful, gruff, nervous, pompous, weary or mysterious.
+
+`procibattle.portraits` turns a character model into a bust for a dialogue box. The moods
+are neutral, happy, angry, sad, surprised, worried, smug and thinking. Each repaints the face
+tiles with matching brows, eyes and mouth, in all three styles. Functions:
+
+- `portrait(model, atlas, mood, size)`: a framed bust on a backdrop tinted for the mood. It
+  frames the face, so hats and helmets don't throw it off.
+- `portrait_set(model, atlas, moods)` and `sheet(images)`: several moods at once, and a sheet
+  of them.
+- `dialogue_box(portrait, name, text, options=[...])`: the whole box, with a name plate,
+  wrapped text and numbered choices.
+- `story.portraits(chain)`: every cast member in each mood their talk uses.
+- `story.save(chain, folder, with_portraits=True)`: also writes them as
+  `portraits/<name>_<mood>.png`.
+
+```python
+from procibattle import portraits, registry, texgen
+folk = texgen.atlas_image(layout="folk", tile=64)
+face = portraits.portrait(registry.build("characters/fantasy", "merchant", 2, armed=False), folk, "worried")
+box = portraits.dialogue_box(face, "Odrin Vale", "The caravan never reached the pass.",
+                             options=["I'll go at first light.", "Not my problem."])
+```
+
+![four of a cast in each of the eight moods](docs/dialogue_portraits.png)
+![a dialogue box](docs/dialogue_box.png)
 
 ### Loot weapons
 
