@@ -169,6 +169,9 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `food` | `pantry` (8x16) | produce (22), bakery (11), meal (14, `cooked` raw/cooked/burnt), drink (10), kitchen (12): see [Food](#food) |
 | `vehicles` | `garage` (8x16) | bicycle (5), motorbike (7), truck (10), trailer (6): see [Vehicles and mounts](#vehicles-and-mounts) |
 | `mounts` | `folk` (8x20) | mount (10, `tack` saddle/bareback/pack/harness/barding, `coat`): see [Vehicles and mounts](#vehicles-and-mounts) |
+| `armour` | `hangar` (8x16) | suit (8, `scheme`), weapon (5), dock (3): see [Mechs](#mechs-power-armour-combat-mechs-and-titans) |
+| `mech` | `hangar` (8x16) | walker (9, `scheme`), weapon (5), gantry (3): see [Mechs](#mechs-power-armour-combat-mechs-and-titans) |
+| `titan` | `hangar` (8x16) | colossus (6, `scheme`), wreck (3): see [Mechs](#mechs-power-armour-combat-mechs-and-titans) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
 | `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
@@ -1403,6 +1406,107 @@ python -m procibattle kit --kits mounts --param tack=barding --formats glb
 ![tractors with each trailer](docs/vehicles_rigs.png)
 ![mounts](docs/mounts.png)
 ![riders on a horse, a war horse, a camel and a war wolf; a draft horse in harness and a pack donkey](docs/mounts_ridden.png)
+
+### Mechs: power armour, combat mechs and titans
+
+Three kits share the `hangar` atlas and one walking frame, `procibattle.mechframe`. They cover
+three sizes: a suit a person wears, a war machine a pilot sits in, and a titan with a crew of
+thousands. All the designs are invented.
+
+`hangar` has armour paints with panel seams, rivets, chipped edges and grime:
+
+- the colours are white, grey, olive, sand, navy, red, orange, black, teal, yellow, digital camo, snow
+  and gold;
+- the machine parts are a frame with lightening holes, hydraulic rods, rubber bellows, heat sinks,
+  vents and joint caps;
+- there are cockpit glass and glowing visors, sensor eyes, thrusters, reactor cores and an energy blade;
+- the markings are unit numbers, warning stencils, a squad emblem, a medic cross, a kill tally and a
+  shield face;
+- the titan surfaces are hull plating, lit windows and hangar doors.
+
+Every walker is a `Model` with `meta["rig"]`. The rig has its legs (two, four or six, or a tread
+unit), its arms and their aim, the stride and the walk cycle. `mechframe.pose(m, feet=...,
+arms=...)` solves each leg by two-bone inverse kinematics, so the feet land where you put them
+and the soles stay level. `mechframe.walker_clips(m)` makes these clips from the same solver:
+
+- `idle`;
+- `walk` and `run`, with `speed` in m/s;
+- `fire`, where the arms come up to aim and kick;
+- `boost`, a jump on jets, for walkers that have them;
+- `die`, which kneels and topples, sinks onto the legs, or slumps on the treads.
+
+`procibattle.mechbody` builds the bodies from one parametric humanoid, scaled from design units
+to metres. You choose a head, shoulders, a back pack, weapons or hands, plain or reverse-jointed
+legs, or treads. It also builds `multiped` hulls on four or six splayed legs, which walk in
+diagonal pairs or in tripods.
+
+- **`armour/suit`** (about 2.2 m):
+  - trooper (a rifle);
+  - heavy (a gatling arm, a power fist and a cannon over the shoulder);
+  - scout (jump jets, an amber visor);
+  - engineer (a drill, a claw and a crane pack);
+  - medic (an injector, medic marks);
+  - stealth (a hooded sensor head, a mast and an energy blade);
+  - exo frame (an open roll cage with its pilot inside, and a `pilot` socket);
+  - sentinel (a beam gun, a tower shield and a reactor pack).
+
+  Sockets: `muzzle_l`/`muzzle_r` on guns and `grip_l`/`grip_r` on hands.
+- **`armour/weapon`**: an autocannon, a rail rifle, a tower shield, a power fist and a lance,
+  with `muzzle` and `grip` sockets. **`armour/dock`**: a lifting gantry, a weapons rack and a
+  charging pod, each with a `suit` socket.
+- **`mech/walker`** (7 to 15 m):
+  - assault (a gatling, a cannon and missile pods);
+  - striker (a blade, a shield, a reactor and jets);
+  - bombard (two cannons, pods and a back cannon);
+  - raptor (reverse-jointed legs, a chest cockpit);
+  - strider (long legs, a sensor mast);
+  - crab (four legs, a turret cannon);
+  - spider (six legs, a beam turret);
+  - crawler (a torso on treads, whose road wheels spin);
+  - loader (a yellow work mech with claws and a crane).
+
+  Every walker has a `cockpit` socket.
+- **`mech/weapon`**: a gatling, a missile pod, a beam cannon, a blade and a shield. **`mech/gantry`**:
+  a hangar bay with catwalks and umbilicals, a repair crane over a pit, and a drop pad.
+- **`titan/colossus`** (50 to 240 m):
+  - bastion (240 m, with a walled town of lit towers on each shoulder);
+  - paladin (gold, with a great energy sword and a shield);
+  - warden (four arms, a hooded head with three eyes);
+  - seraph (wings of glowing vanes and a halo of drones);
+  - ark (a walking city on four legs, with a spire, domes, a landing pad and a bow hangar);
+  - drake (four legs, a long neck with a horned head, and a tail).
+
+  Titans have window bands, belly hangars (`hangar_*` sockets) and a `bridge` socket. They walk
+  slowly. Their big faces carry the hull plating at one tile per face, so `audit` reports them as
+  coarse. That is expected: they are seen from far away.
+- **`titan/wreck`**: a fallen titan's head, arm and hand, half sunk in broken ground with rubble
+  and torn frame. Use them as set dressing for a battlefield.
+
+The `scheme` parameter repaints any suit, walker, weapon or titan, for example to a team's colour.
+`meta` has `height`, `crew`, `mech_class` (`power_armour`, `combat` or `titan`) and box colliders.
+
+```python
+from procibattle import assembly as asm, registry
+suit = registry.build("armour/suit", "trooper", 3, scheme="navy")
+clips = registry.get("mech/walker").clips("spider", 1)   # idle, walk, run, fire, die
+walk = clips["walk"]                                     # 16 rigid frames, walk["speed"] in m/s
+bay = registry.build("mech/gantry", "bay", 0)
+spot = asm.socket_matrix(bay, "mech")                   # stand a mech here (its origin is between its feet)
+```
+
+```
+python -m procibattle kit --kits armour,mech,titan --formats glb
+python -m procibattle kit --kits titan --assets colossus --param scheme=red --formats glb
+```
+
+![the hangar atlas, textured and flat](docs/hangar_atlas.png)
+![power armour: trooper, heavy, scout, engineer, medic, stealth, exo frame, sentinel](docs/armour_suits.png)
+![armour weapons and docks](docs/armour_gear.png)
+![combat mechs](docs/mech_walkers.png)
+![mech weapons and gantries](docs/mech_gear.png)
+![titans: bastion, paladin, warden, seraph, ark, drake](docs/titans.png)
+![titan wrecks: head, arm, hand](docs/titan_wrecks.png)
+![clips: a trooper walking, a spider walking, an assault mech firing, a paladin falling](docs/mech_clips.png)
 
 ### Cyber city
 

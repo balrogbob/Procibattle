@@ -796,6 +796,32 @@ def gapfill_docs():
     save("mounts_ridden.png", render.contact_sheet(ridden, 3))
 
 
+def mech_docs():
+    hangar = texgen.atlas_image(layout="hangar", tile=64)
+    save("hangar_atlas.png", grid([texgen.atlas_image(layout="hangar", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+
+    def shots(aid, size, yaw=35, elevation=22, variants=None):
+        a = registry.get(aid)
+        return [render.render(a.build(v, 1), hangar, size, yaw, elevation, shadow="under")
+                for v in (variants or a.variants)]
+    save("armour_suits.png", render.contact_sheet(shots("armour/suit", 240), 4))
+    save("armour_gear.png", render.contact_sheet(shots("armour/weapon", 200, 30, 30) +
+                                                 shots("armour/dock", 200, 30, 25), 4))
+    save("mech_walkers.png", render.contact_sheet(shots("mech/walker", 260), 5))
+    save("mech_gear.png", render.contact_sheet(shots("mech/weapon", 200, 30, 30) +
+                                               shots("mech/gantry", 200, 30, 25), 4))
+    save("titans.png", render.contact_sheet(shots("titan/colossus", 300), 3))
+    save("titan_wrecks.png", render.contact_sheet(shots("titan/wreck", 300, 40, 30), 3))
+    rows = []
+    for aid, v, clip, yaw in (("armour/suit", "trooper", "walk", 90), ("mech/walker", "spider", "walk", 60),
+                              ("mech/walker", "assault", "fire", 60), ("titan/colossus", "paladin", "die", 40)):
+        models = registry.get(aid).clips(v, 1)[clip]["models"]
+        step = max(1, len(models) // 6)
+        rows += [render.render(f, hangar, 160, yaw, 15, shadow="under") for f in models[::step][:6]]
+    save("mech_clips.png", render.contact_sheet(rows, 6))
+
+
 def cyber_docs():
     neon = texgen.atlas_image(layout="neon", tile=64)
     save("neon_atlas.png", grid([texgen.atlas_image(layout="neon", tile=32, style=st)
@@ -1861,6 +1887,7 @@ if __name__ == "__main__":
         coast_docs()
         frost_docs()
         cyber_docs()
+        mech_docs()
         folk_docs()
         creature_docs()
         fps_docs()
@@ -1949,6 +1976,8 @@ if __name__ == "__main__":
         food_docs()
     elif sys.argv[1:] == ["gapfill"]:
         gapfill_docs()
+    elif sys.argv[1:] == ["mechs"]:
+        mech_docs()
     elif sys.argv[1:] == ["cyber"]:
         cyber_docs()
     elif sys.argv[1:] == ["folk"]:
