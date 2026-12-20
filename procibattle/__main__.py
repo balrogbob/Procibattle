@@ -1354,6 +1354,19 @@ def cmd_audit(args):
     import json
     from . import audit, registry
 
+    if args.text:
+        rows = audit.text_report(tile=args.tile or None, seed=args.seed)
+        bad = [r for r in rows if r["problems"]]
+        for r in bad:
+            print(f"  {r['layout']}/{r['material']} {r['text']!r} ({r['px']:.0f} px, contrast {r['contrast']}): "
+                  f"{', '.join(r['problems'])}")
+        print(f"{len(rows)} strings and blocks of small print in "
+              f"{len({r['material'] for r in rows})} materials; {len(bad)} with problems")
+        if args.json:
+            with open(args.json, "w") as f:
+                json.dump(rows, f, indent=1)
+            print("wrote", args.json)
+        return
     kits = _list(args.kits, registry.kits(), "kit")
     names = None if args.assets == "all" else {a.strip() for a in args.assets.split(",") if a.strip()}
     out, table = {}, []
@@ -1900,6 +1913,9 @@ def main(argv=None):
     sp.add_argument("--flag", type=float, default=0.01, help="list builds with more z-fighting than this share "
                                                              "of their surface (default %(default)s)")
     sp.add_argument("--json", default="", help="also write every report to this file")
+    sp.add_argument("--text", action="store_true", help="check the words painted on the atlases instead "
+                                                        "(size, contrast, spelling, made-up names: see lettering)")
+    sp.add_argument("--tile", type=int, default=0, help="with --text: the tile size to paint at (default 64)")
     sp.set_defaults(func=cmd_audit)
 
     sp = sub.add_parser("kit", help="models, atlas and preview for any kit (roads, city, rts...)")

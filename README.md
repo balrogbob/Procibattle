@@ -128,6 +128,28 @@ python -m procibattle export --target godot      # or raylib, pygame, gltf, tile
   texel scale on big faces, and uneven texel scale across the model. `--json report.json` keeps
   the figures. In code, use `procibattle.audit.check(model, layout)` for one model and
   `audit.kit_report(kit)` for a whole kit. `audit.resolve(model)` is the fix that builds run.
+- **Lettering:** `python -m procibattle audit --text` checks every string the atlas painters
+  draw, at the 64 px tiles games use (`--tile 128` for others, `--seed N`, `--json`). Each string
+  must:
+  - have caps at least 5 px tall (5 and 6 px tall strings are drawn crisp in a 3 x 5 pixel font,
+    7 px and up in the 5 x 7 one);
+  - have a contrast of at least 3 against what is under it;
+  - stay inside its tile and off other text;
+  - keep a clear pixel between it and any line or edge (`crowded` otherwise);
+  - be upper case, in the font's glyphs;
+  - read as a real word, a made-up name a reader can say, a number or a code, never a jumble;
+  - not spell a real brand or a rude word;
+  - use British spelling (CENTRE, HARBOUR).
+
+  Small print (pseudo-text) must show as lines of words. Painters use `procibattle.lettering`:
+  - `made_up_name` for names;
+  - `unblocked` for codes;
+  - `ink` to reach a contrast;
+  - `fine_text` for figures that may be too small to read (they become a speck of small print);
+  - `small_print` for pseudo-text;
+  - `rune` for invented scripts.
+
+  `tests/test_lettering.py` holds the rules.
 
 ## Asset kits
 
