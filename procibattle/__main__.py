@@ -1350,6 +1350,37 @@ def cmd_kit(args):
     print(f"{count} models")
 
 
+def cmd_audit(args):
+    import json
+    from . import audit, registry
+
+    kits = _list(args.kits, registry.kits(), "kit")
+    names = None if args.assets == "all" else {a.strip() for a in args.assets.split(",") if a.strip()}
+    out, table = {}, []
+    for kit in kits:
+        rows = [r for r in audit.kit_report(kit, seed=args.seed)
+                if names is None or r[0].split("/", 1)[1] in names]
+        if not rows:
+            continue
+        out[kit] = [[aid, v, {k: x for k, x in r.items() if k != "worst"}] for aid, v, r in rows]
+        sm = audit.summary(rows)
+        if sm:
+            table.append((kit, sm))
+        for aid, v, r in rows:
+            if "error" in r:
+                print(f"  {aid} {v}: error {r['error']}")
+            elif r["zfight_frac"] > args.flag:
+                print(f"  {aid} {v}: z-fight {r['zfight_frac'] * 100:.2f}% of its surface, score {r['score']:.1f}")
+    print(f"{'kit':<16} {'n':>4} {'score':>6} {'tris':>8} {'zf%':>6} {'stretch%':>9} {'coarse%':>8} {'spread':>7}")
+    for kit, sm in sorted(table, key=lambda t: t[1]["score"]):
+        print(f"{kit:<16} {sm['n']:>4} {sm['score']:>6.1f} {sm['tris']:>8.0f} {sm['zfight_frac'] * 100:>6.2f} "
+              f"{sm['stretch_frac'] * 100:>9.1f} {sm['coarse_frac'] * 100:>8.1f} {sm['spread']:>7.2f}")
+    if args.json:
+        with open(args.json, "w") as f:
+            json.dump(out, f, indent=1)
+        print("wrote", args.json)
+
+
 def cmd_recipe(args):
     try:
         _recipe(args)
@@ -1861,6 +1892,15 @@ def main(argv=None):
 
     sp = sub.add_parser("kits", help="list kits, assets and variants")
     sp.set_defaults(func=cmd_kits)
+
+    sp = sub.add_parser("audit", help="check kits' models: overlapping faces (z-fighting), texture stretch and scale")
+    sp.add_argument("--kits", default="all", help="comma list of kits or all")
+    sp.add_argument("--assets", default="all", help="only these assets")
+    sp.add_argument("--seed", type=int, default=1)
+    sp.add_argument("--flag", type=float, default=0.01, help="list builds with more z-fighting than this share "
+                                                             "of their surface (default %(default)s)")
+    sp.add_argument("--json", default="", help="also write every report to this file")
+    sp.set_defaults(func=cmd_audit)
 
     sp = sub.add_parser("kit", help="models, atlas and preview for any kit (roads, city, rts...)")
     sp.add_argument("--kits", default="all", help="comma list of kits or all (see the kits command)")

@@ -80,7 +80,8 @@ class ItemTests(unittest.TestCase):
         small = registry.build("items/headwear", "great_helm", 0, size=0.16).world_mesh().bounds()
         big = registry.build("items/headwear", "great_helm", 0, size=0.32).world_mesh().bounds()
         for k in range(3):
-            self.assertAlmostEqual(big[1][k] - big[0][k], 2 * (small[1][k] - small[0][k]), 3)
+            # within 5 mm: overlapping trim is lifted a fixed 3 mm at any size (audit.resolve)
+            self.assertAlmostEqual(big[1][k] - big[0][k], 2 * (small[1][k] - small[0][k]), delta=0.005)
 
     def test_chest_opens(self):
         clips = registry.get("items/treasure").clips("chest", 0)

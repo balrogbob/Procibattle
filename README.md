@@ -115,6 +115,19 @@ python -m procibattle export --target godot      # or raylib, pygame, gltf, tile
   y south, from the top-left corner.
 - **Audio:** 22050 Hz, 16-bit WAV. Music is stereo and sound effects are mono.
 - **Images:** RGBA or RGB `uint8` numpy arrays, written as PNG by `pngio` (with no Pillow needed).
+- **No flicker:** every build drops repeated triangles and then looks for faces that lie in one
+  plane, face the same way and overlap. These z-fight in an engine. The build moves the smaller
+  patch 3 mm off the other: outward, or into the body when it faces down. It does this in each
+  part's own space, so every pose gets the same fix. Overlaps between parts are fixed in the rest
+  pose. Models over 40,000 triangles get one quick pass over each part; their builders keep
+  their own faces apart. Overlays you add yourself, such as decals or trim, should sit 4–6 mm
+  proud. The pass adds about a tenth of a second to a room and half a second to a dungeon level.
+  Set `procibattle.registry.TIDY = False` to skip it on slow devices.
+- **Audit:** `python -m procibattle audit --kits city,rts` scores every build out of 100 and
+  lists the ones that z-fight. Penalties are for overlapping faces, stretched texels, coarse
+  texel scale on big faces, and uneven texel scale across the model. `--json report.json` keeps
+  the figures. In code, use `procibattle.audit.check(model, layout)` for one model and
+  `audit.kit_report(kit)` for a whole kit. `audit.resolve(model)` is the fix that builds run.
 
 ## Asset kits
 

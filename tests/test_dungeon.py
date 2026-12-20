@@ -136,9 +136,11 @@ class KitTests(unittest.TestCase):
         def wall_top(cutaway):
             m = registry.build("dungeon/room", "guard", 0, cutaway=cutaway)
             return max(p[1] for t in m.parts["walls"].mesh.tris for p in t[:3])
-        self.assertAlmostEqual(wall_top("low"), kit.CUT_H, 3)
+        # within 1 cm: overlapping wall tops are lifted 3 mm apart (audit.resolve), twice where
+        # three meet
+        self.assertAlmostEqual(wall_top("low"), kit.CUT_H, delta=0.01)
         guard = dungeon.single_room("guard").variant
-        self.assertAlmostEqual(wall_top("none"), kit.STYLES[guard]["height"], 3)
+        self.assertAlmostEqual(wall_top("none"), kit.STYLES[guard]["height"], delta=0.01)
         # front: the north and west walls stay up, the south and east come down
         m = registry.build("dungeon/room", "guard", 0, width=6, depth=5, cutaway="front")
         north, south = 1 * kit.C, 6 * kit.C  # the room's cells are 1..6 down from the map's north edge

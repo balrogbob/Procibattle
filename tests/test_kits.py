@@ -190,7 +190,7 @@ class CityTests(unittest.TestCase):
             for w in m.meta["wheels"]:
                 self.assertEqual(m.parts[w].parent, "body")
                 # wheels touch the ground
-                ys = [p[1] for t in m.world_mesh().tris if t[6] == "rubber" for p in t[:3]]
+                ys = [p[1] for t in m.world_mesh().tris if t[6] in ("rubber", "tyre") for p in t[:3]]
                 self.assertAlmostEqual(min(ys), 0.0, places=2)
             pts = [p for t in m.world_mesh().tris for p in t[:3]]
             zs = [p[2] for p in pts]
