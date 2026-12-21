@@ -634,6 +634,18 @@ def cmd_font(args):
     print(f"{len(made) // 3} fonts (.png, .fnt, .json) -> {os.path.join(args.out, 'fonts')}")
 
 
+def cmd_icons(args):
+    _need_numpy("icons")
+    from . import icons
+
+    sets = _list(args.sets, list(icons.SETS), "set")
+    styles = _list(args.styles, icons.STYLES, "style")
+    sizes = [int(v) for v in args.sizes.split(",")]
+    out = os.path.join(args.out, "icons")
+    n = icons.save(out, sets, sizes, styles)
+    print(f"{n} icon sheets (.png, .json) -> {out}")
+
+
 def cmd_faction(args):
     from . import faction
 
@@ -1685,6 +1697,13 @@ def main(argv=None):
     sp.add_argument("--italic", type=float, default=0.0, help="lean, e.g. 0.2")
     sp.add_argument("--outline", type=int, default=0, help="a dark outline this many pixels wide")
     sp.set_defaults(func=cmd_font)
+
+    sp = sub.add_parser("icons", help="icon sets for game UI: items, stats, map markers, menu buttons")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--sets", default="all", help="items,stats,markers,menu or all")
+    sp.add_argument("--styles", default="all", help="flat,outline,glyph,badge or all")
+    sp.add_argument("--sizes", default="16,32,64", help="icon sizes in pixels")
+    sp.set_defaults(func=cmd_icons)
 
     sp = sub.add_parser("map", help="generate RTS maps")
     sp.add_argument("--out", default="assets")

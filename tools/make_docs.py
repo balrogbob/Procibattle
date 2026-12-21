@@ -143,6 +143,7 @@ def main():
     venues_docs()
     pets_docs()
     fonts_docs()
+    icons_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -1418,6 +1419,37 @@ def fonts_docs():
     save("fonts_sheet.png", back)
 
 
+def icons_docs():
+    """The icon sets: every icon in each style over a backdrop, and the sizes side by side."""
+    import numpy as np
+    from procibattle import icons
+
+    def over(img, back):
+        a = img[..., 3:4] / 255.0
+        return (img[..., :3] * a + back * (1 - a)).astype(np.uint8)
+
+    rows = []
+    for style in icons.STYLES:
+        img, _ = icons.sheet("all", 48, style, columns=23)
+        h, w = img.shape[:2]
+        back = (np.linspace(96, 64, h)[:, None, None] * np.array([0.9, 1.0, 1.2])) * np.ones((1, w, 1))
+        rows.append(over(img, back))
+        rows.append(np.full((8, w, 3), 40, np.uint8))
+    out = np.vstack(rows[:-1])
+    save("icons.png", np.dstack([out, np.full(out.shape[:2], 255, np.uint8)]))
+    names = ["sword", "potion", "health", "quest", "settings", "trophy"]
+    tiles = []
+    for size in (16, 24, 32, 48, 64):
+        col = np.full((len(names) * 72, 72, 3), 70, np.uint8)
+        for i, name in enumerate(names):
+            im = icons.icon(name, size, "flat")
+            y, x = i * 72 + (72 - size) // 2, (72 - size) // 2
+            col[y:y + size, x:x + size] = over(im, col[y:y + size, x:x + size])
+        tiles.append(col)
+    out = np.hstack(tiles)
+    save("icons_sizes.png", np.dstack([out, np.full(out.shape[:2], 255, np.uint8)]))
+
+
 def pets_docs():
     """Dinosaurs (mounts, hatchlings, museum skeletons), companion pets and their gear, and the movement clips."""
     import numpy as np
@@ -2194,6 +2226,8 @@ if __name__ == "__main__":
         pets_docs()
     elif sys.argv[1:] == ["fonts"]:
         fonts_docs()
+    elif sys.argv[1:] == ["icons"]:
+        icons_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:

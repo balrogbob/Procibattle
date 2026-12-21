@@ -27,6 +27,7 @@ royalty-free. See [License](#license).
 | [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
 | [Bitmap fonts](#bitmap-fonts) | `fonts` | typefaces for game UI in six styles (pixel, bold pixel, rounded, square, serif, slab) at any size, with italic, outline, shadow and gradient; BMFont .fnt, PNG and JSON | numpy |
+| [Icon sets](#icon-sets) | `icons` | 92 UI icons (items, stats, map markers, menu buttons) drawn from shapes at any size, in flat, outline, glyph and badge styles; PNG sheets and JSON | numpy |
 | [Sound effects](#sound-effects) | `sfx`, `foley` | 140 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, pets, jingles and ambient loops | numpy |
 | [Made-up voices](#made-up-voices) | `voices` | invented languages spoken by synthesized voices: ten kinds of speaker, six language styles, moods, intonation from punctuation, typewriter timing and lip flaps, talk blips, and laughs, sighs, gasps and other wordless sounds | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
@@ -5409,6 +5410,43 @@ python -m procibattle font --style pixel,slab --size 32 --italic 0.2 --outline 2
 ```
 
 ![a glyph sheet](docs/fonts_sheet.png)
+
+### Icon sets
+
+![every icon in the four styles](docs/icons.png)
+
+`procibattle.icons` draws game UI icons from signed-distance shapes, so each one is sharp at
+any size. There are four sets:
+
+| set | icons |
+|---|---|
+| `items` | sword, shield, bow, staff, potion, scroll, key, coin, gem, ring, amulet, helmet, armour, boots, gloves, bag, apple, meat, fish, arrows, bomb, book, map, torch, pickaxe, axe, hammer, chest |
+| `stats` | health, mana, stamina, attack, defence, speed, luck, xp, level_up, gold, time, weight |
+| `markers` | map pins: home, shop, inn, smith, quest, danger, portal, camp, dungeon, town, harbour, treasure, boss, save_point |
+| `menu` | play, pause, stop, settings, close, confirm, back, forward, up, down, add, remove, home, menu, search, info, help, delete, save, lock, unlock, sound, mute, music, camera, refresh, download, upload, favourite, like, player, party, chat, notify, trophy, cart, gamepad, fullscreen, exit |
+
+Each icon comes in four styles:
+
+| style | look |
+|---|---|
+| `flat` | coloured parts with a dark outline, lit from above |
+| `outline` | a line drawing, white unless given a `colour` |
+| `glyph` | a one-colour silhouette with its details cut out, for tinting |
+| `badge` | the glyph on a disc in its set's colour |
+
+```python
+from procibattle import icons
+
+img = icons.icon("potion", 32, "flat")              # RGBA uint8
+img, index = icons.sheet("menu", 24, "glyph")       # one sheet, {name: [x, y, w, h]}
+icons.save("out", sets=["items"], sizes=[16, 32], styles=["flat", "badge"])
+```
+
+```sh
+python -m procibattle icons --sets items,stats --styles flat,glyph --sizes 16,32,64
+```
+
+![icons from 16 to 64 pixels](docs/icons_sizes.png)
 
 ## Sound effects
 
