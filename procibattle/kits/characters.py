@@ -25,6 +25,10 @@ _EVERYDAY = ["cloth_red", "cloth_blue", "cloth_green", "cloth_white", "cloth_gre
 _EARTHY = ["cloth_brown", "cloth_tan", "linen", "cloth_olive", "cloth_grey", "suede"]
 _DARK = ["cloth_black", "leather_dark", "cloth_grey", "cloth_navy"]
 
+_ATHLETE = dict(top=["cloth_red", "cloth_blue", "cloth_yellow", "cloth_white"], sleeves=["none", "short"],
+                bottom=["cloth_black", "cloth_navy"], legs="shorts", shoes=["cloth_white", "plastic_grey"],
+                hats=["cap", None], hair=["short", "ponytail", "buzz", "bun"], bodies=["slender", "broad"])
+
 # An archetype: Look fields (a list means "pick one"), plus
 #   extras [(piece, material or list, chance)], hats [headwear or None],
 #   tools {socket: (asset, [variants])} always carried, arms {...} carried when armed,
@@ -135,9 +139,20 @@ ARCHETYPES = {
                                                      ("coat", ["cloth_grey", "cloth_black", "cloth_navy"], 0.4)],
                        skirt=[None, "skirt"], skirt_mat=["cloth_grey", "cloth_black"],
                        tools={"hand_l": ("items/magic", ["tome"])}, clips=["wave"]),
-        "athlete": dict(top=["cloth_red", "cloth_blue", "cloth_yellow", "cloth_white"], sleeves=["none", "short"],
-                        bottom=["cloth_black", "cloth_navy"], legs="shorts", shoes=["cloth_white", "plastic_grey"],
-                        hats=["cap", None], hair=["short", "ponytail", "buzz", "bun"], bodies=["slender", "broad"]),
+        "athlete": dict(_ATHLETE, clips=["kick", "throw", "shoot", "dribble", "lift", "board"]),
+        "batter": dict(_ATHLETE, sleeves=["short", "long"], legs=["knee", "long"], hats=["cap"],
+                       tools={"hand_r": ("sportsgear/held", ["bat"])}, clips=["bat_swing", "throw"]),
+        "tennis_player": dict(_ATHLETE, top=["cloth_white", "cloth_yellow", "cloth_teal"], hats=["cap", None],
+                              tools={"hand_r": ("sportsgear/held", ["racket"])}, clips=["forehand", "throw"]),
+        "hockey_player": dict(_ATHLETE, sleeves=["long"], legs="long", gloves="leather_dark", hats=[None],
+                              tools={"hand_r": ("sportsgear/held", ["hockey_stick"])}, clips=["slapshot"]),
+        "footballer": dict(_ATHLETE, hats=[None], clips=["kick", "throw", "dribble"]),
+        "hooper": dict(_ATHLETE, sleeves=["none"], hats=[None], bodies=["slender"], clips=["dribble", "shoot"]),
+        "skater": dict(_ATHLETE, top=["cloth_grey", "cloth_black", "cloth_teal", "denim"], sleeves=["short", "long"],
+                       legs=["long", "knee"], bottom=["denim", "cloth_black"], hats=["beanie", "cap", None],
+                       clips=["board"]),
+        "lifter": dict(_ATHLETE, sleeves=["none"], bodies=["broad", "heavy"], hair=["buzz", "bald", "short"],
+                       clips=["lift"]),
         "soldier": dict(top="camo_cloth", bottom="camo_cloth", shoes="leather_dark", boots=0.45, gloves="leather_dark",
                         extras=[("belt", "canvas", 1.0), ("vest", "canvas", 0.5), ("knee_pads", "rubber", 0.5)],
                         hats=["cap", "beanie"], tools={"back": ("items/gear", ["backpack", "bedroll"])},
@@ -282,7 +297,7 @@ def _clips(kit):
 
 
 _DOCS = {"fantasy": "knights, guards, archers, mages, rogues, clerics, barbarians and townsfolk",
-         "modern": "civilians, workers, police, medics, chefs, office staff, athletes and soldiers",
+         "modern": "civilians, workers, police, medics, chefs, office staff, athletes, players and soldiers",
          "western": "cowboys, sheriffs, outlaws, ranchers, prospectors and townsfolk",
          "cyber": "netrunners, street samurai, corpos, punks, medtechs and enforcers",
          "body": "an undressed figure to dress yourself with recipes"}

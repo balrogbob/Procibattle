@@ -28,7 +28,7 @@ royalty-free. See [License](#license).
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
 | [Bitmap fonts](#bitmap-fonts) | `fonts` | typefaces for game UI in six styles (pixel, bold pixel, rounded, square, serif, slab) at any size, with italic, outline, shadow and gradient; BMFont .fnt, PNG and JSON | numpy |
 | [Icon sets](#icon-sets) | `icons` | 92 UI icons (items, stats, map markers, menu buttons) drawn from shapes at any size, in flat, outline, glyph and badge styles; PNG sheets and JSON | numpy |
-| [Sound effects](#sound-effects) | `sfx`, `foley` | 140 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, pets, jingles and ambient loops | numpy |
+| [Sound effects](#sound-effects) | `sfx`, `foley` | 148 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, pets, sports, jingles and ambient loops | numpy |
 | [Made-up voices](#made-up-voices) | `voices` | invented languages spoken by synthesized voices: ten kinds of speaker, six language styles, moods, intonation from punctuation, typewriter timing and lip flaps, talk blips, and laughs, sighs, gasps and other wordless sounds | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory`, `sprites2d` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts; `sprites2d`: their 2D sheets, a row per state | stdlib (icons: numpy) |
@@ -234,6 +234,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `space` | `space` (8x16) | planet (14 kinds), star (10 classes), asteroid, asteroid_field, station (8), warp_gate (5), prop (8), system |
 | `landing` | `space` (8x16) | formation (8 rock kinds), flora (5 alien plants), outpost: landing_pad, hab_dome, hab_module, greenhouse, comms_mast, solar_array, drill_rig, tank, colony; site (a landing site, per rocky planet kind) |
 | `racing` | `sports` (8x16) | track (circuit, street, oval, kart, rally), ground, car, gantry, grandstand, pit_building, billboard, marshal_post, light_tower, tyre_stack, podium, venue: see [Race tracks](#race-tracks) |
+| `sportsgear` | `sports` (8x16) | ball (18, with physics data), held (11: bats, rackets, a hockey stick, a javelin, gloves), board (4), gym (18): see [Sports equipment](#sports-equipment) |
 | `tabletop` | `tabletop` (8x8) | die (d4 to d20), chess, draughts, stone, piece, board, hex_tile, card, token, timer, table, chess_set, draughts_set: see [Cards, boards and puzzles](#cards-boards-and-puzzles) |
 | `aircraft` | `ship` (8x16) | plane (9), helicopter (5), lighter (airship, balloon), airfield: see [Aircraft and boats](#aircraft-and-boats) |
 | `boats` | `ship` (8x16) | boat (22, raft to submarine), harbour (jetty, pontoon, buoys, lighthouse, boathouse, slipway, crane, bollard): see [Aircraft and boats](#aircraft-and-boats) |
@@ -2098,6 +2099,12 @@ spine, chest, neck, head, and the arms and legs in three parts each), dressed an
   hang and shimmy (gripping a ledge at the origin, hanging below it) and mantle (from hanging to
   standing on the ledge, 0.3 of the height in from it). The ones that travel carry their
   `speed` (m/s, scaled with the figure's height).
+- **Sports**: `figure.SPORT_CLIPS` are bat_swing, forehand, kick, throw, shoot (a jump shot),
+  dribble, slapshot, lift (squats with a bar) and board (riding sideways, for a board's `feet`
+  socket). The one-shot clips carry `contact`, the frame where the ball is struck or let go. The
+  modern kit's batter, tennis_player and hockey_player hold their gear from
+  [Sports equipment](#sports-equipment); footballer, hooper, skater, lifter and athlete have the
+  clips of their games.
 - `meta["rig"]` names each bone with its parent and its Mixamo and Unity humanoid names, for
   retargeting. Characters export to glTF with their clips like any other asset.
 
@@ -3008,6 +3015,50 @@ python -m procibattle kit --kits sports --assets field --variants soccer,track -
 ![tennis, sand volleyball, a basketball arena, a small league football ground, a public pool and a school's indoor pool](docs/sports_courts.png)
 
 ![sports furniture](docs/sports_furniture.png)
+
+### Sports equipment
+
+![balls](docs/sportsgear_balls.png)
+
+`sportsgear` adds the things players use to the `sports` atlas, which gained nine tiles for
+them: pebbled orange and leather ball skins, white ball leather, tennis felt, swirled bowling
+resin, black rubber, grip tape, a gym mat's vinyl and a racket's strings (cut-out). Patterns
+are plain: no team colours, marks or lettering.
+
+| asset | variants |
+|---|---|
+| `sportsgear/ball` | football, basketball, volleyball, gridiron, rugby, baseball, softball, tennis, cricket, bowling, medicine, dodgeball, beach, ping_pong, puck, shuttlecock, disc, discus |
+| `sportsgear/held` | bat, cricket_bat, racket, badminton_racket, paddle, hockey_stick, javelin, baton, mitt, boxing_glove, ski_pole |
+| `sportsgear/board` | skateboard, snowboard, surfboard, skis |
+| `sportsgear/gym` | dumbbell, dumbbell_rack, barbell, squat_rack, bench, kettlebell, plate_tree, mats, plyo_box, cones, ball_rack, ball_cart, treadmill, exercise_bike, rowing_machine, punch_bag, pull_up_bar, balance_beam |
+
+- **Balls** rest on y = 0 at their real sizes. `meta["ball"]` has what a game's physics needs:
+  `radius` (m), `mass` (kg), `bounce` (restitution), `drag`, the `sound` it makes when struck
+  and its `sport`. Clips: bounce, roll (with its `speed` along +Z) and spin; a puck, a disc, a
+  discus and a shuttlecock only spin. `size` scales one.
+- **Held gear** has a `grip` socket like the items kit's, so a character's hand takes it (its
+  materials are swapped for the character's atlas), and `meta["hold"]` sets the arms.
+- **Boards** have a `feet` socket on the deck and `meta["ride"]` (stance, deck height); the
+  skateboard's wheels turn in its drive clip.
+- **Gym gear** stands on the floor facing +Z. A treadmill's rollers and an exercise bike's
+  flywheel and cranks turn (run), a rowing machine's seat slides (row) and a punch bag sways
+  (swing).
+
+```python
+from procibattle import registry, sfx
+
+ball = registry.build("sportsgear/ball", "basketball", 0)
+ball.meta["ball"]          # {"radius": 0.12, "mass": 0.62, "bounce": 0.8, "drag": 0.3, "sound": "ball_bounce", ...}
+clips = registry.get("characters/modern").clips("batter", 1)
+clips["bat_swing"]["contact"]                      # 7: the frame where the bat meets the ball
+sfx.make(ball.meta["ball"]["sound"], seed=3)       # the bounce
+```
+
+![held gear and boards](docs/sportsgear_held.png)
+
+![gym equipment](docs/sportsgear_gym.png)
+
+![players: bat_swing, forehand, slapshot, kick, shoot, throw, dribble, lift and board](docs/sportsgear_clips.png)
 
 ### Race tracks
 
@@ -5477,11 +5528,12 @@ Seven more are for racing games:
 | work | `pick_rock`, `rock_break`, `chop`, `dig`, `anvil`, `quench`, `bellows`, `saw`, `bubble`, `pour`, `grind`, `snip`, `milk`, `harvest`, `craft_done`, `skill_up` |
 | farm animals | `moo`, `baa` (pitch it up for a goat), `cluck`, `snort` |
 | pets | `bark` (pitch it up for a small dog's yap), `whine`, `meow`, `purr`, `chirp`, `squawk` |
+| sports | `ball_bounce`, `ball_kick`, `bat_crack`, `racket_hit`, `puck_hit`, `whistle` (a referee's), `net_swish`, `weights_clank` |
 | platformers | `jump`, `stomp` (landing on a foe), `bump` (a head on a block), `spring`, `gem` |
 | table games | `card_flip`, `card_slide`, `shuffle`, `piece_tap` (a piece set on a board), `dice_roll`, `chips`, `match_chime` |
 | jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
 | weather | `thunder` (a close crack, then a roll), `thunder_far` (a low rumble far off) |
-| ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_rain_roof` (rain heard from under a roof), `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle`, `amb_farm`, `amb_forge`, `amb_mine` |
+| ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_rain_roof` (rain heard from under a roof), `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle`, `amb_farm`, `amb_forge`, `amb_mine`, `amb_crowd` (a crowd at a match, with cheers) |
 
 Every name in `sfx.LOOPING` (the engines, the alarm and the ambient loops) loops seamlessly. A
 sound takes a few milliseconds to make and an ambient loop under half a second, so a game can

@@ -819,6 +819,8 @@ def _clip_frames(kind, m, holds):
         return _platform_frames(kind, m)
     if kind in MOVE_CLIPS:
         return _move_frames(kind, m)
+    if kind in SPORT_CLIPS:
+        return _sport_frames(kind, m)
     raise ValueError(f"unknown clip {kind!r}: use one of {CLIPS}")
 
 
@@ -1179,6 +1181,114 @@ def _work_frames(kind, m, holds):
     return out, 12, True
 
 
+# --------------------------------------------------------------------------- sports (procibattle.kits.sportsgear)
+
+_STANCE = _legs(-0.25, 0.45, -0.1, 0.35)   # knees soft, one foot a little ahead
+
+
+def _sport_keys(kind):
+    """Keyed poses [(t, rotations, dy as a share of height)] for a one-shot sport clip."""
+    if kind == "bat_swing":   # two hands on the bat: cocked by the back shoulder, round, through
+        load = dict(_STANCE, spine=(0.05, -0.6, 0.0), upper_arm_r=(-1.5, 0.0, -0.5), lower_arm_r=(-1.4, 0.0, 0.0),
+                    upper_arm_l=(-1.4, 0.0, -0.9), lower_arm_l=(-1.2, 0.0, 0.0))
+        hit = dict(_STANCE, spine=(0.12, 0.3, 0.0), upper_arm_r=(-1.25, 0.0, 0.1), lower_arm_r=(-0.15, 0.0, 0.0),
+                   upper_arm_l=(-1.3, 0.0, -0.25), lower_arm_l=(-0.1, 0.0, 0.0))
+        follow = dict(_STANCE, spine=(0.05, 0.95, 0.0), upper_arm_r=(-2.0, 0.0, 0.7), lower_arm_r=(-1.3, 0.0, 0.0),
+                      upper_arm_l=(-1.7, 0.0, 0.4), lower_arm_l=(-1.1, 0.0, 0.0))
+        return [(0.0, _STANCE, 0.0), (0.35, load, 0.0), (0.55, hit, 0.0), (0.8, follow, 0.0), (1.0, _STANCE, 0.0)]
+    if kind == "forehand":    # one hand: the racket taken back low, swung up and across
+        load = dict(_STANCE, spine=(0.08, -0.55, 0.0), upper_arm_r=(-0.4, 0.0, -0.9), lower_arm_r=(-0.4, 0.0, 0.0),
+                    upper_arm_l=(-1.0, 0.0, 0.4), lower_arm_l=(-0.3, 0.0, 0.0))
+        hit = dict(_STANCE, spine=(0.12, 0.15, 0.0), upper_arm_r=(-1.2, 0.0, -0.45), lower_arm_r=(-0.25, 0.0, 0.0),
+                   upper_arm_l=(-0.6, 0.0, 0.5), lower_arm_l=(-0.4, 0.0, 0.0))
+        follow = dict(_STANCE, spine=(0.05, 0.7, 0.0), upper_arm_r=(-2.1, 0.0, 0.35), lower_arm_r=(-1.3, 0.0, 0.0),
+                      upper_arm_l=(-0.3, 0.0, 0.3), lower_arm_l=(-0.5, 0.0, 0.0))
+        return [(0.0, _STANCE, 0.0), (0.35, load, 0.0), (0.55, hit, 0.0), (0.8, follow, 0.0), (1.0, _STANCE, 0.0)]
+    if kind == "kick":        # the kicking leg drawn back, swung through the ball, the arms out for balance
+        arms = {"upper_arm_l": (-0.5, 0.0, 0.7), "upper_arm_r": (0.3, 0.0, -0.6), "lower_arm_l": (-0.3, 0.0, 0.0)}
+        plant = dict(arms, upper_leg_l=(-0.15, 0.0, 0.04), lower_leg_l=(0.3, 0.0, 0.0), foot_l=(-0.15, 0.0, 0.0))
+        lift = dict(plant, upper_leg_r=(0.2, 0.0, -0.04), lower_leg_r=(0.6, 0.0, 0.0), foot_r=(-0.6, 0.0, 0.0))
+        back = dict(plant, upper_leg_r=(0.6, 0.0, -0.04), lower_leg_r=(1.5, 0.0, 0.0), foot_r=(-0.8, 0.0, 0.0),
+                    spine=(-0.1, 0.15, 0.0))
+        tuck = dict(plant, upper_leg_r=(-0.2, 0.0, -0.04), lower_leg_r=(1.3, 0.0, 0.0), foot_r=(-0.3, 0.0, 0.0))
+        hit = dict(plant, upper_leg_r=(-0.8, 0.0, -0.04), lower_leg_r=(0.15, 0.0, 0.0), foot_r=(0.4, 0.0, 0.0),
+                   spine=(0.05, -0.1, 0.0))
+        follow = dict(hit, upper_leg_r=(-1.35, 0.0, -0.04), lower_leg_r=(0.35, 0.0, 0.0), spine=(-0.15, -0.2, 0.0))
+        down = dict(plant, upper_leg_r=(-0.5, 0.0, -0.04), lower_leg_r=(0.9, 0.0, 0.0), foot_r=(-0.4, 0.0, 0.0))
+        return [(0.0, {}, 0.0), (0.15, lift, 0.0), (0.35, back, 0.0), (0.45, tuck, 0.0), (0.55, hit, 0.0),
+                (0.72, follow, 0.0), (0.88, down, 0.0), (1.0, {}, 0.0)]
+    if kind == "throw":       # overarm: the ball taken back past the ear, the body turning through the release
+        load = dict(_STANCE, spine=(-0.15, -0.5, 0.0), upper_arm_r=(-2.3, 0.0, -0.5), lower_arm_r=(-1.6, 0.0, 0.0),
+                    upper_arm_l=(-1.4, 0.0, 0.0), lower_arm_l=(-0.2, 0.0, 0.0))
+        release = dict(_STANCE, spine=(0.25, 0.3, 0.0), upper_arm_r=(-2.4, 0.0, -0.2), lower_arm_r=(-0.2, 0.0, 0.0),
+                       upper_arm_l=(-0.6, 0.0, 0.3), lower_arm_l=(-0.6, 0.0, 0.0))
+        follow = dict(_STANCE, spine=(0.4, 0.5, 0.0), upper_arm_r=(-0.6, 0.0, 0.4), lower_arm_r=(-0.3, 0.0, 0.0),
+                      upper_arm_l=(-0.2, 0.0, 0.3), lower_arm_l=(-0.6, 0.0, 0.0))
+        return [(0.0, _STANCE, 0.0), (0.4, load, 0.0), (0.58, release, 0.0), (0.8, follow, 0.0), (1.0, _STANCE, 0.0)]
+    if kind == "shoot":       # a jump shot: dip, spring up with the ball overhead, flick it away at the top
+        dip = dict(_legs(-0.8, 1.4, -0.8, 1.4), spine=(0.25, 0.0, 0.0), **_both(-1.3, -1.6, 0.15))
+        rise = dict(_legs(-0.1, 0.2, -0.1, 0.2), **_both(-2.5, -1.5, 0.15))
+        flick = dict(_legs(-0.15, 0.35, -0.15, 0.35), **_both(-2.8, -0.2, 0.1))
+        flick["hand_r"] = (0.6, 0.0, 0.0)
+        return [(0.0, _STANCE, 0.0), (0.25, dip, -0.0), (0.5, rise, 0.14), (0.62, flick, 0.16), (0.85, flick, 0.03),
+                (1.0, _STANCE, 0.0)]
+    if kind == "slapshot":    # a stick shot: wound up high behind, bent over through the puck, followed through
+        knees = _legs(-0.5, 0.8, -0.4, 0.7)
+        load = dict(knees, spine=(0.3, -0.75, 0.0), upper_arm_r=(-1.6, 0.0, -0.9), lower_arm_r=(-0.8, 0.0, 0.0),
+                    upper_arm_l=(-1.8, 0.0, -1.0), lower_arm_l=(-0.6, 0.0, 0.0))
+        hit = dict(knees, spine=(0.55, 0.0, 0.0), upper_arm_r=(-0.6, 0.0, -0.2), lower_arm_r=(-0.15, 0.0, 0.0),
+                   upper_arm_l=(-0.9, 0.0, -0.3), lower_arm_l=(-0.2, 0.0, 0.0))
+        follow = dict(knees, spine=(0.35, 0.6, 0.0), upper_arm_r=(-1.5, 0.0, 0.3), lower_arm_r=(-0.3, 0.0, 0.0),
+                      upper_arm_l=(-1.5, 0.0, 0.1), lower_arm_l=(-0.3, 0.0, 0.0))
+        return [(0.0, knees, 0.0), (0.4, load, 0.0), (0.58, hit, 0.0), (0.8, follow, 0.0), (1.0, knees, 0.0)]
+    raise ValueError(kind)
+
+
+def _sport_frames(kind, m):
+    """[(rotations, dy, dz)], fps, loop for a sport clip (the arms are the clip's own)."""
+    H = m.meta["height"]
+    out = []
+    if kind == "dribble":     # crouched a little, the right hand pushing the ball down and meeting it again
+        for i in range(12):
+            a = math.cos(TAU * i / 12)  # 1: the hand at the top, -1: the push at the bottom
+            d = dict(_legs(-0.45, 0.8, -0.3, 0.6), spine=(0.3, 0.1, 0.0), head=(-0.25, 0.0, 0.0),
+                     upper_arm_r=(-0.55 + 0.15 * a, 0.0, -0.25), lower_arm_r=(-0.7 + 0.45 * (1 - a) / 2 * -1, 0.0, 0.0),
+                     hand_r=(0.35 * (1 - a) / 2, 0.0, 0.0), upper_arm_l=(-0.9, 0.0, 0.35), lower_arm_l=(-0.7, 0.0, 0.0))
+            out.append((d, _stand(m, d), 0.0))
+        return out, 16, True
+    if kind == "lift":        # squats with a bar held across the front of the shoulders
+        for i in range(16):
+            k = 0.5 - 0.5 * math.cos(TAU * i / 16)
+            d = {"upper_leg_l": (-1.25 * k, 0.0, 0.2), "lower_leg_l": (2.0 * k, 0.0, 0.0),
+                 "foot_l": (-0.75 * k, 0.0, 0.0), "upper_leg_r": (-1.25 * k, 0.0, -0.2),
+                 "lower_leg_r": (2.0 * k, 0.0, 0.0), "foot_r": (-0.75 * k, 0.0, 0.0), "spine": (0.35 * k, 0.0, 0.0)}
+            d.update(_both(-1.35, -1.9, 0.35))
+            out.append((d, _stand(m, d), 0.0))
+        return out, 12, True
+    if kind == "board":       # riding sideways on a board (the hips turned a quarter), knees soft, arms out
+        for i in range(12):
+            a = math.sin(TAU * i / 12)
+            d = {"hips": (0.0, math.pi / 2, 0.0), "upper_leg_l": (-0.35, 0.0, 0.32), "lower_leg_l": (0.6, 0.0, 0.0),
+                 "foot_l": (-0.25, 0.0, -0.3), "upper_leg_r": (-0.35, 0.0, -0.32), "lower_leg_r": (0.6, 0.0, 0.0),
+                 "foot_r": (-0.25, 0.0, 0.3), "spine": (0.15 + 0.04 * a, 0.0, 0.03 * a), "head": (0.0, -1.2, 0.0),
+                 "upper_arm_r": (-0.2, 0.0, -1.0 - 0.1 * a), "lower_arm_r": (-0.3, 0.0, 0.0),
+                 "upper_arm_l": (-0.2, 0.0, 1.0 - 0.1 * a), "lower_arm_l": (-0.3, 0.0, 0.0)}
+            out.append((d, _stand(m, d) - 0.008 * H * (1 + a), 0.0))
+        return out, 10, True
+    keys = _sport_keys(kind)
+    for i in range(14):
+        d, dy = _keyed(keys, i / 13)
+        # a kick stands on the left foot (the right one swings clear of the ground)
+        stand = _stand(m, {k: v for k, v in d.items() if not k.endswith("_r")}) if kind == "kick" else _stand(m, d)
+        out.append((d, stand + dy * H, 0.0))
+    return out, 18, False
+
+
+SPORT_CLIPS = ["bat_swing", "forehand", "kick", "throw", "shoot", "dribble", "slapshot", "lift", "board"]
+# the frame where a one-shot sport clip strikes or lets go of the ball (a game spawns or hits it there)
+SPORT_CONTACT = {"bat_swing": 7, "forehand": 7, "kick": 7, "throw": 8, "shoot": 8, "slapshot": 8, "dribble": 6}
+
+
 WORK_CLIPS = ["mine", "hoe", "hammer", "plant", "tend", "milk", "shear", "water", "grind", "stir", "carry", "push"]
 PLATFORM_CLIPS = ["jump", "fall", "climb", "crouch"]    # for side-scrollers (procibattle.platformer)
 SEATED_CLIPS = ["ride", "ride_fast", "sit"]              # the origin at the seat: drop it on a "seat" socket
@@ -1190,9 +1300,10 @@ MOVE_CLIPS = ["swim", "tread", "swim_under", "dive", "ladder_up", "ladder_down",
 MOVE_SPEED = {"swim": 1.1, "swim_under": 0.8, "ladder_up": 0.5, "ladder_down": 0.6, "climb_wall": 0.25, "rope": 0.45,
               "shimmy": 0.35}
 _OWN_ARMS = {"wave", "carry", "push", "fall", "climb", "ride", "ride_fast", "sit"} | set(MOVE_CLIPS)  # own arms
+_OWN_ARMS |= set(SPORT_CLIPS)
 
 CLIPS = (["idle", "walk", "run", "attack", "hit", "die", "wave", "cast", "work"] + WORK_CLIPS + PLATFORM_CLIPS
-         + SEATED_CLIPS + MOVE_CLIPS)
+         + SEATED_CLIPS + MOVE_CLIPS + SPORT_CLIPS)
 BASE_CLIPS = ["idle", "walk", "run", "attack", "hit", "die"]
 
 
@@ -1221,4 +1332,6 @@ def clips(m, kinds=BASE_CLIPS):
         out[kind] = {"models": models, "fps": fps, "loop": loop, "rigid": True}
         if kind in MOVE_SPEED:
             out[kind]["speed"] = round(MOVE_SPEED[kind] * m.meta["height"] / 1.75, 3)
+        if kind in SPORT_CONTACT:
+            out[kind]["contact"] = SPORT_CONTACT[kind]
     return out

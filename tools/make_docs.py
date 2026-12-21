@@ -144,6 +144,7 @@ def main():
     pets_docs()
     fonts_docs()
     icons_docs()
+    sportsgear_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -1450,6 +1451,39 @@ def icons_docs():
     save("icons_sizes.png", np.dstack([out, np.full(out.shape[:2], 255, np.uint8)]))
 
 
+def sportsgear_docs():
+    """Sports equipment (balls, held gear, boards, gym) and the players' sport clips."""
+    from procibattle.kits import sportsgear as S
+    atl = texgen.atlas_image(layout="sports", tile=64)
+
+    def look(m, atl=atl, px=160, az=40, el=25):
+        lo, hi = m.world_mesh().bounds()
+        return render.render(m, atl, px, az, el, centre=tuple((a + b) / 2 for a, b in zip(lo, hi)),
+                             radius=max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) * 0.6, shadow="under")
+    a = registry.get("sportsgear/ball")
+    save("sportsgear_balls.png", render.contact_sheet([look(a.build(v, 0)) for v in S.BALLS], 9, labels=list(S.BALLS)))
+    held, board = registry.get("sportsgear/held"), registry.get("sportsgear/board")
+    save("sportsgear_held.png", render.contact_sheet(
+        [look(held.build(v, 0), az=70, el=10) for v in S.HELD] + [look(board.build(v, 0)) for v in S.BOARDS], 8,
+        labels=S.HELD + S.BOARDS))
+    gym = registry.get("sportsgear/gym")
+    save("sportsgear_gym.png", render.contact_sheet([look(gym.build(v, 0)) for v in S.GYM], 6, labels=S.GYM))
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    c = registry.get("characters/modern")
+    shots, labels = [], []
+    for v, k in (("batter", "bat_swing"), ("tennis_player", "forehand"), ("hockey_player", "slapshot"),
+                 ("footballer", "kick"), ("hooper", "shoot"), ("footballer", "throw"), ("hooper", "dribble"),
+                 ("lifter", "lift"), ("skater", "board")):
+        fr = c.clips(v, 1)[k]["models"]
+        for i in range(4):
+            f = fr[i * (len(fr) - 1) // 3]
+            lo, hi = f.world_mesh().bounds()
+            shots.append(render.render(f, folk, 120, 60, 12, centre=((lo[0] + hi[0]) / 2, 0.9, (lo[2] + hi[2]) / 2),
+                                       radius=1.15, shadow="under"))
+            labels.append(k if i == 0 else "")
+    save("sportsgear_clips.png", render.contact_sheet(shots, 12, labels=labels))
+
+
 def pets_docs():
     """Dinosaurs (mounts, hatchlings, museum skeletons), companion pets and their gear, and the movement clips."""
     import numpy as np
@@ -2228,6 +2262,8 @@ if __name__ == "__main__":
         fonts_docs()
     elif sys.argv[1:] == ["icons"]:
         icons_docs()
+    elif sys.argv[1:] == ["sportsgear"]:
+        sportsgear_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:
