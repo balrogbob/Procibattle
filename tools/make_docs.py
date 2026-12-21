@@ -141,6 +141,7 @@ def main():
     bazaar_docs()
     works_docs()
     venues_docs()
+    pets_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -1387,6 +1388,53 @@ def sports_docs():
     save("sports_furniture.png", render.contact_sheet(shots, 8))
 
 
+def pets_docs():
+    """Dinosaurs (mounts, hatchlings, museum skeletons), companion pets and their gear, and the movement clips."""
+    import numpy as np
+    from procibattle import figure, pettex
+    from procibattle.kits import dinosaurs, pets
+    atl = texgen.atlas_image(layout="alien", tile=64)
+    tiles = texgen.layout_tiles("alien", tile=96)
+    names = ["dino_mottle", "dino_stripe", "dino_dusk", "dino_crest", "fossil"] + sorted(pettex.PAINTERS) + \
+        ["sawdust"]
+    names = list(dict.fromkeys(names))
+    shots = [np.dstack([np.clip(tiles[n], 0, 255), np.full((96, 96), 255.0)]).astype(np.uint8) for n in names]
+    save("pets_tiles.png", render.contact_sheet(shots, 11, labels=names))
+
+    def look(m, px=200, az=55, el=18, zoom=1.0):
+        lo, hi = m.world_mesh().bounds()
+        return render.render(m, atl, px, az, el, centre=tuple((a + b) / 2 for a, b in zip(lo, hi)),
+                             radius=max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) * 0.6 / zoom, shadow="under")
+    da = registry.get("dinosaurs/dino")
+    save("dinosaurs.png", render.contact_sheet([look(da.build(k, 1)) for k in dinosaurs.KINDS], 5,
+                                               labels=dinosaurs.KINDS))
+    rides = [k for k in dinosaurs.KINDS if dinosaurs.DINOS[k]["ride"]][:4]
+    save("dinosaurs_mounts.png", render.contact_sheet(
+        [look(da.build(k, 1, saddle=True), 240) for k in rides] +
+        [look(da.build("tyrannosaur", 1, age=a), 240) for a in ("juvenile", "hatchling")], 3))
+    sk = registry.get("dinosaurs/skeleton")
+    save("dinosaurs_skeletons.png", render.contact_sheet(
+        [look(sk.build(k, 0, pose=p), 240) for k, p in (("tyrannosaur", "roar"), ("raptor", "stand"),
+                                                       ("ceratopsian", "stand"), ("stegosaur", "stand"),
+                                                       ("pterosaur", "stand"), ("plesiosaur", "stand"))], 3))
+    pa = registry.get("pets/pet")
+    save("pets.png", render.contact_sheet([look(pa.build(k, 1), 160, 60) for k in pets.KINDS], 6, labels=pets.KINDS))
+    ga = registry.get("pets/gear")
+    save("pets_gear.png", render.contact_sheet([look(ga.build(v, 0), 160, 40, 25) for v in pets.GEAR], 8,
+                                               labels=pets.GEAR))
+    clips = pa.clips("retriever", 1)
+    kinds = ["sit", "lie", "sleep", "beg", "play", "wag", "scratch", "sniff", "swim"]
+    save("pets_clips.png", render.contact_sheet(
+        [look(clips[k]["models"][len(clips[k]["models"]) // 2], 140, 60) for k in kinds], 9, labels=kinds))
+    fc = registry.get("characters/fantasy").clips("archer", 0, moves=True, armed=False)
+    shots, labels = [], []
+    for k in figure.MOVE_CLIPS:
+        fr = fc[k]["models"]
+        shots += [look(fr[i * (len(fr) - 1) // 3], 110, 70, 12) for i in range(4)]
+        labels += [k, "", "", ""]
+    save("move_clips.png", render.contact_sheet(shots, 12, labels=labels))
+
+
 def venues_docs():
     """Prisons, museums, labs, churches, warehouses, lobbies and taverns."""
     from procibattle.kits import venues, walkable
@@ -2112,6 +2160,8 @@ if __name__ == "__main__":
         works_docs()
     elif sys.argv[1:] == ["venues"]:
         venues_docs()
+    elif sys.argv[1:] == ["pets"]:
+        pets_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:

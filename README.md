@@ -26,7 +26,7 @@ royalty-free. See [License](#license).
 | [Shields](#shields-and-force-fields) | `shields` | hex-cell force-field bubbles, ship shields that recharge, shield spells with a cooldown, 2D bubble sprites | numpy |
 | [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
-| [Sound effects](#sound-effects) | `sfx`, `foley` | 134 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, jingles and ambient loops | numpy |
+| [Sound effects](#sound-effects) | `sfx`, `foley` | 140 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, pets, jingles and ambient loops | numpy |
 | [Made-up voices](#made-up-voices) | `voices` | invented languages spoken by synthesized voices: ten kinds of speaker, six language styles, moods, intonation from punctuation, typewriter timing and lip flaps, talk blips, and laughs, sighs, gasps and other wordless sounds | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory`, `sprites2d` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts; `sprites2d`: their 2D sheets, a row per state | stdlib (icons: numpy) |
@@ -216,6 +216,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `walkable` (modern) | `modern` (8x16) | modern: office_block, office_tower, apartment_block, walkup, mixed_use (lifts, flats, offices) |
 | `walkable` (venues) | `civic` (8x16) | prison, museum, lab, church, warehouse, lobby, tavern (two variants each): see [Prisons, museums, labs, churches, warehouses, lobbies and taverns](#prisons-museums-labs-churches-warehouses-lobbies-and-taverns) |
 | `venues` | `civic` (8x16) | furniture (52 pieces): pews, an altar, an organ, a fossil skeleton, pallet racking, a forklift, mess tables, a bar, a pool table, ... |
+| `dinosaurs` | `alien` | dino (13 kinds; params age, coat, saddle), skeleton (a museum mount on a plinth): see [Dinosaurs and companion pets](#dinosaurs-and-companion-pets) |
+| `pets` | `alien` | pet (17 dogs, cats, small pets, a tortoise and birds; params coat, collar, size), gear (16: beds, bowls, a kennel, a cat tree, cages, an aquarium, toys) |
 | `modern` | `modern` (8x16) | furniture: desks, chairs, sofas, beds, kitchens, bathrooms, shop and roof fittings |
 | `walkable` (megablock) | `mega` (8x16) | megablock: arcology, hab_stack, corp_spire, vertical_slum (100-storey towers, built a few storeys at a time) |
 | `megablock` | `neon` / `mega` | shell (the tower from outside, for the cyber city), furniture: server racks, capsules, stalls, clinics, neon |
@@ -2087,6 +2089,13 @@ spine, chest, neck, head, and the arms and legs in three parts each), dressed an
   ride and ride_fast (astride, hands on the reins) and sit. They put the origin at the seat,
   so a figure drops onto a mount's, a bike's or a chair's `seat` socket. Frames share the model's meshes
   and only move parts, so they are cheap; the feet stay on the ground.
+- **Moving through water and up walls**: with `moves=True` a character also gets
+  `figure.MOVE_CLIPS`: swim (a crawl, lying on the surface at y 0), tread (shoulders just under
+  it), swim_under (a breaststroke), dive (off an edge, not looping), ladder_up, ladder_down and
+  ladder_idle (facing +Z, hands and feet on rungs 0.3 m apart), climb_wall, rope (hand over hand),
+  hang and shimmy (gripping a ledge at the origin, hanging below it) and mantle (from hanging to
+  standing on the ledge, 0.3 of the height in from it). The ones that travel carry their
+  `speed` (m/s, scaled with the figure's height).
 - `meta["rig"]` names each bone with its parent and its Mixamo and Unity humanoid names, for
   retargeting. Characters export to glTF with their clips like any other asset.
 
@@ -3613,6 +3622,80 @@ renders `descent.png`.
 ![other-world regions: barren, rust, volcanic, toxic, crystal, frozen and dust](docs/landing_regions.png)
 
 ![the landing kit: rock formations, alien plants and outpost buildings](docs/landing_kit.png)
+
+### Dinosaurs and companion pets
+
+Two kits on the `alien` atlas, which gained 22 tiles for them: dinosaur hides (mottled, striped,
+dusk, a crest's warning colours), fossil bone, golden, merle, calico, chocolate, pointed and silver
+fur, green, yellow, blue and grey feathers, a tortoise's shell, fleece, kibble, sawdust, carpeted
+post, teal plastic and aquarium gravel.
+
+![the new alien tiles](docs/pets_tiles.png)
+
+**`dinosaurs/dino`** builds thirteen kinds on the alien body-part library: tyrannosaur, raptor,
+compy, spinosaur, ornithomimid, pachycephalosaur, hadrosaur, sauropod (18 m), ceratopsian,
+stegosaur, ankylosaur, pterosaur (it flies) and plesiosaur (it swims, on four flippers).
+
+- `age`: adult, juvenile (smaller, a bigger head) or hatchling; `coat` picks one of the kind's
+  hides.
+- `saddle=True` on a rideable kind (all but the compy, spinosaur, stegosaur, pterosaur and
+  plesiosaur) adds a blanket, a seat, stirrups, `stirrup_l` / `stirrup_r` sockets and a
+  `rider` socket (kind `seat`) that a character's `ride` clip drops onto; `meta["mount"]` has the
+  seat height, speeds and how much it carries.
+- Clips: idle, walk, run, attack, hit, die, eat and swim; the plesiosaur rows with its
+  flippers. `meta["dino"]` has the diet, temperament, herd size and length; `meta["voice"]`
+  suggests foley for alert, attack, hurt and die.
+
+**`dinosaurs/skeleton`** is the same kind as a museum mount: the skull and jaw over vertebrae,
+ribs and limb bones in fossil, on a stone plinth with a blank brass plaque and iron rods
+(`pose`: stand or roar). The pterosaur hangs from its rods; the plesiosaur swims above its plinth.
+
+**`pets/pet`** builds seventeen companions: a retriever, shepherd, terrier, hound, herder,
+bulldog and dachshund; shorthaired, longhaired and pointed cats; a rabbit, guinea pig, hamster and
+ferret; a tortoise; a parrot and a budgie. `coat` picks a coat, `collar` puts a collar with a
+blank tag on a dog or cat and `size` scales it.
+
+- Clips: dogs, cats and small pets have the creature clips plus `beast.PET` (sit, lie, sleep,
+  beg, play, wag, scratch, sniff) and `beast.SWIM` (paddling, the back at the surface); the
+  tortoise walks slowly, eats and `hide`s in its shell; the birds fly.
+- `meta["pet"]` holds what a game needs to keep one at heel: its group, the `follow` distance,
+  walk and run speeds, the size class and the `sounds` for alert, attack, hurt, die and happy
+  (a bark, a purr, a chirp...) at a pitch that suits its size.
+
+**`pets/gear`**: a dog bed, a cat bed, food and water bowls, a kennel, a scratching post, a cat
+tree, a hamster cage (its wheel turns in `spin`), a rabbit hutch, a perch and a birdcage (each
+with a `bird` socket, kind `perch`), an aquarium (its fish circle in `swim`), a litter tray, a
+ball, a chew bone and a lead.
+
+```python
+from procibattle import registry
+
+rex = registry.build("dinosaurs/dino", "tyrannosaur", 1, saddle=True)
+rex.meta["sockets"]["rider"]                       # where a rider sits
+knight = registry.get("characters/fantasy").clips("knight", 0, moves=True)
+knight["ladder_up"]["speed"]                       # m/s up a ladder
+dog = registry.build("pets/pet", "terrier", 2)
+dog.meta["pet"]["follow"], dog.meta["pet"]["sounds"]["happy"]
+clips = registry.get("pets/pet").clips("terrier", 2)   # ... sit, beg, wag, swim
+```
+
+```sh
+python -m procibattle kit --kits dinosaurs,pets --formats glb
+```
+
+![dinosaurs](docs/dinosaurs.png)
+
+![saddled mounts, a juvenile and a hatchling](docs/dinosaurs_mounts.png)
+
+![museum skeletons](docs/dinosaurs_skeletons.png)
+
+![pets](docs/pets.png)
+
+![pet clips: sit, lie, sleep, beg, play, wag, scratch, sniff and swim](docs/pets_clips.png)
+
+![pet gear](docs/pets_gear.png)
+
+![the movement clips](docs/move_clips.png)
 
 ### Alien worlds: species, wildlife and the prehistoric theme
 
@@ -5310,6 +5393,7 @@ Seven more are for racing games:
 | creatures and people | `growl`, `roar`, `howl`, `hiss`, `rattle`, `squeak`, `squelch`, `buzz`, `grunt`, `hurt`, `death_cry` |
 | work | `pick_rock`, `rock_break`, `chop`, `dig`, `anvil`, `quench`, `bellows`, `saw`, `bubble`, `pour`, `grind`, `snip`, `milk`, `harvest`, `craft_done`, `skill_up` |
 | farm animals | `moo`, `baa` (pitch it up for a goat), `cluck`, `snort` |
+| pets | `bark` (pitch it up for a small dog's yap), `whine`, `meow`, `purr`, `chirp`, `squawk` |
 | platformers | `jump`, `stomp` (landing on a foe), `bump` (a head on a block), `spring`, `gem` |
 | table games | `card_flip`, `card_slide`, `shuffle`, `piece_tap` (a piece set on a board), `dice_roll`, `chips`, `match_chime` |
 | jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
