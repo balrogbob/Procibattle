@@ -140,6 +140,7 @@ def main():
     pagoda_docs()
     bazaar_docs()
     works_docs()
+    venues_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -1386,6 +1387,38 @@ def sports_docs():
     save("sports_furniture.png", render.contact_sheet(shots, 8))
 
 
+def venues_docs():
+    """Prisons, museums, labs, churches, warehouses, lobbies and taverns."""
+    from procibattle.kits import venues, walkable
+    atl = texgen.atlas_image(layout="civic", tile=64)
+    save("civic_atlas.png", grid([texgen.atlas_image(layout="civic", tile=32, style=st)
+                                  for st in ("textured", "flat")], 2, 8))
+
+    def outside(kind, v, az=25, el=26, zoom=1.0):
+        m = registry.build(f"walkable/{kind}", v, 1)
+        x0, z0, x1, z1 = venues.venue_plan(kind, v, 1, -1.0).extent
+        return render.render(m, atl, 420, az, el, centre=((x0 + x1) / 2, 2.0, (z0 + z1) / 2 + 4.0),
+                             radius=max(x1 - x0, z1 - z0) * 0.7 / zoom)
+
+    def inside(kind, v, level=0, zoom=1.0):
+        m = registry.build(f"walkable/{kind}", v, 1)
+        x0, z0, x1, z1 = venues.venue_plan(kind, v, 1, -1.0).extent
+        return render.render(walkable.cutaway(m, level), atl, 420, 15, 62,
+                             centre=((x0 + x1) / 2, 1.0, (z0 + z1) / 2), radius=max(x1 - x0, z1 - z0) * 0.55 / zoom)
+    save("venues.png", render.contact_sheet([
+        outside("prison", "prison"), outside("museum", "history"), outside("lab", "research"),
+        outside("church", "parish", zoom=0.95), outside("warehouse", "distribution"), outside("lobby", "office"),
+        outside("tavern", "inn", zoom=0.95), outside("church", "chapel", 300, 24, 1.3),
+        outside("museum", "gallery", 200, 30)], 3))
+    save("venues_inside.png", render.contact_sheet([
+        inside("prison", "jail"), inside("museum", "gallery"), inside("lab", "biolab"),
+        inside("church", "parish", zoom=0.95), inside("warehouse", "distribution"), inside("lobby", "hotel", 1),
+        inside("tavern", "pub", zoom=0.95), inside("warehouse", "storage"), inside("prison", "prison", 1)], 3))
+    fa = registry.get("venues/furniture")
+    save("venues_furniture.png", render.contact_sheet(
+        [render.render(fa.build(v, 0), atl, 150, 35, 25, shadow="under") for v in fa.variants], 9))
+
+
 def emergency_docs():
     """Hospitals, stations and the emergency vehicles of every kit."""
     from procibattle.kits import emergency, walkable
@@ -2077,6 +2110,8 @@ if __name__ == "__main__":
         bazaar_docs()
     elif sys.argv[1:] == ["works"]:
         works_docs()
+    elif sys.argv[1:] == ["venues"]:
+        venues_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:

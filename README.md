@@ -214,6 +214,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `interior` | `dungeon` (8x16) | floor, wall, ceiling, stairs, fireplace, furniture, room, entrance |
 | `walkable` | `rustic` (8x16) | medieval: cottage, townhouse, tavern, smithy, chapel, watch_tower (storeys, stairs, doors) |
 | `walkable` (modern) | `modern` (8x16) | modern: office_block, office_tower, apartment_block, walkup, mixed_use (lifts, flats, offices) |
+| `walkable` (venues) | `civic` (8x16) | prison, museum, lab, church, warehouse, lobby, tavern (two variants each): see [Prisons, museums, labs, churches, warehouses, lobbies and taverns](#prisons-museums-labs-churches-warehouses-lobbies-and-taverns) |
+| `venues` | `civic` (8x16) | furniture (52 pieces): pews, an altar, an organ, a fossil skeleton, pallet racking, a forklift, mess tables, a bar, a pool table, ... |
 | `modern` | `modern` (8x16) | furniture: desks, chairs, sofas, beds, kitchens, bathrooms, shop and roof fittings |
 | `walkable` (megablock) | `mega` (8x16) | megablock: arcology, hab_stack, corp_spire, vertical_slum (100-storey towers, built a few storeys at a time) |
 | `megablock` | `neon` / `mega` | shell (the tower from outside, for the cyber city), furniture: server racks, capsules, stalls, clinics, neon |
@@ -387,6 +389,18 @@ or flags. Chain-link and razor wire are cut-outs; fire, glow, molten metal, the 
 light panels and the radar screen are unlit.
 
 ![the works atlas, textured and flat](docs/works_atlas.png)
+
+The `civic` layout (8x16) is for the venues kit's prisons, museums, labs, churches, warehouses,
+lobbies and taverns. It keeps the modern and emergency kits' walls, floors, fabrics, fittings and
+cell bars, and adds an embroidered altar cloth, organ pipes, dressed nave stone and stained glass;
+a framed landscape and a framed abstract painting; specimen jars and clean-room wall panels;
+two-tone prison paint, polished prison concrete and a riveted cell door; pallet racking,
+cardboard, stretch-wrapped loads and a warehouse floor with a lane line; timber slats; and a
+back-bar of bottles, a dartboard, a pub carpet and a polished bar top. The paintings are
+landscapes and colour blocks, the dartboard has no numbers, and nothing carries writing.
+Chain-link and cell bars are cut-outs.
+
+![the civic atlas, textured and flat](docs/civic_atlas.png)
 
 The `cave` layout (8x16) is for the natural caves kit. It keeps the dungeon and work kit's cave
 walls and floors, wet stone, limestone, quartz, basalt, coal, ice, lava and glowing crystal and
@@ -3185,6 +3199,61 @@ truck = registry.build("city/car", "ladder_truck", 0)
 ![emergency vehicles: city, western, medieval and cyber](docs/emergency_vehicles.png)
 
 ![hospital and station furniture](docs/emergency_furniture.png)
+
+### Prisons, museums, labs, churches, warehouses, lobbies and taverns
+
+`walkable/prison`, `walkable/museum`, `walkable/lab`, `walkable/church`, `walkable/warehouse`,
+`walkable/lobby` and `walkable/tavern` are walkable buildings (procibattle.venueplan plans, the
+`civic` atlas), furnished, with their grounds. Most are a long block round a corridor two cells
+wide with the way in on the south, like a hospital; a church is a nave entered from the west, a
+warehouse one tall floor, a tavern a bar room with the back rooms behind it.
+
+| Variant | What |
+|---|---|
+| prison `jail` | one storey: a row of cells behind bars (a steel bunk and a toilet in each), showers, a laundry, the lobby, a guard office of camera monitors, a visiting room of booths behind glass, an interview room, a mess hall of bolted tables and a servery, a kitchen |
+| prison `prison` | two storeys: an intake room, cells on both floors (both sides of the corridor upstairs), a control room, an infirmary, a library, a classroom; out back the exercise yard behind a wire fence, with a watchtower, pull-up bars and benches |
+| museum `gallery` | one tall storey: art galleries hung with framed paintings and opening off the corridor under arches, a sculpture hall of plinths, benches, rope barriers, a ticket lobby, a cafe and a gift shop |
+| museum `history` | two storeys and a lift: a fossil hall round a mounted skeleton, mineral rooms of crystal cases, artefact cases, a conservation lab, an archive |
+| lab `research` | two storeys and a lift: wet labs (island benches, sinks, microscopes, a safety shower), fume-hood labs, a cold room, a specimen store, a server room, offices, meeting rooms |
+| lab `biolab` | one storey: an airlock into a clean room of flow cabinets (the only way in), labs, a specimen store, a changing room |
+| church `parish` | one storey 8 m high: a narthex with a font, a nave of pews either side of the aisle, a pulpit and a lectern, a chancel with the altar and choir stalls, a side chapel with the organ and candles, a vestry; tall stained-glass windows, a slate roof, a bell tower whose bell swings in the `ring` clip, a churchyard |
+| church `chapel` | the same, smaller and 6 m high |
+| warehouse `distribution` | one storey 8 m high: aisles of pallet racking, wrapped pallets, a forklift and a pallet jack; loading docks along the north (`meta["docks"]`) with roll shutters (`shutter_k` parts), bumpers and trucks backed up; a drive-in door; the offices at the east end |
+| warehouse `storage` | two storeys of storage units off corridors, an office at the door, a goods lift |
+| lobby `office` | three storeys: a 5.5 m lobby with the reception desk, security turnstiles and a slatted timber wall, the lift core across from it, a cafe, a mail room; open-plan offices above |
+| lobby `hotel` | three storeys: the lobby with luggage trolleys, a restaurant, a bar, the kitchen; guest rooms above |
+| tavern `pub` | one storey: the bar room (a bar with taps and a back-bar of bottles, stools, booths, tables, a dartboard, a pool table), a snug with a fireplace, the kitchen, a cellar of kegs, toilets; a hanging sign (a painted landscape, no name) and a beer garden |
+| tavern `inn` | the same with guest rooms upstairs |
+
+- `decay` (0 to 1) runs any of them down; `furnished` and `outside` leave out the furniture and
+  the grounds (a pitched roof, a bell tower and the dock shutters stay).
+- `meta["venue"]` has the plan's lobby, rooms, cores and per kind its `cells`, `galleries`,
+  `labs`, `units`, `guest_rooms` or `docks`; `meta["spots"]` the seats (pews, stools, booths),
+  beds (bunks, guest beds), work spots and the keeper (behind the bar or the desk).
+- The medieval `walkable/medieval` tavern and chapel are older buildings on the `rustic` atlas;
+  these are modern.
+- Every piece is an asset of its own: `venues/furniture` (the forklift's forks rise in `lift`).
+
+```python
+from procibattle import registry
+
+p = registry.build("walkable/prison", "prison", 2)
+p.meta["venue"]["cells"]             # [[room id, "prison_cell", storey], ...]
+c = registry.build("walkable/church", "parish", 0)
+c.meta["spots"]["seats"]             # one per place on the pews
+ring = registry.get("walkable/church").clips("parish", 0)["ring"]
+```
+
+```sh
+python -m procibattle kit --kits venues --formats glb
+python -m procibattle kit --kits walkable --assets tavern --seeds 0,1 --formats glb
+```
+
+![a prison, a natural history museum, a research lab, a parish church, a distribution warehouse, an office building, an inn, a chapel and a gallery](docs/venues.png)
+
+![inside: a jail, a gallery, a biolab, the nave, the warehouse floor, hotel rooms, a pub, storage units and the prison's upper cells](docs/venues_inside.png)
+
+![venue furniture](docs/venues_furniture.png)
 
 ### Ships and spaceships
 
