@@ -142,6 +142,7 @@ def main():
     works_docs()
     venues_docs()
     pets_docs()
+    fonts_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -1388,6 +1389,35 @@ def sports_docs():
     save("sports_furniture.png", render.contact_sheet(shots, 8))
 
 
+def fonts_docs():
+    """The bitmap fonts: every preset over a backdrop, and one glyph sheet."""
+    import numpy as np
+    from procibattle import fonts
+    lines = []
+    for name in fonts.PRESETS:
+        f = fonts.preset(name)
+        lines.append(f.render(name + ": The quick brown fox jumps over 13 lazy dogs!\n"
+                              "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 #$%&@?!"))
+    w = max(im.shape[1] for im in lines) + 24
+    h = sum(im.shape[0] + 12 for im in lines) + 12
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = (np.linspace(96, 60, h)[:, None, None] * np.array([0.9, 1.0, 1.25])).astype(np.uint8)
+    out[..., 3] = 255
+    y = 12
+    for im in lines:
+        a = im[..., 3:4] / 255.0
+        box = out[y:y + im.shape[0], 12:12 + im.shape[1], :3]
+        box[:] = (im[..., :3] * a + box * (1 - a)).astype(np.uint8)
+        y += im.shape[0] + 12
+    save("fonts.png", out)
+    sheet = fonts.preset("retro_bold").image
+    back = np.zeros(sheet.shape, np.uint8)
+    back[..., :3], back[..., 3] = (64, 70, 92), 255
+    a = sheet[..., 3:4] / 255.0
+    back[..., :3] = (sheet[..., :3] * a + back[..., :3] * (1 - a)).astype(np.uint8)
+    save("fonts_sheet.png", back)
+
+
 def pets_docs():
     """Dinosaurs (mounts, hatchlings, museum skeletons), companion pets and their gear, and the movement clips."""
     import numpy as np
@@ -2162,6 +2192,8 @@ if __name__ == "__main__":
         venues_docs()
     elif sys.argv[1:] == ["pets"]:
         pets_docs()
+    elif sys.argv[1:] == ["fonts"]:
+        fonts_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:

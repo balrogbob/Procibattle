@@ -26,6 +26,7 @@ royalty-free. See [License](#license).
 | [Shields](#shields-and-force-fields) | `shields` | hex-cell force-field bubbles, ship shields that recharge, shield spells with a cooldown, 2D bubble sprites | numpy |
 | [Emblems](#emblems-and-flags) | `emblems` | faction emblems and flags | numpy |
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
+| [Bitmap fonts](#bitmap-fonts) | `fonts` | typefaces for game UI in six styles (pixel, bold pixel, rounded, square, serif, slab) at any size, with italic, outline, shadow and gradient; BMFont .fnt, PNG and JSON | numpy |
 | [Sound effects](#sound-effects) | `sfx`, `foley` | 140 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, pets, jingles and ambient loops | numpy |
 | [Made-up voices](#made-up-voices) | `voices` | invented languages spoken by synthesized voices: ten kinds of speaker, six language styles, moods, intonation from punctuation, typewriter timing and lip flaps, talk blips, and laughs, sighs, gasps and other wordless sounds | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
@@ -5364,6 +5365,50 @@ img, index = hud.sheet(48)                            # every picture on one tex
 ```sh
 python -m procibattle ui --hud --hud-size 64          # writes ui/<theme>/hud/: pieces, sheet.png, sheet.json
 ```
+
+### Bitmap fonts
+
+![the font presets](docs/fonts.png)
+
+`procibattle.fonts` makes typefaces for a game's own UI. Every printable ASCII character (upper
+and lower case, digits and punctuation) is designed once as strokes on a small grid, and a style
+turns the strokes into pixels at any size:
+
+| style | look |
+|---|---|
+| `pixel` | the grid itself, a block per point: hand-made pixel art at whole-number sizes |
+| `pixel_bold` | the same, two blocks wide |
+| `rounded` | smooth strokes with round ends: menus, speech bubbles |
+| `square` | straight chamfered strokes with square ends: terminals, sci-fi HUDs |
+| `serif` | thick going down, thin across, with small serifs: books, signs, scrolls |
+| `slab` | heavy square strokes with block serifs: titles, posters, scoreboards |
+
+- `size` is a capital's height in pixels; `weight` thickens or thins the strokes; `italic` leans
+  them (0.2 is a usual slant).
+- `outline` and `outline_px` ring each glyph, `shadow` and `shadow_px` drop a copy behind it, and
+  `gradient` shades the fill from a top colour to a bottom one. Fonts are white unless given a
+  `colour`, so a game can tint them.
+- `fonts.PRESETS` has ready-made looks: menu, hud, retro, retro_bold, storybook, title, score
+  and terminal.
+- `fonts.save()` writes the glyph sheet (.png), BMFont text (.fnt: libGDX, Godot, Phaser,
+  MonoGame, raylib and most engines read it) and JSON with every glyph's place and metrics.
+  `Font.render()` and `Font.measure()` draw and size strings directly.
+
+```python
+from procibattle import fonts
+
+f = fonts.font("rounded", size=24, outline=(20, 20, 24), outline_px=2)
+f.glyphs["A"]                      # {"x", "y", "w", "h", "xoffset", "yoffset", "xadvance"}
+img = f.render("Score: 1200")      # RGBA
+fonts.save(fonts.preset("title"), "out", "title")   # title.png, title.fnt, title.json
+```
+
+```sh
+python -m procibattle font                                  # every preset
+python -m procibattle font --style pixel,slab --size 32 --italic 0.2 --outline 2
+```
+
+![a glyph sheet](docs/fonts_sheet.png)
 
 ## Sound effects
 

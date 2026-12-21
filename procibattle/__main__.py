@@ -617,6 +617,23 @@ def cmd_ui(args):
     print(f"{count} ui pieces -> {out}")
 
 
+def cmd_font(args):
+    _need_numpy("font")
+    from . import fonts
+
+    names = _list(args.preset, list(fonts.PRESETS), "preset") if args.preset or not args.style else []
+    made = []
+    for name in names:
+        made += fonts.save(fonts.preset(name), os.path.join(args.out, "fonts"), name)
+    if args.style:
+        for style in _list(args.style, fonts.STYLES, "style"):
+            opts = dict(style=style, size=args.size, weight=args.weight, italic=args.italic)
+            if args.outline:
+                opts.update(outline=(16, 16, 20), outline_px=args.outline)
+            made += fonts.save(fonts.font(**opts), os.path.join(args.out, "fonts"), f"{style}_{args.size}")
+    print(f"{len(made) // 3} fonts (.png, .fnt, .json) -> {os.path.join(args.out, 'fonts')}")
+
+
 def cmd_faction(args):
     from . import faction
 
@@ -1657,6 +1674,17 @@ def main(argv=None):
     sp.add_argument("--hud-size", type=int, default=48, help="the HUD extras' icon size in pixels")
     sp.add_argument("--seed", type=int, default=0)
     sp.set_defaults(func=cmd_ui)
+
+    sp = sub.add_parser("font", help="bitmap fonts for game UI: a glyph sheet, BMFont .fnt and JSON")
+    sp.add_argument("--out", default="assets")
+    sp.add_argument("--preset", default="", help="ready-made fonts (menu,hud,retro,... or all, the default "
+                                                 "without --style)")
+    sp.add_argument("--style", default="", help="styles to draw (pixel,pixel_bold,rounded,square,serif,slab or all)")
+    sp.add_argument("--size", type=int, default=24, help="a capital's height in pixels")
+    sp.add_argument("--weight", type=float, default=1.0)
+    sp.add_argument("--italic", type=float, default=0.0, help="lean, e.g. 0.2")
+    sp.add_argument("--outline", type=int, default=0, help="a dark outline this many pixels wide")
+    sp.set_defaults(func=cmd_font)
 
     sp = sub.add_parser("map", help="generate RTS maps")
     sp.add_argument("--out", default="assets")
