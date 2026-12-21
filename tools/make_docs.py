@@ -136,6 +136,8 @@ def main():
     railway_docs()
     jungle_docs()
     upland_docs()
+    ember_docs()
+    pagoda_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -590,6 +592,41 @@ def upland_docs():
     patches = [render.render(registry.build(aid, v, 0, size=40), up, 400, 35, 40)
                for aid in ("grassland/patch", "mountain/patch") for v in registry.get(aid).variants]
     save("upland_patches.png", grid(patches, 4, 0))
+
+
+def ember_docs():
+    em = texgen.atlas_image(layout="ember", tile=64)
+    save("ember_atlas.png", grid([texgen.atlas_image(layout="ember", tile=32, style=st)
+                                  for st in ("textured", "flat")], 2, 8))
+
+    def shots(kits, names, size, elevation=22, seed=1):
+        return [render.render(a.build(v, seed), em, size, 35, elevation, shadow="under")
+                for k in kits for a in registry.assets(k) if a.name in names for v in a.variants]
+    save("volcanic_peaks.png", render.contact_sheet(shots(("volcanic",), ("peak",), 300, 25), 4))
+    save("volcanic_vents.png", render.contact_sheet(shots(("volcanic",), ("rock", "vent"), 170, 25), 7))
+    save("volcanic_life.png", render.contact_sheet(shots(("volcanic",), ("tree", "plant", "structure"), 160), 8))
+    save("stepped_monuments.png", render.contact_sheet(shots(("stepped",), ("monument",), 280, 28), 3))
+    save("stepped_city.png", render.contact_sheet(shots(("stepped",), ("building", "prop"), 170, 25), 8))
+    save("stepped_plants.png", render.contact_sheet(shots(("stepped",), ("tree", "plant"), 170), 7))
+    patches = [render.render(registry.build(aid, v, 0, size=48), em, 400, 35, 40)
+               for aid in ("volcanic/patch", "stepped/patch") for v in registry.get(aid).variants]
+    save("ember_patches.png", grid(patches, 5, 0))
+
+
+def pagoda_docs():
+    pg = texgen.atlas_image(layout="pagoda", tile=64)
+    save("pagoda_atlas.png", grid([texgen.atlas_image(layout="pagoda", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+
+    def shots(names, size, elevation=22, seed=1):
+        return [render.render(a.build(v, seed), pg, size, 35, elevation, shadow="under")
+                for a in registry.assets("eastern") if a.name in names for v in a.variants]
+    save("eastern_buildings.png", render.contact_sheet(shots(("building", "structure"), 220, 25), 6))
+    save("eastern_garden.png", render.contact_sheet(shots(("prop",), 150, 25), 8))
+    save("eastern_plants.png", render.contact_sheet(shots(("tree", "plant", "animal"), 160), 7))
+    patches = [render.render(registry.build("eastern/patch", v, 0, size=48), pg, 400, 35, 40)
+               for v in registry.get("eastern/patch").variants]
+    save("eastern_patches.png", grid(patches, 5, 0))
 
 
 def cave_docs():
@@ -1990,6 +2027,10 @@ if __name__ == "__main__":
         jungle_docs()
     elif sys.argv[1:] == ["upland"]:
         upland_docs()
+    elif sys.argv[1:] == ["ember"]:
+        ember_docs()
+    elif sys.argv[1:] == ["pagoda"]:
+        pagoda_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:

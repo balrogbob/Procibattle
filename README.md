@@ -179,6 +179,9 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `swamp` | `jungle` (8x16), animals on `folk` | tree, plant, structure, prop, animal (3), ground, patch: see [Jungle and swamp](#jungle-and-swamp) |
 | `grassland` | `upland` (8x16) | tree, plant, feature, camp, animal (10), ground, patch: see [Grassland and mountains](#grassland-and-mountains) |
 | `mountain` | `upland` (8x16) | rock, peak, tree, plant, structure, animal (6), ground, patch: see [Grassland and mountains](#grassland-and-mountains) |
+| `volcanic` | `ember` (8x16) | rock, vent, peak, tree, plant, structure, ground, patch: see [Volcanoes and step-pyramid cities](#volcanoes-and-step-pyramid-cities) |
+| `stepped` | `ember` (8x16) | monument, building, prop, tree, plant, ground, patch: see [Volcanoes and step-pyramid cities](#volcanoes-and-step-pyramid-cities) |
+| `eastern` | `pagoda` (8x16) | building, structure, prop, tree, plant, animal (4), ground, patch: see [Temples and gardens](#temples-and-gardens) |
 | `cave` | `cave` (8x16), animals on `folk` | cavern, tunnel, system, entrance, formation, crystal, fungus, mine, prop, animal (4), critter (6), ground: see [Natural caves](#natural-caves) |
 | `wasteland` | `salvage` (8x16), animals on `folk` | wreck (7), structure (8), barricade (6), prop (12), plant (6), animal (6), ground (7), patch (5): see [Wasteland and steampunk](#wasteland-and-steampunk) |
 | `steampunk` | `salvage` (8x16) | airship (5), machine (9), structure (6), prop (12), vehicle (3), ground (5), patch (3): see [Wasteland and steampunk](#wasteland-and-steampunk) |
@@ -326,6 +329,31 @@ stone walling and the trail's painted blaze (red, edged in white, with no letter
 yak, ibex, marmot and snow leopard coats and eagle feathers. Fire and glow are unlit.
 
 ![the upland atlas, textured and flat](docs/upland_atlas.png)
+
+The `ember` layout (8x16) is shared by the volcanic and step-pyramid city kits. It keeps the
+common rock, ground, timber, foliage, cloth and metal materials and the lava, ash, obsidian,
+basalt, sulfur, temple stone and plaster of other layouts, and adds glowing magma, ropy and
+clinker lava, scoria, pumice, tuff, cinders, sulfur crust, fumarole clay, a hot spring, sinter,
+charred wood, fireweed, ash grass, a silver rosette and pioneer ferns; hazard stripes, steel
+grating and observatory white; red, white, teal and ochre stucco, a stepped key-pattern band
+(a geometric fret, not writing), serpent scales, plaza plaster, a causeway, stair stone and a
+pierced roof comb; maize leaves and cobs, field soil, cacao pods, silk-cotton bark, squash, agave,
+long green tail feathers, a woven mat and painted pottery. Fire, glow, lava and magma are unlit.
+
+![the ember atlas, textured and flat](docs/ember_atlas.png)
+
+The `pagoda` layout (8x16) is for the East Asian-inspired temple and garden kit. It keeps the
+common rock, ground, timber, foliage and cloth materials, bamboo, blossom, willow, koi, pond
+water, paper, jade, granite and pebbles of other layouts and the beast furs, and adds grey,
+green-glazed and ochre-glazed roof tiles, red and black lacquer, pale cypress timber, beams
+painted in bands of green, blue and red with a row of lozenges (no writing), paper screens, a
+wooden lattice, white plaster, a granite plinth, cast bronze with a green patina, a glowing paper
+lantern and a straw mat; raked gravel, garden moss, stepping stones, lotus leaves and flowers,
+red and gold maple, banded cherry bark, cloud-pruned pine, azalea, bamboo leaves, a flooded rice
+paddy, tea bushes and fallen petals; and coats for a spotted deer, a macaque (with its pink
+face), a red panda and a crane. Fire, glow and the paper lantern are unlit.
+
+![the pagoda atlas, textured and flat](docs/pagoda_atlas.png)
 
 The `cave` layout (8x16) is for the natural caves kit. It keeps the dungeon and work kit's cave
 walls and floors, wet stone, limestone, quartz, basalt, coal, ice, lava and glowing crystal and
@@ -1006,6 +1034,117 @@ python -m procibattle kit --kits mountain --assets peak --param height=80 --form
 ![a horn, a dome, a ridge and a massif](docs/mountain_peaks.png)
 ![mountain rock, huts, bridges and trail furniture](docs/mountain_rock.png)
 ![mountain trees and plants](docs/mountain_trees.png)
+
+### Volcanoes and step-pyramid cities
+
+![a lava field, a fumarole field, a geyser basin, an ash waste and a research station; a temple plaza, a ball game, a farm, a market and overgrown ruins](docs/ember_patches.png)
+
+The `volcanic` and `stepped` kits share the `ember` atlas. Hot things say so in
+`meta["hazard"]` (`"lava"`, `"heat"` or `"steam"`), and lava in `meta["lava"]`; trees and
+plants rock their leaves in `sway` and trees give their `trunk_radius`.
+
+- **`volcanic/rock`**: a stand of hexagonal basalt columns (`top` socket at `meta["top"]`), an
+  obsidian outcrop, a lava tube's mouth to walk into (`entrance` socket, `meta["tunnel"]`,
+  `meta["mouth"]`), a pumice boulder, a lava bomb, a glowing spatter cone and a tuff pillar.
+  `height` applies.
+- **`volcanic/vent`**: a fumarole and a sulfur vent that `puff` steam, a lava pool whose crust
+  turns in `churn` (a `light` socket, `meta["pool"]`), a glowing fissure (`length`, `end_a` /
+  `end_b`), a lava fall that runs in `flow`, a geyser that `erupt`s (`meta["water"]`) and a mud
+  pot that `bubble`s.
+- **`volcanic/peak`**: a stratovolcano trailing an ash plume (`smoke`), a broad shield volcano,
+  a caldera with a hot lake and a cinder cone, each with a crater (`meta["crater"]` is its
+  centre x, z, radius and floor height), a lava river down one side and a `summit` socket on
+  the rim. `height` sets the height and the footprint grows with it.
+- **`volcanic/tree`**: a dead tree, a charred stump and a gnarled pioneer tree in red flower.
+  **`volcanic/plant`**: ferns, fireweed, ash grass, a silver rosette, lichen crust and scrub.
+- **`volcanic/structure`**: a domed observatory (`door`), a sensor mast whose beacon `blink`s
+  (a `light` socket), a steel grate bridge (`length`, walkable, `end_a` / `end_b` at
+  `meta["deck"]`), an earth-banked bunker (`door`, `meta["shelter"]`), a hazard post with its
+  chain, a barrier and a pipeline (`length`, `end_a` / `end_b`).
+- **`stepped/monument`**: a temple pyramid with a stair up its face guarded by serpents' heads
+  and a shrine on top under a pierced roof comb, a pyramid with a stair on every side and an
+  altar on top, a low platform to build on (`top` socket, `meta["deck"]`), a round temple with
+  a thatched roof, a ball court with sloping benches and stone rings (`centre` socket,
+  `meta["field"]`) and a colonnaded palace on a platform. All are walkable, with a `stairs`
+  socket (kind `path`) at the foot of the stair, `summit` at `meta["top"]` and `door`s at
+  shrines and rooms. `size` sets the base, `tiers` the tiers, and `ruined` 1 strips the paint,
+  lets moss onto the steps and roots bushes in them (`meta["ruined"]`).
+- **`stepped/building`**: a thatched house on a stone footing and a round house (`door`
+  sockets at `meta["floor"]`), a granary on stilts, a domed sweat bath (`door`), a market stall
+  whose goods are pots, maize, cacao or cloth (`meta["goods"]`, a `trader` spot), a plastered
+  wall (`length` along +x, `end_a` / `end_b`) and a corbel-arched gateway (`gate`).
+- **`stepped/prop`**: a stela with its little altar (carved in a pattern, not writing), a round
+  altar, a serpent's head, a brazier that burns in `burn` (a `light` socket), painted pots, a
+  grinding stone with maize, a feathered standard that sways in `sway` and a seated stone
+  guardian.
+- **`stepped/tree`**: a great buttressed silk-cotton tree, a cacao tree hung with pods and a
+  palm; `height` applies. **`stepped/plant`**: maize, agave, squash and chilli.
+- **`ground`** tiles: basalt, ropy and clinker lava, cinders, ash, scoria, sulfur, molten lava
+  (`meta["lava"]`, `meta["hazard"]`), sinter and ash grass; plaza plaster, a causeway, a maize
+  field, packed earth, paving, grass and overgrown moss.
+- **`patch`**es: a lava field with a glowing river, a fumarole field, a geyser basin, an ash
+  waste with dead trees and a research station; a temple plaza with stelae, an altar and
+  braziers, a ball game, a farm of maize and squash round its houses and granary, a market of
+  stalls and an overgrown ruin. Patches under 40 m leave out the biggest piece; `size` and
+  `density` apply.
+
+```sh
+python -m procibattle kit --kits volcanic,stepped --assets patch --param size=64 --formats glb
+python -m procibattle kit --kits stepped --assets monument --param tiers=9 --param ruined=1 --formats glb
+```
+
+![a stratovolcano, a shield volcano, a caldera and a cinder cone](docs/volcanic_peaks.png)
+![volcanic rock and vents](docs/volcanic_vents.png)
+![volcanic plants, trees and the research post](docs/volcanic_life.png)
+![a temple pyramid, a four-stair pyramid, a platform, a round temple, a ball court and a palace](docs/stepped_monuments.png)
+![step-pyramid city homes and carved things](docs/stepped_city.png)
+![silk-cotton, cacao and palm trees; maize, agave, squash and chilli](docs/stepped_plants.png)
+
+### Temples and gardens
+
+![a temple, a garden, a village, a bamboo grove and a cherry park](docs/eastern_patches.png)
+
+The `eastern` kit is drawn from East Asian temples, gardens and villages without copying any
+one place, and nothing in it carries writing. Its buildings share one roof:
+`eastern.curved_roof(mesh, hw, hd, y, rise, mat, overhang, lift, under)` hips a roof over a
+rectangle with slopes that sag into a curve and corners that turn up by `lift`, a tiled top
+and a lacquered underside; a square plan meets at a point, and the ridge runs along the longer
+side. Trees and plants rock in `sway` and trees give their `trunk_radius`.
+
+- **`eastern/building`**: a pagoda of `tiers` storeys (3 to 7 from the seed) with balconies and a
+  bronze finial, a temple hall on a stepped plinth with paper screens between red posts, a
+  roofed gate with its doors open (`gate` socket, two colliders, `meta["opening"]`), a tea house
+  on a veranda, a plastered village house, a bell tower whose bronze bell swings in `ring` and an
+  open pavilion of four, six or eight posts. `door` sockets stand at `meta["floor"]`.
+- **`eastern/structure`**: a moon bridge arching over water (`meta["crown"]`), a zigzag bridge
+  of planked runs, a plastered wall with a tiled coping and a line of stepping stones; each runs
+  `length` metres along +x with `end_a` / `end_b`, and the bridges and stones are walkable.
+- **`eastern/prop`**: a stone lantern and a paper lantern on a crook (`light` sockets), a
+  three-legged incense burner with smouldering sticks, a dwarf pine in a lacquered tray, a holed
+  scholar's rock on its stand, a water basin whose bamboo tipper rocks in `tip`, a drum on its
+  frame and a hand cart of sacks.
+- **`eastern/tree`**: cherry in blossom, a red or gold maple (`meta["leaf"]`), a cloud-pruned
+  garden pine, a weeping willow and a clump of bamboo; `height` applies.
+  **`eastern/plant`**: lotus pads and flowers (floating, for pond water), an azalea in flower,
+  a clipped tea bush, reeds and a moss mound.
+- **`eastern/animal`**: a spotted deer with antlers, a macaque, a red panda with its bushy tail
+  and a crane, on beast rigs with `meta["atlas"] == "pagoda"`.
+- **`ground`** tiles: raked gravel, garden moss, paving, a pebble path, grass, a pond with koi
+  and a rice paddy (both `meta["water"]`), fallen petals and straw matting.
+- **`patch`**es: a temple behind its gate with a hall, a pagoda, a bell tower, lanterns and an
+  incense burner on raked gravel; a garden round a pond with a moon bridge (a zigzag bridge
+  under 40 m), lotus, lanterns, a water basin, a scholar's rock, cranes and a tea house; a
+  village of houses along a path above rice paddies and rows of tea; a bamboo grove with a path,
+  deer and red pandas; and a cherry park round a pavilion. `size` and `density` apply.
+
+```sh
+python -m procibattle kit --kits eastern --assets patch --param size=64 --formats glb
+python -m procibattle kit --kits eastern --assets building --param tiers=7 --formats glb
+```
+
+![pagoda, hall, gate, tea house, house, bell tower and pavilion; bridges, a wall and stepping stones](docs/eastern_buildings.png)
+![lanterns, an incense burner, a dwarf pine, a scholar's rock, a water basin, a drum and a hand cart](docs/eastern_garden.png)
+![cherry, maple, pine, willow and bamboo; lotus, azalea, tea, reeds and moss; deer, macaque, red panda and crane](docs/eastern_plants.png)
 
 ### Natural caves
 
