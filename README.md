@@ -182,6 +182,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `volcanic` | `ember` (8x16) | rock, vent, peak, tree, plant, structure, ground, patch: see [Volcanoes and step-pyramid cities](#volcanoes-and-step-pyramid-cities) |
 | `stepped` | `ember` (8x16) | monument, building, prop, tree, plant, ground, patch: see [Volcanoes and step-pyramid cities](#volcanoes-and-step-pyramid-cities) |
 | `eastern` | `pagoda` (8x16) | building, structure, prop, tree, plant, animal (4), ground, patch: see [Temples and gardens](#temples-and-gardens) |
+| `bazaar` | `bazaar` (8x16) | building (7), structure, stall (7), prop (9), tree, plant, animal (5), ground, patch: see [Market cities](#market-cities) |
 | `cave` | `cave` (8x16), animals on `folk` | cavern, tunnel, system, entrance, formation, crystal, fungus, mine, prop, animal (4), critter (6), ground: see [Natural caves](#natural-caves) |
 | `wasteland` | `salvage` (8x16), animals on `folk` | wreck (7), structure (8), barricade (6), prop (12), plant (6), animal (6), ground (7), patch (5): see [Wasteland and steampunk](#wasteland-and-steampunk) |
 | `steampunk` | `salvage` (8x16) | airship (5), machine (9), structure (6), prop (12), vehicle (3), ground (5), patch (3): see [Wasteland and steampunk](#wasteland-and-steampunk) |
@@ -354,6 +355,19 @@ paddy, tea bushes and fallen petals; and coats for a spotted deer, a macaque (wi
 face), a red panda and a crane. Fire, glow and the paper lantern are unlit.
 
 ![the pagoda atlas, textured and flat](docs/pagoda_atlas.png)
+
+The `bazaar` layout (8x16) is for the walled market city kit. It keeps the common rock, ground,
+timber, foliage, cloth and metal materials, the striped awnings, rugs, mosaic, adobe, mud brick,
+sandstone, terracotta, marble, limestone and palm of other layouts and the beast furs, and adds
+lime-washed, pink and blue plaster, a turquoise dome tile, geometric glazed tilework, a wooden
+lattice screen, a studded cedar door, banded arch stones, sandy cobbles, packed earth, a
+plastered roof, blue-and-white awning cloth and black tent wool; red, yellow, green and brown
+spice heaps, dates, oranges, pomegranates and olives, a star-medallion carpet, a striped flat
+weave, a hammered brass tray, coloured lamp glass and blue-painted pottery (all patterns, no
+writing); fig and orange leaves, oleander, bougainvillea and prickly pear; and camel, donkey and
+pigeon coats. Fire, glow and the lamp glass are unlit.
+
+![the bazaar atlas, textured and flat](docs/bazaar_atlas.png)
 
 The `cave` layout (8x16) is for the natural caves kit. It keeps the dungeon and work kit's cave
 walls and floors, wet stone, limestone, quartz, basalt, coal, ice, lava and glowing crystal and
@@ -1145,6 +1159,51 @@ python -m procibattle kit --kits eastern --assets building --param tiers=7 --for
 ![pagoda, hall, gate, tea house, house, bell tower and pavilion; bridges, a wall and stepping stones](docs/eastern_buildings.png)
 ![lanterns, an incense burner, a dwarf pine, a scholar's rock, a water basin, a drum and a hand cart](docs/eastern_garden.png)
 ![cherry, maple, pine, willow and bamboo; lotus, azalea, tea, reeds and moss; deer, macaque, red panda and crane](docs/eastern_plants.png)
+
+### Market cities
+
+![a market, a street, a courtyard house, a caravan halt and an oasis](docs/bazaar_patches.png)
+
+The `bazaar` kit is a walled market city of lime-washed houses, domes and palm-shaded
+courtyards, drawn from no one city. Its tile and carpet patterns are geometric and nothing
+carries writing. Trees and plants rock in `sway`, and trees give their `trunk_radius`.
+
+- **`bazaar/building`**: a house with an outside stair to its roof terrace and a sun shade, a
+  tower house with a screened window bay and crenellations, a domed hall behind a tiled portal,
+  a courtyard house of four wings round a tiled yard and fountain (`courtyard` socket,
+  `meta["courtyard"]`, `meta["water"]`), a caravan inn whose arcades ring a great yard with a well
+  (`gate`, `courtyard`), a slender tower with a balcony (`lookout` socket) and a city gate between
+  two crenellated towers (`gate` socket, two colliders, `meta["opening"]`). Each has a `door`
+  socket at `meta["floor"]`, and those with flat roofs a `roof` socket at `meta["roof"]` to stand on.
+- **`bazaar/structure`**: a crenellated city wall with a walk along its top
+  (`meta["walkway"]`) and an arcade of round arches over a tiled floor (walkable); `length`
+  along +x, `end_a` / `end_b`.
+- **`bazaar/stall`**: market stalls under striped awnings selling spices, fruit, rugs, pottery,
+  lamps (which glow, with a `light` socket), brass and cloth; `meta["goods"]` and a `trader`
+  spot behind the counter.
+- **`bazaar/prop`**: a tiled fountain and a well (`meta["water"]`), pots, spice sacks, a pile of
+  rugs, a hanging lamp on a wall bracket (`light`), a cart, a flowering planter and a laundry
+  line whose washing sways in `sway`.
+- **`bazaar/tree`**: a date palm hung with dates, a spreading fig, an orange tree and an old
+  split olive; `height` applies. **`bazaar/plant`**: oleander, bougainvillea on a trellis
+  (`meta["trellis"]`), prickly pear and pots of herbs.
+- **`bazaar/animal`**: camel (with its hump), donkey, goat, cat and pigeon on beast rigs, with
+  voices and herd sizes.
+- **`ground`** tiles: sandy cobbles, packed earth, sand, paving, glazed tiles, marble, roof
+  plaster and grass.
+- **`patch`**es: a market of stall rows round a fountain, a cobbled street between houses with
+  pots, carts and a laundry line, a courtyard house among orange and fig trees, a caravan halt
+  with its inn, camels and palms, and an oasis pool under date palms with goats and a well.
+  Patches under 40 m leave out the biggest pieces; `size` and `density` apply.
+
+```sh
+python -m procibattle kit --kits bazaar --assets patch --param size=64 --formats glb
+python -m procibattle kit --kits bazaar --assets structure --param length=30 --formats glb
+```
+
+![houses, a tower house, a domed hall, a courtyard house, a caravan inn, a tower, a gate, a wall and an arcade](docs/bazaar_buildings.png)
+![market stalls and street things](docs/bazaar_market.png)
+![date palm, fig, orange and olive; oleander, bougainvillea, prickly pear and herbs; camel, donkey, goat, cat and pigeon](docs/bazaar_living.png)
 
 ### Natural caves
 

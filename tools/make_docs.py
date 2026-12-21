@@ -138,6 +138,7 @@ def main():
     upland_docs()
     ember_docs()
     pagoda_docs()
+    bazaar_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -627,6 +628,22 @@ def pagoda_docs():
     patches = [render.render(registry.build("eastern/patch", v, 0, size=48), pg, 400, 35, 40)
                for v in registry.get("eastern/patch").variants]
     save("eastern_patches.png", grid(patches, 5, 0))
+
+
+def bazaar_docs():
+    bz = texgen.atlas_image(layout="bazaar", tile=64)
+    save("bazaar_atlas.png", grid([texgen.atlas_image(layout="bazaar", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+
+    def shots(names, size, elevation=22, seed=1):
+        return [render.render(a.build(v, seed), bz, size, 35, elevation, shadow="under")
+                for a in registry.assets("bazaar") if a.name in names for v in a.variants]
+    save("bazaar_buildings.png", render.contact_sheet(shots(("building", "structure"), 220, 25), 5))
+    save("bazaar_market.png", render.contact_sheet(shots(("stall", "prop"), 160, 25), 8))
+    save("bazaar_living.png", render.contact_sheet(shots(("tree", "plant", "animal"), 160), 7))
+    patches = [render.render(registry.build("bazaar/patch", v, 0, size=48), bz, 400, 35, 40)
+               for v in registry.get("bazaar/patch").variants]
+    save("bazaar_patches.png", grid(patches, 5, 0))
 
 
 def cave_docs():
@@ -2031,6 +2048,8 @@ if __name__ == "__main__":
         ember_docs()
     elif sys.argv[1:] == ["pagoda"]:
         pagoda_docs()
+    elif sys.argv[1:] == ["bazaar"]:
+        bazaar_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:

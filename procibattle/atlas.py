@@ -2340,3 +2340,57 @@ PAGODA = register_layout(Layout(
     unlit={"glow", "fire", "lantern_paper"},
     graphic={"crate", "barrel", "thatch", "logs", "log_end", "paper_screen", "lattice", "painted_beam", "tatami",
              "raked_gravel", "tile_grey", "tile_green", "tile_ochre"}))
+
+
+# --------------------------------------------------------------------------- bazaar (walled market city)
+
+# shared with the other layouts (painted the same way)
+BAZAAR_SHARED = [
+    "rock", "stone", "gravel", "dirt", "grass", "sand", "mud", "water", "pond_water", "moss", "planks", "logs",
+    "log_end", "dark_wood", "weathered", "thatch", "rope", "canvas", "leather", "cloth_red", "cloth_white",
+    "cloth_yellow", "cloth_teal", "cloth_blue", "cloth_green", "cloth_woven", "wool_red", "iron", "metal", "brass",
+    "copper", "gold_leaf", "crate", "barrel", "sacks", "bark", "bark_dark", "leaves", "leaves_dark", "leaves_light",
+    "palm_frond", "palm_trunk", "twigs", "dry_grass", "char", "fire", "glow", "paint_black", "paint_white",
+    "paint_red", "paint_yellow", "glass", "awning_red", "awning_blue", "rug", "mosaic", "adobe", "mud_brick", "sandstone",
+    "terracotta", "marble", "limestone_blocks", "flagstone", "clay", "hay",
+    # what the beast rigs are made of
+    "fur_grey", "fur_white", "fur_dark", "fur_brown", "fur_cream", "fur_sand", "fur_tawny", "hide", "horn", "claw",
+    "maw", "eye_yellow", "feathers",
+]
+
+# the bazaar layout's own (bazaartex.py)
+BAZAAR_COLOURS = {
+    # walls, roofs and woodwork
+    "whitewash_wall": (236, 232, 222), "plaster_pink": (220, 150, 140), "plaster_blue": (70, 110, 170),
+    "dome_tile": (50, 160, 170), "zellige": (40, 120, 110), "lattice_screen": (120, 80, 50),
+    "cedar_door": (110, 60, 36), "arch_stone": (220, 200, 160), "cobble_sand": (196, 176, 140),
+    "packed_earth": (170, 130, 90), "roof_plaster": (200, 176, 140),
+    "tent_wool": (40, 36, 34),
+    # goods
+    "spice_red": (190, 50, 30), "spice_yellow": (230, 180, 30), "spice_green": (110, 130, 60),
+    "spice_brown": (140, 80, 40), "dates": (110, 56, 30), "oranges": (240, 140, 30), "pomegranate": (180, 40, 50),
+    "olives": (110, 120, 50), "carpet_star": (150, 30, 36), "kilim": (170, 50, 40), "brass_tray": (200, 160, 70),
+    "lamp_glass": (230, 70, 80), "pottery_blue": (40, 70, 160),
+    # plants
+    "fig_leaf": (80, 130, 60), "orange_leaf": (40, 90, 40), "oleander": (230, 120, 150),
+    "bougainvillea": (200, 40, 140), "prickly_pear": (100, 140, 110),
+    # animals
+    "coat_camel": (190, 150, 100), "coat_donkey": (130, 124, 118), "feather_pigeon": (130, 136, 150),
+}
+BAZAAR_SLOTS = BAZAAR_SHARED + list(BAZAAR_COLOURS)
+
+
+def _bazaar_colours():
+    out = {}
+    for lay in LAYOUTS.values():
+        out.update({k: v for k, v in lay.colours.items() if k in BAZAAR_SHARED and k not in out})
+    out.update(BAZAAR_COLOURS)
+    return out
+
+
+BAZAAR = register_layout(Layout(
+    "bazaar", BAZAAR_SLOTS, 8, 16, _bazaar_colours(),
+    unlit={"glow", "fire", "lamp_glass"},
+    graphic={"crate", "barrel", "thatch", "logs", "log_end", "zellige", "lattice_screen", "cedar_door",
+             "arch_stone", "awning_blue", "awning_red", "carpet_star", "kilim", "rug", "mosaic", "brass_tray",
+             "lamp_glass", "pottery_blue", "dome_tile"}))
