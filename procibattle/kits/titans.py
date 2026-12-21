@@ -260,7 +260,8 @@ def colossus(variant="bastion", seed=0, scheme="auto"):
     # titans are heavy: slower cycles than the frame's square-root rule
     m.meta["rig"]["cycle"] = round(m.meta["rig"]["cycle"] * 1.3, 3)
     m.meta.update(variant=variant, crew={"bastion": 4000, "ark": 12000}.get(variant, 300),
-                  decks="walkable/titan", retile_budget=RETILE_BUDGET)    # its insides: procibattle.kits.titandecks, one level a deck
+                  # its insides: procibattle.kits.titandecks, one level a deck
+                  decks="walkable/titan", retile_budget=RETILE_BUDGET)
     return m
 
 

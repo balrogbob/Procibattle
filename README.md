@@ -134,8 +134,8 @@ python -m procibattle export --target godot      # or raylib, pygame, gltf, tile
   left whole, as are materials listed in `retile.KEEP`, and faces that still lie on others. The
   pass adds at most half the model's triangles, or 12,000, or the model's own
   `meta["retile_budget"]` (titans allow 48,000). When that is not enough for every face, the
-  cells grow (up to 3.4 m), and then the faces or materials that gain most go first. The pass keeps its change only if the
-  model's audit score rises by half a point or more. Assets built inside another asset are
+  cells grow (up to 3.4 m), and then the faces or materials that gain most go first. The pass
+  keeps its change only if the model's audit score rises by half a point or more. Assets built inside another asset are
   retiled with it, as part of the whole. Across all 3,860 builds, the pass changed 739. Models 10
   to 30 m across went from a mean score of 88 to 95, and those over 80 m from 81 to 87. No model
   scored lower. Triangles rose by 15% in all. Builds of models 10 m or bigger take about 17%
