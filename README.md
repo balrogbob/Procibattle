@@ -183,6 +183,9 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `stepped` | `ember` (8x16) | monument, building, prop, tree, plant, ground, patch: see [Volcanoes and step-pyramid cities](#volcanoes-and-step-pyramid-cities) |
 | `eastern` | `pagoda` (8x16) | building, structure, prop, tree, plant, animal (4), ground, patch: see [Temples and gardens](#temples-and-gardens) |
 | `bazaar` | `bazaar` (8x16) | building (7), structure, stall (7), prop (9), tree, plant, animal (5), ground, patch: see [Market cities](#market-cities) |
+| `industrial` | `works` (8x16) | building (7), structure (4), prop (10), ground (8), patch (5): see [Industrial districts](#industrial-districts) |
+| `underground` | `works` (8x16) | sewer (7), metro (4), train, prop (9), animal (3), ground (7), patch: see [Sewers and the metro](#sewers-and-the-metro) |
+| `military` | `works` (8x16) | building (9), structure (5), vehicle (5), prop (13), ground (8), patch (5): see [Military bases](#military-bases) |
 | `cave` | `cave` (8x16), animals on `folk` | cavern, tunnel, system, entrance, formation, crystal, fungus, mine, prop, animal (4), critter (6), ground: see [Natural caves](#natural-caves) |
 | `wasteland` | `salvage` (8x16), animals on `folk` | wreck (7), structure (8), barricade (6), prop (12), plant (6), animal (6), ground (7), patch (5): see [Wasteland and steampunk](#wasteland-and-steampunk) |
 | `steampunk` | `salvage` (8x16) | airship (5), machine (9), structure (6), prop (12), vehicle (3), ground (5), patch (3): see [Wasteland and steampunk](#wasteland-and-steampunk) |
@@ -368,6 +371,22 @@ writing); fig and orange leaves, oleander, bougainvillea and prickly pear; and c
 pigeon coats. Fire, glow and the lamp glass are unlit.
 
 ![the bazaar atlas, textured and flat](docs/bazaar_atlas.png)
+
+The `works` layout (8x16, full at 128 slots) is shared by the industrial district, the sewers
+and metro, and the military base. It keeps the common ground, timber, cloth, paint and metal
+materials, the city's concrete, asphalt, brick, corrugated sheet, chain-link, hazard stripes,
+grating, containers and drums, the railway's rails, sleepers and ballast, and the beast furs,
+and adds a sawtooth roof glazing, a roller shutter, dock bumpers, banded chimney paint,
+cooling-tower concrete, pipe lagging, crane yellow, slag, scrap, molten metal, yard concrete, a
+gauge panel, conveyor belting and cement dust; sewer water, outfall stains, tunnel lining, metro
+wall tiles, a train's bodywork and seat cloth, the third rail and a signal lamp; and woodland
+and desert camouflage, armour plate, track links, filled barrier baskets, razor wire, ammo
+boxes, target rings, tent canvas, army blankets, green lockers, parade-ground concrete, bunker
+concrete and rat fur. Stencils are bars, chevrons and rings: nothing carries writing, insignia
+or flags. Chain-link and razor wire are cut-outs; fire, glow, molten metal, the signal lamp,
+light panels and the radar screen are unlit.
+
+![the works atlas, textured and flat](docs/works_atlas.png)
 
 The `cave` layout (8x16) is for the natural caves kit. It keeps the dungeon and work kit's cave
 walls and floors, wet stone, limestone, quartz, basalt, coal, ice, lava and glowing crystal and
@@ -1204,6 +1223,117 @@ python -m procibattle kit --kits bazaar --assets structure --param length=30 --f
 ![houses, a tower house, a domed hall, a courtyard house, a caravan inn, a tower, a gate, a wall and an arcade](docs/bazaar_buildings.png)
 ![market stalls and street things](docs/bazaar_market.png)
 ![date palm, fig, orange and olive; oleander, bougainvillea, prickly pear and herbs; camel, donkey, goat, cat and pigeon](docs/bazaar_living.png)
+
+### Industrial districts
+
+![a works yard, a power station, a container yard, a scrapyard and a depot](docs/industrial_patches.png)
+
+The `industrial` kit is a district of works, yards and power plant, original designs with no
+company marks. Models stand on y = 0 with fronts facing +z.
+
+- **`industrial/building`**: a factory under a north-light sawtooth roof with a banded chimney
+  (`smoke` socket), a warehouse with a raised loading dock (`dock_k` sockets at `meta["dock"]`,
+  `meta["bays"]`), a power station with twin chimneys, a cooling tower (a hollow shell with
+  `meta["water"]` and a `smoke` socket at its lip), a row of silos, a workshop and a works
+  office (`meta["floors"]`, `meta["roof"]`). Each has a `door` socket at `meta["floor"]` and
+  colliders.
+- **`industrial/structure`**: a pipe rack, a chain-link fence with barbed strands, a covered
+  conveyor gallery on trestles (`meta["deck"]`) and a gantry crane whose trolley slides along
+  its span in `travel` (`meta["hook"]`, `meta["span"]`); `length` along +x, `end_a` / `end_b`.
+- **`industrial/prop`**: a shipping container and a stack of them (`meta["containers"]`), drums,
+  gas cylinders, a transformer (`meta["hazard"]` "shock"), pallets, scrap and coal heaps, a
+  control panel (`operator` spot) and a ladle of molten metal that tips in `pour` (`light`
+  socket, hazard "heat").
+- **`ground`** tiles: yard concrete, asphalt, gravel, slag, coal, a rail yard with a track
+  (`meta["rail"]`), dirt and cement dust.
+- **`patch`**es: a works yard, a power station with its cooling tower and transformers, a
+  container yard under a gantry crane, a fenced scrapyard and a depot of warehouses beside a pipe
+  rack and a rail siding. Patches under 48 m leave out the biggest pieces; `size` and `density`
+  apply.
+
+```sh
+python -m procibattle kit --kits industrial --assets patch --param size=64 --formats glb
+python -m procibattle kit --kits industrial --assets structure --param length=30 --formats glb
+```
+
+![a factory, a warehouse, a power station, a cooling tower, silos, a workshop, an office, a pipe rack, a fence, a conveyor and a gantry crane](docs/industrial_buildings.png)
+![containers, drums, gas cylinders, a transformer, pallets, scrap and coal, a control panel and a ladle](docs/industrial_props.png)
+
+### Sewers and the metro
+
+![a sewer network and a metro line, roofs off](docs/underground_patches.png)
+
+The `underground` kit builds what lies under the street. Sewer pieces are 8 x 8 m tiles that
+join edge to edge: a channel with water at `meta["water_level"]` between walkways at
+`meta["walkway"]`, brick walls and a ceiling (`roof=0` leaves it off to look in from above).
+`meta["open"]` lists the open sides ("n" is -z, "s" +z, "e" +x, "w" -x), each with a socket of
+kind "sewer" on the walkway; `underground.turn_sides(sides, turn)` gives the sides after a turn
+and `underground.network(cols, rows, seed)` lays out a branching tree of them.
+
+- **`underground/sewer`**: straight, corner, tee, cross, end (a ladder up to a `manhole`
+  socket), weir (`meta["drop"]`) and outfall (bars across the end, `meta["outfall"]`).
+- **`underground/metro`**: a two-track tunnel with signal sockets, an island station
+  (`meta["platform"]` is the platform height, `stop_k` sockets on the tracks, an `exit` up the
+  stairs), a ticket hall with turnstiles (`gates`) and a street entrance whose stairs go down to
+  `meta["depth"]` (`top` and `bottom` sockets). Tunnel, station and hall take `length` along +x.
+- **`underground/train`**: a single car or a three-car unit whose doors slide open in `doors`;
+  its floor at `meta["floor"]` above the rail top meets the platform; `driver` socket.
+- **`underground/prop`**: a turnstile, a ticket machine, a bench, a signal (`light`), a vent
+  fan, a valve wheel (all three turn in `spin`), a ladder (`meta["climb"]`), debris and a grate.
+- **`underground/animal`**: a rat, a sewer gator and a pigeon on beast rigs, with voices.
+- **`ground`** tiles: a street, a manhole cover (`manhole` socket), a kerbed gutter with a
+  grate, track, platform, tunnel floor and sludge.
+- **`patch`**es: a sewer network and a metro line with a train standing at the station and a
+  ticket hall beside it; `size`, `density` and `roof` apply.
+
+```sh
+python -m procibattle kit --kits underground --assets patch --param size=64 --formats glb
+python -m procibattle kit --kits underground --assets sewer --param roof=0 --formats glb
+```
+
+![sewer pieces and metro pieces, roofs off](docs/underground_pieces.png)
+![a metro car and unit, station props, a rat, a gator and a pigeon](docs/underground_things.png)
+
+### Military bases
+
+![a base, a checkpoint, a motor pool, a firing range and an outpost](docs/military_patches.png)
+
+The `military` kit is a generic modern base. Its vehicles are original designs, not copies of
+real ones, and there are no insignia, flags or writing. Vehicles take `paint`: olive, woodland,
+desert or auto.
+
+- **`military/building`**: barracks (`meta["beds"]`), a round-roofed hut, a two-storey command
+  post with a radio mast (`radio` socket), a guard tower on legs (`lookout` spot, a searchlight
+  that sweeps in `sweep`), a checkpoint whose boom lifts in `raise` (`gate` socket), a six-sided
+  pillbox (`slit_k` sockets), an earth-covered ammo bunker (hazard "explosive"), a radar station
+  whose dish turns in `spin` and a vehicle shed (`bay_k` sockets). Each has a `door` socket and
+  colliders.
+- **`military/structure`**: a chain-link perimeter fence topped with razor wire, a wall of
+  filled barrier baskets, a sandbag wall, a wire entanglement on pickets and a row of concrete
+  teeth; `length` along +x, `end_a` / `end_b`.
+- **`military/vehicle`**: a jeep, a covered truck, an eight-wheeled carrier, a tank on tracks and
+  a towed gun. Wheels are `wheel_*` parts (`meta["wheels"]`, `drive` clip); each has a `driver`
+  socket and `meta["seats"]`. The carrier and the tank have a `turret` (about y) carrying a
+  `gun` (about x, negative lifts it) with a `muzzle` socket, and an `aim` clip; the towed gun
+  lifts its `gun` the same way and has a `tow` hitch.
+- **`military/prop`**: ammo crates, fuel drums and jerrycans, a camouflage net on poles
+  (`meta["cover"]`), a tent and a bunk bed (`bed_k` sockets), lockers, a pop-up target that
+  drops in `drop` (`hit` socket), a tank trap, a searchlight (`light`, `sweep`), a generator, a
+  radio mast, an obstacle wall (`meta["climb"]`) and sandbags.
+- **`ground`** tiles: parade ground, dirt, grass, gravel, asphalt, mud with ruts, sand and a
+  landing pad.
+- **`patch`**es: a fenced base round a parade ground, a checkpoint on a road between barrier
+  walls, a motor pool, a firing range and an outpost ringed by barrier baskets. Patches under
+  48 m leave out the biggest pieces; `size` and `density` apply.
+
+```sh
+python -m procibattle kit --kits military --assets vehicle --param paint=desert --formats glb
+python -m procibattle kit --kits military --assets patch --param size=64 --formats glb
+```
+
+![barracks, a hut, a command post, a guard tower, a checkpoint, a pillbox, an ammo bunker, a radar station, a vehicle shed and the wall runs](docs/military_buildings.png)
+![a jeep, a truck, a carrier, a tank and a towed gun](docs/military_vehicles.png)
+![ammo crates, fuel, a camouflage net, a tent, bunks, lockers, a target, a tank trap, a searchlight, a generator, a radio mast, an obstacle wall and sandbags](docs/military_props.png)
 
 ### Natural caves
 

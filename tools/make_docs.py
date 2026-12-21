@@ -139,6 +139,7 @@ def main():
     ember_docs()
     pagoda_docs()
     bazaar_docs()
+    works_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -644,6 +645,30 @@ def bazaar_docs():
     patches = [render.render(registry.build("bazaar/patch", v, 0, size=48), bz, 400, 35, 40)
                for v in registry.get("bazaar/patch").variants]
     save("bazaar_patches.png", grid(patches, 5, 0))
+
+
+def works_docs():
+    wk = texgen.atlas_image(layout="works", tile=64)
+    save("works_atlas.png", grid([texgen.atlas_image(layout="works", tile=32, style=st)
+                                  for st in ("textured", "flat")], 2, 8))
+
+    def shots(kit, names, size, elevation=25, seed=1, **params):
+        return [render.render(a.build(v, seed, **params), wk, size, 35, elevation, shadow="under")
+                for a in registry.assets(kit) if a.name in names for v in a.variants]
+
+    def patches(kit, size, **params):
+        return grid([render.render(registry.build(f"{kit}/patch", v, 0, size=size, **params), wk, 400, 35, 45)
+                     for v in registry.get(f"{kit}/patch").variants], 5, 0)
+    save("industrial_buildings.png", render.contact_sheet(shots("industrial", ("building", "structure"), 220), 6))
+    save("industrial_props.png", render.contact_sheet(shots("industrial", ("prop",), 150), 10))
+    save("industrial_patches.png", patches("industrial", 64))
+    save("underground_pieces.png", render.contact_sheet(shots("underground", ("sewer", "metro"), 200, 45, roof=0), 6))
+    save("underground_things.png", render.contact_sheet(shots("underground", ("train", "prop", "animal"), 150), 7))
+    save("underground_patches.png", patches("underground", 48))
+    save("military_buildings.png", render.contact_sheet(shots("military", ("building", "structure"), 200), 7))
+    save("military_vehicles.png", render.contact_sheet(shots("military", ("vehicle",), 200), 5))
+    save("military_props.png", render.contact_sheet(shots("military", ("prop",), 150), 7))
+    save("military_patches.png", patches("military", 64))
 
 
 def cave_docs():
@@ -2050,6 +2075,8 @@ if __name__ == "__main__":
         pagoda_docs()
     elif sys.argv[1:] == ["bazaar"]:
         bazaar_docs()
+    elif sys.argv[1:] == ["works"]:
+        works_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:
