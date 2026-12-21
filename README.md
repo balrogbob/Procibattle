@@ -125,6 +125,22 @@ python -m procibattle export --target godot      # or raylib, pygame, gltf, tile
   their own faces apart. Overlays you add yourself, such as decals or trim, should sit 4–6 mm
   proud. The pass adds about a tenth of a second to a room and half a second to a dungeon level.
   Set `procibattle.registry.TIDY = False` to skip it on slow devices.
+- **Even texture scale:** kits build big shapes from boxes that map one whole tile onto each
+  face. A 30 m wall would show one smeared brick tile beside a door whose bricks are the right
+  size. Before the anti-flicker pass, every build runs `retile.retile(model)`. It works out each
+  material's usual tile size on the model (its "cell": `retile.cells(model)`). Then it cuts the
+  coarse or smeared faces on a grid fixed in the part's own space, so the tile repeats at that
+  size and the pieces line up across edges. Signs, windows and other graphic or unlit tiles are
+  left whole, as are materials listed in `retile.KEEP`. The pass adds at most half the model's
+  triangles (or 12,000). When that is not enough for every face, the cells grow (up to 3.4 m), and
+  then the faces or materials that gain most go first. The pass keeps its change only if the
+  model's audit score rises by half a point or more. Assets built inside another asset are
+  retiled with it, as part of the whole. Across all 3,860 builds, the pass changed 690. Models 10
+  to 30 m across went from a mean score of 88 to 94, and those over 80 m from 81 to 86. No model
+  scored lower. Triangles rose by 13% in all, and building and auditing every asset took 30%
+  longer. Set `procibattle.registry.RETILE = False` to skip it.
+
+  ![before and after the retile pass: a bus, a local train, a strip mall and a fire station](docs/retile.png)
 - **Audit:** `python -m procibattle audit --kits city,rts` scores every build out of 100 and
   lists the ones that z-fight. Penalties are for overlapping faces, stretched texels, coarse
   texel scale on big faces, and uneven texel scale across the model. `--json report.json` keeps
@@ -1930,8 +1946,9 @@ diagonal pairs or in tripods.
   - drake (four legs, a long neck with a horned head, and a tail).
 
   Titans have window bands, belly hangars (`hangar_*` sockets) and a `bridge` socket. They walk
-  slowly. Their big faces carry the hull plating at one tile per face, so `audit` reports them as
-  coarse. That is expected: they are seen from far away.
+  slowly. Their big faces carry the hull plating at about one tile per face. The retile pass
+  repeats it only as far as its triangle budget allows, so `audit` still reports them as coarse.
+  That is expected: they are seen from far away.
 - **`titan/wreck`**: a fallen titan's head, arm and hand, half sunk in broken ground with rubble
   and torn frame. Use them as set dressing for a battlefield.
 

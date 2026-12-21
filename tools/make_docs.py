@@ -1512,6 +1512,29 @@ def instruments_docs():
     save("instruments_clips.png", render.contact_sheet(shots, 6, labels=labels))
 
 
+def retile_docs():
+    """The retile pass: big faces before (one smeared tile) and after (the tile repeats at its size)."""
+    from procibattle import audit
+    shots, labels = [], []
+    for aid, v, az, el, zoom in (("city/car", "bus", 35, 15, 0.6), ("railway/train", "local", 40, 12, 0.22),
+                                 ("walkable/mall", "strip", 25, 20, 0.3),
+                                 ("walkable/station", "fire_hq", 35, 20, 0.45)):
+        a = registry.get(aid)
+        atl = texgen.atlas_image(layout=a.layout, tile=64)
+        for on in (False, True):
+            registry.RETILE = on
+            try:
+                m = a.build(v, 1)
+            finally:
+                registry.RETILE = True
+            lo, hi = m.world_mesh().bounds()
+            shots.append(render.render(m, atl, 300, az, el, centre=tuple((x + y) / 2 for x, y in zip(lo, hi)),
+                                       radius=max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) * zoom,
+                                       shadow="under"))
+            labels.append(f"{v} {'after' if on else 'before'}: {audit.check(m, a.layout)['score']:.0f}")
+    save("retile.png", render.contact_sheet(shots, 4, labels=labels))
+
+
 def pets_docs():
     """Dinosaurs (mounts, hatchlings, museum skeletons), companion pets and their gear, and the movement clips."""
     import numpy as np
@@ -2294,6 +2317,8 @@ if __name__ == "__main__":
         sportsgear_docs()
     elif sys.argv[1:] == ["instruments"]:
         instruments_docs()
+    elif sys.argv[1:] == ["retile"]:
+        retile_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:
