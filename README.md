@@ -125,21 +125,22 @@ python -m procibattle export --target godot      # or raylib, pygame, gltf, tile
   their own faces apart. Overlays you add yourself, such as decals or trim, should sit 4–6 mm
   proud. The pass adds about a tenth of a second to a room and half a second to a dungeon level.
   Set `procibattle.registry.TIDY = False` to skip it on slow devices.
-- **Even texture scale:** kits build big shapes from boxes that map one whole tile onto each
-  face. A 30 m wall would show one smeared brick tile beside a door whose bricks are the right
-  size. After the anti-flicker pass, every build runs `retile.retile(model)`. It works out each
+- **Even texture scale:** kits build big shapes from boxes that map one whole tile onto each face.
+  A 30 m wall would show one smeared brick tile beside a door whose bricks are the right size.
+  After the anti-flicker pass, every build runs `retile.retile(model)`. It works out each
   material's usual tile size on the model (its "cell": `retile.cells(model)`). Then it cuts the
   coarse or smeared faces on a grid fixed in the part's own space, so the tile repeats at that
   size and the pieces line up across edges. Signs, windows and other graphic or unlit tiles are
   left whole, as are materials listed in `retile.KEEP`, and faces that still lie on others. The
   pass adds at most half the model's triangles, or 12,000, or the model's own
-  `meta["retile_budget"]` (titans allow 48,000). When that is not enough for every face, the
-  cells grow (up to 3.4 m), and then the faces or materials that gain most go first. The pass
-  keeps its change only if the model's audit score rises by half a point or more. Assets built inside another asset are
-  retiled with it, as part of the whole. Across all 3,860 builds, the pass changed 739. Models 10
-  to 30 m across went from a mean score of 88 to 95, and those over 80 m from 81 to 87. No model
-  scored lower. Triangles rose by 15% in all. Builds of models 10 m or bigger take about 17%
-  longer; small ones barely change. Set `procibattle.registry.RETILE = False` to skip it.
+  `meta["retile_budget"]` (titans allow 48,000). When that is not enough for every face, the cells
+  grow (up to 3.4 m), and then the faces or materials that gain most go first. The pass keeps its
+  change only if the model's audit score rises by half a point or more. Assets built inside
+  another asset are retiled with it, as part of the whole. Across all 3,860 builds, the pass
+  changed 739. Models 10 to 30 m across went from a mean score of 88 to 95, and those over 80 m
+  from 81 to 87. No model scored lower. Triangles rose by 15% in all. Builds of models 10 m or
+  bigger take about 17% longer; small ones barely change. To skip it, set
+  `procibattle.registry.RETILE = False`.
 
   ![before and after the retile pass: a bus, a local train, a strip mall and a fire station](docs/retile.png)
 - **Audit:** `python -m procibattle audit --kits city,rts` scores every build out of 100 and
