@@ -135,6 +135,7 @@ def main():
     frost_docs()
     railway_docs()
     jungle_docs()
+    upland_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -570,6 +571,25 @@ def jungle_docs():
     patches = [render.render(registry.build(aid, v, 0, size=40), jung, 400, 35, 40)
                for aid in ("jungle/patch", "swamp/patch") for v in registry.get(aid).variants]
     save("jungle_patches.png", grid(patches, 5, 0))
+
+
+def upland_docs():
+    up = texgen.atlas_image(layout="upland", tile=64)
+    save("upland_atlas.png", grid([texgen.atlas_image(layout="upland", tile=32, style=st)
+                                   for st in ("textured", "flat")], 2, 8))
+
+    def shots(kits, names, size, elevation=22, seed=1):
+        return [render.render(a.build(v, seed), up, size, 35, elevation, shadow="under")
+                for k in kits for a in registry.assets(k) if a.name in names for v in a.variants]
+    save("grassland_trees.png", render.contact_sheet(shots(("grassland",), ("tree", "plant"), 170), 6))
+    save("grassland_camp.png", render.contact_sheet(shots(("grassland",), ("feature", "camp"), 180, 25), 7))
+    save("upland_wildlife.png", render.contact_sheet(shots(("grassland", "mountain"), ("animal",), 150), 8))
+    save("mountain_peaks.png", render.contact_sheet(shots(("mountain",), ("peak",), 300, 25), 4))
+    save("mountain_rock.png", render.contact_sheet(shots(("mountain",), ("rock", "structure"), 180, 25), 7))
+    save("mountain_trees.png", render.contact_sheet(shots(("mountain",), ("tree", "plant"), 160), 6))
+    patches = [render.render(registry.build(aid, v, 0, size=40), up, 400, 35, 40)
+               for aid in ("grassland/patch", "mountain/patch") for v in registry.get(aid).variants]
+    save("upland_patches.png", grid(patches, 4, 0))
 
 
 def cave_docs():
@@ -1968,6 +1988,8 @@ if __name__ == "__main__":
         railway_docs()
     elif sys.argv[1:] == ["jungle"]:
         jungle_docs()
+    elif sys.argv[1:] == ["upland"]:
+        upland_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:

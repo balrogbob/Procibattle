@@ -177,6 +177,8 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `railway` | `railway` (8x16) | track, loco, car, train, station, prop, ground, patch: see [Railways](#railways) |
 | `jungle` | `jungle` (8x16), animals on `folk` | tree, plant, ruin, camp, animal (7), critter (7), ground, patch: see [Jungle and swamp](#jungle-and-swamp) |
 | `swamp` | `jungle` (8x16), animals on `folk` | tree, plant, structure, prop, animal (3), ground, patch: see [Jungle and swamp](#jungle-and-swamp) |
+| `grassland` | `upland` (8x16) | tree, plant, feature, camp, animal (10), ground, patch: see [Grassland and mountains](#grassland-and-mountains) |
+| `mountain` | `upland` (8x16) | rock, peak, tree, plant, structure, animal (6), ground, patch: see [Grassland and mountains](#grassland-and-mountains) |
 | `cave` | `cave` (8x16), animals on `folk` | cavern, tunnel, system, entrance, formation, crystal, fungus, mine, prop, animal (4), critter (6), ground: see [Natural caves](#natural-caves) |
 | `wasteland` | `salvage` (8x16), animals on `folk` | wreck (7), structure (8), barricade (6), prop (12), plant (6), animal (6), ground (7), patch (5): see [Wasteland and steampunk](#wasteland-and-steampunk) |
 | `steampunk` | `salvage` (8x16) | airship (5), machine (9), structure (6), prop (12), vehicle (3), ground (5), patch (3): see [Wasteland and steampunk](#wasteland-and-steampunk) |
@@ -311,6 +313,19 @@ green and banded snakeskin, tree frog and poison frog skin, and dragonfly and bu
 The will-o'-the-wisp glow is unlit.
 
 ![the jungle atlas, textured and flat](docs/jungle_atlas.png)
+
+The `upland` layout (8x16) is shared by the grassland and mountain kits. It keeps the wilds
+rock, ground, timber, foliage and camp materials and the beast furs, hide, horn and eyes, and
+adds savanna and prairie grass, red earth, termite clay, acacia and baobab bark, acacia leaves,
+a candelabra succulent, thorn scrub, seed heads, mixed wildflowers, aloe, thistle, waterhole
+water, daub and a thorn fence; zebra, giraffe, wildebeest, antelope, bison and hyena coats, an
+elephant's hide and a lion's mane; granite, dark granite, limestone, banded strata, scree,
+slate, alpine turf, firn and glacier ice; pine bark, larch needles, juniper, alpine flowers,
+gentian, a woolly star flower, heather, cushion plants and tussock; shingles, hut timber, dry
+stone walling and the trail's painted blaze (red, edged in white, with no lettering); and goat,
+yak, ibex, marmot and snow leopard coats and eagle feathers. Fire and glow are unlit.
+
+![the upland atlas, textured and flat](docs/upland_atlas.png)
 
 The `cave` layout (8x16) is for the natural caves kit. It keeps the dungeon and work kit's cave
 walls and floors, wet stone, limestone, quartz, basalt, coal, ice, lava and glowing crystal and
@@ -924,6 +939,73 @@ python -m procibattle kit --kits jungle,swamp --assets patch --param size=64 --f
 ![temple ruins and camp gear](docs/jungle_ruins.png)
 ![jungle and swamp animals and critters](docs/jungle_wildlife.png)
 ![swamp buildings and props](docs/swamp_buildings.png)
+
+### Grassland and mountains
+
+![savanna, prairie, waterhole, kopje, migration and homestead; alpine meadow, scree slope, pass, summit and gorge](docs/upland_patches.png)
+
+The `grassland` and `mountain` kits share the `upland` atlas, their animals too (beast rigs
+with `meta["atlas"] == "upland"`). Trees and plants rock their leaves in `sway` (a `crown`
+part) and trees give their `trunk_radius`; rocks, landmarks and buildings have box colliders.
+Every animal carries its herd size in `meta["herd"]`, and `grassland.herd(variant, seed,
+count, centre, spread, heading)` lays out a herd of any of them, spread out and facing roughly
+one way, as `(variant, seed, (x, z), turn)`.
+
+- **`grassland/tree`**: a flat-topped acacia, a baobab, a candelabra succulent tree, a lone
+  spreading oak and a thorn bush. `height` sets the height.
+- **`grassland/plant`**: tall savanna grass, bunchgrass, seed grass, wildflowers, aloe with
+  its flower spikes, thistle and a dry shrub.
+- **`grassland/feature`**: a termite mound, a granite kopje (`lookout` socket on its top,
+  `meta["top"]`), a boulder, a waterhole (`meta["water"]`, `meta["pool"]` and a `drink`
+  socket at its edge), sun-bleached bones and a fallen trunk.
+- **`grassland/camp`**: a canvas lodge on a deck and a round thatched hut (`door` sockets at
+  `meta["floor"]`), a thorn kraal (`radius`; a `gate` gap facing +z, `meta["pen"]`), a lookout
+  on stilts (`lookout` socket), a wind pump whose wheel turns in `spin` (`meta["water_point"]`
+  at its tank), a campfire that burns in `burn` (a `light` socket), a water trough (`drink`)
+  and round hay bales.
+- **`grassland/animal`**: a zebra, an antelope, a wildebeest, a giraffe, an elephant (trunk,
+  tusks and broad ears), a lion, a hyena, a bison, a meerkat and a vulture.
+- **`mountain/rock`**: a cliff face of banded strata (`length` along +x and `height`; turf or
+  snow on its ledges, `end_a` / `end_b` on its top edge to chain more, a `climb` socket at its
+  foot, `meta["top"]`), a crag, a limestone spire (`top` socket), a boulder, a scree heap and a
+  ledge to stand on (`stand` socket at `meta["floor"]`).
+- **`mountain/peak`**: whole mountains for the skyline or to climb: a sharp horn, a rounded
+  dome, a long ridge and a massif of summits, 60 to 120 m across. Snow lies above
+  `meta["snowline"]` wherever the slope lets it, cliffs show bare rock and the lower slopes are
+  turf and scree; a `summit` socket marks the top. `height` sets the height and the footprint
+  grows with it.
+- **`mountain/tree`**: a tall pine, a fir, a larch, a wind-flattened dwarf pine, a juniper and a
+  dead snag. **`mountain/plant`**: alpine flowers, a cushion plant, heather, gentian, a woolly
+  star flower and a tussock.
+- **`mountain/structure`**: a stone and timber hut with a shingle roof and a chimney (`door`
+  socket), a bivouac tent, a cairn, a rope bridge (`length` along +x, its deck `height` up on
+  timber trestles so it can span two cliff tops; `end_a` / `end_b` at `deck` height,
+  `meta["sag"]`), a walkway bolted to a cliff with a chain to hold (`length`, `height`), a trail
+  signpost with blank arrows and the painted blaze, a summit marker whose pennant flaps in
+  `flap`, and a campfire.
+- **`mountain/animal`**: a goat, an ibex, a yak, a marmot, a snow leopard and an eagle.
+- **`ground`** tiles: savanna, dry grass, red earth, cracked earth, prairie, a trail and a
+  waterhole (`meta["water"]`); alpine meadow, scree, granite, snow and firn (`meta["snow"]`),
+  slate, a gravel path and glacier ice (`meta["ice"]`).
+- **`patch`**es: savanna with acacias, termite mounds and a herd; prairie with a lone oak and
+  bison; a waterhole with elephants, zebras and antelope drinking; a kopje with a lion pride; a
+  migration of wildebeest and zebra along a trail; a homestead of round huts, a kraal, a wind
+  pump and a trough; an alpine meadow round a hut with goats; a scree slope under a cliff with
+  marmots; a pass with cairns, a signpost, a bivouac and a yak train; a snowy summit with its
+  marker, ibex and an eagle; and a gorge between two cliffs spanned by a rope bridge. `size` and
+  `density` apply.
+
+```sh
+python -m procibattle kit --kits grassland,mountain --assets patch --param size=64 --formats glb
+python -m procibattle kit --kits mountain --assets peak --param height=80 --formats glb
+```
+
+![grassland trees and plants](docs/grassland_trees.png)
+![grassland landmarks and camp](docs/grassland_camp.png)
+![grassland and mountain animals](docs/upland_wildlife.png)
+![a horn, a dome, a ridge and a massif](docs/mountain_peaks.png)
+![mountain rock, huts, bridges and trail furniture](docs/mountain_rock.png)
+![mountain trees and plants](docs/mountain_trees.png)
 
 ### Natural caves
 
