@@ -103,6 +103,21 @@ class RetileTest(unittest.TestCase):
         finally:
             retile.MIN_BUDGET = old
 
+    def test_a_model_can_raise_its_budget(self):
+        old = retile.MIN_BUDGET
+        retile.MIN_BUDGET = 40
+        try:
+            small, big = wall_model(), wall_model()
+            big.meta["retile_budget"] = 4000
+            retile.retile(small, LAYOUT, budget=0.1)
+            retile.retile(big, LAYOUT, budget=0.1)
+            self.assertGreater(big.triangle_count(), small.triangle_count())
+        finally:
+            retile.MIN_BUDGET = old
+        titan = registry.get("titan/colossus").build("seraph", 1)
+        self.assertEqual(titan.meta["retile_budget"], 48000)
+        self.assertGreater(titan.triangle_count(), 20000)
+
     def test_never_makes_a_model_worse(self):
         old = registry.RETILE
         registry.RETILE = False

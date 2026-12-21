@@ -41,7 +41,8 @@ def test_hangar_atlas_paints_every_slot():
 def test_builds_on_the_hangar_atlas(aid, variant):
     m = registry.build(aid, variant, 1)
     assert m.meta["atlas"] == "hangar"
-    assert 50 < m.triangle_count() < 20000
+    # titans let the retile pass add up to their own budget (titans.RETILE_BUDGET) to the 20,000
+    assert 50 < m.triangle_count() < 20000 + m.meta.get("retile_budget", 0)
     slots = set(atlas.layout("hangar").slots)
     mats = {t[6] for p in m.parts.values() for t in p.mesh.tris}
     assert mats <= slots, mats - slots
