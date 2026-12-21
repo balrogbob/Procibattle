@@ -145,6 +145,7 @@ def main():
     fonts_docs()
     icons_docs()
     sportsgear_docs()
+    instruments_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -1484,6 +1485,33 @@ def sportsgear_docs():
     save("sportsgear_clips.png", render.contact_sheet(shots, 12, labels=labels))
 
 
+def instruments_docs():
+    """Instruments (strapped, hand-held and large) and the musicians' play clips."""
+    from procibattle.kits import instruments as I
+    atl = texgen.atlas_image(layout="tabletop", tile=64)
+
+    def look(m, az=30, el=18, px=170):
+        lo, hi = m.world_mesh().bounds()
+        return render.render(m, atl, px, az, el, centre=tuple((a + b) / 2 for a, b in zip(lo, hi)),
+                             radius=max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) * 0.6, shadow="under")
+    held, large = registry.get("instruments/held"), registry.get("instruments/large")
+    shots = [look(held.build(v, 0), 80 if v in ("trumpet", "trombone") else 15, 15) for v in I.HELD]
+    save("instruments_held.png", render.contact_sheet(shots, 6, labels=I.HELD))
+    save("instruments_large.png", render.contact_sheet([look(large.build(v, 0), 40, 22) for v in I.LARGE], 6,
+                                                       labels=I.LARGE))
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    shots, labels = [], []
+    for kit, v, k in (("fantasy", "bard", "strum"), ("modern", "guitarist", "strum"),
+                      ("modern", "accordionist", "squeeze"), ("modern", "marching_drummer", "march_drum"),
+                      ("modern", "horn_player", "horn"), ("modern", "drummer", "drum")):
+        fr = registry.get(f"characters/{kit}").clips(v, 1)[k]["models"]
+        for i in (0, 3):
+            shots.append(render.render(fr[i], folk, 140, 35, 10, centre=(0.0, 0.85, 0.0), radius=1.0,
+                                       shadow="under"))
+            labels.append(k if i == 0 else "")
+    save("instruments_clips.png", render.contact_sheet(shots, 6, labels=labels))
+
+
 def pets_docs():
     """Dinosaurs (mounts, hatchlings, museum skeletons), companion pets and their gear, and the movement clips."""
     import numpy as np
@@ -2264,6 +2292,8 @@ if __name__ == "__main__":
         icons_docs()
     elif sys.argv[1:] == ["sportsgear"]:
         sportsgear_docs()
+    elif sys.argv[1:] == ["instruments"]:
+        instruments_docs()
     elif sys.argv[1:] == ["cave"]:
         cave_docs()
     elif sys.argv[1:] == ["salvage"]:

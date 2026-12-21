@@ -1509,6 +1509,10 @@ TABLETOP_COLOURS = {
     "hex_mountain": (130, 126, 120), "hex_field": (220, 190, 90), "hex_desert": (226, 200, 140),
     "hex_water": (50, 110, 180), "hex_snow": (236, 240, 244),
     "stone_white": (236, 234, 226), "stone_black": (30, 30, 34), "leather": (110, 60, 36), "paper": (240, 236, 222),
+    # instruments (procibattle.kits.instruments)
+    "spruce_top": (226, 196, 140), "rosewood": (84, 40, 30), "sunburst": (150, 80, 30), "piano_keys": (236, 232, 220),
+    "piano_black": (20, 20, 24), "drum_head": (234, 228, 212), "drum_shell": (160, 30, 40), "cymbal": (200, 160, 80),
+    "nickel": (200, 202, 206), "speaker_cloth": (40, 40, 44), "bellows_pleat": (120, 30, 40),
 }
 TABLETOP_SLOTS = list(TABLETOP_COLOURS)
 
@@ -1516,7 +1520,7 @@ TABLETOP = register_layout(Layout(
     "tabletop", TABLETOP_SLOTS, 8, 8, TABLETOP_COLOURS,
     graphic={"chess_board", "draughts_board", "go_board", "track_board", "hex_board", "pips_ivory", "pips_red",
              "numbers_ivory", "numbers_blue", "card_face", "card_back", "chip_red", "chip_blue", "chip_green",
-             "chip_black", "paper"}))
+             "chip_black", "paper", "piano_keys", "bellows_pleat", "sunburst", "cymbal"}))
 
 
 # --------------------------------------------------------------------------- coast: sea life, reefs, beaches

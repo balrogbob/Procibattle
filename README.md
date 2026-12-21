@@ -235,6 +235,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `landing` | `space` (8x16) | formation (8 rock kinds), flora (5 alien plants), outpost: landing_pad, hab_dome, hab_module, greenhouse, comms_mast, solar_array, drill_rig, tank, colony; site (a landing site, per rocky planet kind) |
 | `racing` | `sports` (8x16) | track (circuit, street, oval, kart, rally), ground, car, gantry, grandstand, pit_building, billboard, marshal_post, light_tower, tyre_stack, podium, venue: see [Race tracks](#race-tracks) |
 | `sportsgear` | `sports` (8x16) | ball (18, with physics data), held (11: bats, rackets, a hockey stick, a javelin, gloves), board (4), gym (18): see [Sports equipment](#sports-equipment) |
+| `instruments` | `tabletop` | held (17: guitars, a lute, an accordion, a drum, a violin, woodwind, brass, percussion), large (11: pianos, a drum kit, a harp, a cello, stands, an amp): see [Instruments](#instruments) |
 | `tabletop` | `tabletop` (8x8) | die (d4 to d20), chess, draughts, stone, piece, board, hex_tile, card, token, timer, table, chess_set, draughts_set: see [Cards, boards and puzzles](#cards-boards-and-puzzles) |
 | `aircraft` | `ship` (8x16) | plane (9), helicopter (5), lighter (airship, balloon), airfield: see [Aircraft and boats](#aircraft-and-boats) |
 | `boats` | `ship` (8x16) | boat (22, raft to submarine), harbour (jetty, pontoon, buoys, lighthouse, boathouse, slipway, crane, bollard): see [Aircraft and boats](#aircraft-and-boats) |
@@ -2105,6 +2106,12 @@ spine, chest, neck, head, and the arms and legs in three parts each), dressed an
   modern kit's batter, tennis_player and hockey_player hold their gear from
   [Sports equipment](#sports-equipment); footballer, hooper, skater, lifter and athlete have the
   clips of their games.
+- **Music**: `figure.PLAY_CLIPS` are strum, squeeze (an accordion), march_drum, fiddle, flute,
+  horn, shake, keys and mallets standing, and keys_seated, drum (a kit), cello and harp seated
+  (their origin at the seat, like sit). Every play clip loops 12 frames on the beat. A figure's
+  `front` socket on the chest takes a strapped instrument. The fantasy kit's bard carries a lute;
+  the modern kit's guitarist, drummer, marching_drummer, accordionist, horn_player and pianist
+  play the instruments in [Instruments](#instruments).
 - `meta["rig"]` names each bone with its parent and its Mixamo and Unity humanoid names, for
   retargeting. Characters export to glTF with their clips like any other asset.
 
@@ -3059,6 +3066,46 @@ sfx.make(ball.meta["ball"]["sound"], seed=3)       # the bounce
 ![gym equipment](docs/sportsgear_gym.png)
 
 ![players: bat_swing, forehand, slapshot, kick, shoot, throw, dribble, lift and board](docs/sportsgear_clips.png)
+
+### Instruments
+
+![held instruments](docs/instruments_held.png)
+
+`instruments` uses the `tabletop` atlas, which gained eleven tiles for it: a spruce top,
+rosewood, a sunburst finish, piano keys (one octave a tile), piano black, a drum head, a
+sparkle drum shell, cymbal bronze, nickel, speaker cloth and accordion bellows. Finishes are
+plain: no makers' names, logos or lettering.
+
+| asset | variants |
+|---|---|
+| `instruments/held` | guitar, electric_guitar, bass_guitar, ukulele, lute, accordion, marching_drum (strapped); violin, bow, flute, recorder, clarinet, trumpet, trombone, tambourine, maracas, drumstick |
+| `instruments/large` | piano, grand_piano, keyboard, drum_kit, harp, cello, double_bass, xylophone, music_stand, amp, mic_stand |
+
+- **Strapped instruments** hang from a `front` socket that a character's chest takes. Their
+  model space is the player's: the player faces +Z and the neck runs up to the left (+X).
+  Everything else held has a `grip` socket for a hand.
+- **Large instruments** stand on the ground at their real size. A `player` socket marks where
+  the player sits or stands; its up vector is the way the player faces. A piano comes with its
+  bench, a drum kit with its stool, and a harp and a cello with a stool.
+- `meta["music"]` names the voice an instrument sounds with and its range of MIDI pitches
+  (`{"voice": "drums", "hits": [...]}` for percussion). `meta["play"]` gives the figure clip,
+  the socket the player uses and whether they sit.
+- The accordion's bellows open and close, a drum kit's cymbals ring after a hit and a harp's
+  strings shiver, in a `play` clip.
+
+```python
+from procibattle import music, registry
+
+piano = registry.build("instruments/large", "grand_piano", 0)
+piano.meta["music"]         # {"voice": "piano", "range": [21, 108]}
+piano.meta["play"]          # {"clip": "keys_seated", "socket": "player", "seated": True}
+samples = music.note("piano", 64, 0.5)          # mono float32 at music.RATE
+music.note("snare")                             # a drum hit
+```
+
+![large instruments](docs/instruments_large.png)
+
+![musicians: strum, squeeze, march_drum, horn and drum](docs/instruments_clips.png)
 
 ### Race tracks
 
@@ -5655,6 +5702,11 @@ loops = music.render_layers(song)                 # {'quiet': stereo, 'lively': 
 ```sh
 python -m procibattle music --mood dungeon --seeds 0-1
 ```
+
+`music.note(voice, pitch, seconds)` plays one note, for an instrument a character plays (see
+[Instruments](#instruments)). `music.VOICES` adds piano, guitar, an overdriven e_guitar,
+pluck_bass, organ, clarinet and mallet to the voices above, and `music.DRUMS` lists the drum
+hits.
 
 `music.stinger(kind, song)` makes short cues in a song's key and tempo: `victory` and `defeat`, `rise` (a
 bar-long swell that lands on the next downbeat), `hit` (one accented chord) and `alert` (a sharp,
