@@ -3137,6 +3137,11 @@ the corners, run-off (gravel, grass, a concrete apron), barriers, hills and bank
 line on the longest straight, a grid, three sectors and a pit lane. Every layout is checked so
 that no part of the track comes near another part.
 
+A track can also be laid out by hand: `Track(style, corners=[(x, z), ...])`, in driving order, with an
+optional radius for each corner. Straights and arcs join them, and a layout that can't be raced on raises
+a `ValueError` that says why. `track.corners` has a generated track's corners, to start from. The kit's
+`track`, `ground` and `venue` take the same `corners`.
+
 | Style | Track |
 |---|---|
 | `circuit` | 2.6 to 4.2 km: straights joined by corners of every radius, gentle hills, gravel traps, armco, a pit lane |

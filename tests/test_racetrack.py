@@ -35,6 +35,28 @@ def test_same_seed_same_track():
     assert abs(RT.Track("kart", 1, length=500).length - 500) < 120
 
 
+@pytest.mark.parametrize("style", STYLES)
+def test_laid_out_by_hand(style):
+    a = RT.Track(style, 3)
+    b = RT.Track(style, 3, corners=a.corners)            # a generated track's corners make it again
+    assert abs(a.length - b.length) < a.length * 0.03 and b.by_hand and not a.by_hand
+    far = [[x * 1.2, z * 1.2] for x, z, _ in a.corners]  # and can be moved (radii are optional)
+    c = RT.Track(style, 3, corners=far)
+    assert c.length > a.length and c.to_dict()["corners"][0][:2] == [round(v, 2) for v in far[0]]
+    m = R.build("racing/track", style, 3, corners=far)
+    assert m.meta["length"] == round(c.length, 1)
+    assert R.build("racing/ground", style, 3, corners=far, cell=30.0).meta["heights"]
+
+
+@pytest.mark.parametrize("corners, why", [
+    ([(0, 0), (100, 0)], "at least 3"), ([(0, 0), (300, 0), (20, 3)], "too tight"),
+    ([(0, 0), (60, 0), (60, 60), (0, 60)], "straight of 100"), ([(0, 0), (0, 0), (300, 0), (0, 300)], "on top of"),
+    ([(0, 0), (400, 0), (400, 300), (200, 12), (0, 300)], "too close")])
+def test_bad_layouts_say_why(corners, why):
+    with pytest.raises(ValueError, match=why):
+        RT.Track("circuit", corners=corners)
+
+
 def test_bad_style():
     with pytest.raises(ValueError):
         RT.Track("drag_strip")
