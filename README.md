@@ -1679,7 +1679,9 @@ The `towerdefence` kit is everything a lane defence game needs:
   the west edge to the core on the east, with pads beside it and scenery. `meta["path"]`
   gives the waypoints at each turn, `meta["pads"]` the pad centres, `meta["grid"]` each cell
   (`path`, `pad`, `open` or `blocked`) and `meta["waves"]` the waves (which creeps, how many,
-  how far apart and how much tougher; a boss every sixth wave).
+  how far apart and how much tougher; a boss every sixth wave). To lay one out by hand, call
+  `procibattle.kits.towerdefence.map_` with `path` (the cells the creeps walk) and `ground`
+  (what other cells are); `plan` gives the same layout without building it.
 
 The `shmup` kit is a scrolling shooter seen from above, flying along +z:
 

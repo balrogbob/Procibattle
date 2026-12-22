@@ -142,6 +142,25 @@ class TowerDefenceTests(unittest.TestCase):
             for c in w["creeps"]:
                 self.assertIn(c, registry.get("towerdefence/creep").variants)
 
+    def test_maps_laid_out_by_hand(self):
+        from procibattle.kits import towerdefence as td
+        path = [(2, 0), (2, 1), (2, 2), (3, 2), (4, 2), (4, 1)]
+        p = td.plan("desert", 3, 28.0, path=path, ground={(3, 1): "pad", (0, 0): "water", (6, 6): "pad"})
+        self.assertEqual([t[2] for t in p["tiles"][:6]], ["spawn", "straight", "corner", "straight", "corner", "goal"])
+        self.assertEqual((p["kinds"][1][3], p["kinds"][0][0], p["kinds"][0][2]), ("pad", "water", "path"))
+        self.assertIn([12.0, 12.0], p["meta"]["pads"])
+        self.assertEqual(p["meta"]["grid"][0][0], "blocked")
+        other = td.plan("desert", 3, 28.0, path=path[:3] + [(1, 2)])     # the far side stays as it was
+        self.assertEqual(p["kinds"][5][:5], other["kinds"][5][:5])
+        m = td.map_("desert", 3, 28.0, path=path)
+        self.assertEqual(m.meta["spawn"], [-4.0, -12.0])
+        self.assertEqual(m.parts["portal"].offset[2], -12.0 - 1.2)         # behind the first step, which goes south
+        for bad in ([(0, 0), (1, 0)], [(0, 0), (1, 1), (2, 1)], [(0, 0), (1, 0), (0, 0)], [(0, 0), (1, 0), (1, -1)]):
+            with self.assertRaises(ValueError):
+                td.plan("desert", 3, 28.0, path=bad)
+        with self.assertRaises(ValueError):
+            td.plan("desert", 3, 28.0, ground={(0, 0): "lava"})
+
     def test_props_move(self):
         a = registry.get("towerdefence/prop")
         for v in ("crystal_core", "spawn_portal", "spike_trap"):
