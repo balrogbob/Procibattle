@@ -424,7 +424,8 @@ def prop(variant="crystal_core", seed=0):
             sp = Mesh()
             for i in range(5):
                 for j in range(5):
-                    sp.merge(S.lathe([(0.08, 0.0), (0.0, 0.5)], 4, "steel"), translate(-1.1 + i * 0.55, 0.0, -1.1 + j * 0.55))
+                    sp.merge(S.lathe([(0.15, 0.0), (0.0, 0.5)], 4, "steel"),
+                             translate(-1.1 + i * 0.55, 0.0, -1.1 + j * 0.55))
             m.add("spikes", sp, (0.0, 0.0, 0.0), parent="body")
             H.joint(m, "spikes", "y", 0.0, 0.45, kind="slide")
             m.meta.update(trap=True, damage=20)
