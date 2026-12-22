@@ -1688,7 +1688,8 @@ The `towerdefence` kit is everything a lane defence game needs:
   `procibattle.kits.towerdefence.map_` with `path` (the cells the creeps walk) and `ground`
   (what other cells are); `plan` gives the same layout without building it.
 
-The `shmup` kit is a scrolling shooter seen from above, flying along +z:
+The `shmup` kit is a scrolling shooter seen from above, flying along +z
+(`procibattle.shooter` is a game's rules for it, see [Scrolling shooters](#scrolling-shooters)):
 
 - **`shmup/ship`**: the player's interceptor, striker, gunship and delta. Each rolls in
   `bank` and has `muzzle_N`, `engine` and `shield` sockets. `meta` holds a small `hitbox`,
@@ -6234,6 +6235,38 @@ foes = [P.Foe(e) for e in lv.find("enemy")]      # step(dt, lv, player); touch(p
 ```sh
 python -m procibattle platformer --themes meadow,castle --seeds 0,1 --preview --sprites
 ```
+
+## Scrolling shooters
+
+`procibattle.shooter` is the rules of a scrolling shooter for the `shmup` kit's craft: flying, guns, waves,
+bosses, power-ups, bombs, near misses and the score, with nothing drawn. A run crosses four stages (the
+sea, a forest, a city and space), each with waves made from the seed and a boss at its end.
+
+```python
+from procibattle import shooter
+run = shooter.Run(seed=3, ship="striker", level="normal")      # or mode="endless": round again, harder
+while run.state in ("play", "clear"):
+    if run.state == "clear":
+        run.next_stage()
+    run.step(1 / 60, move=(across, along), fire=True, bomb=False, focus=False)
+    for e in run.pop_events():                                 # ("kill", "drone", x, z, 50), ("boss", "battleship")
+        ...
+```
+
+- **The field** is flat and 20 by 34 m: `x` across, `z` the way you fly. `run.player`, `run.foes`,
+  `run.shots`, `run.orbs` (theirs) and `run.items` have an `x` and a `z` to draw the kit's models at, and
+  `run.scroll` says how far the ground has gone by. `nudge=(dx, dz)` moves the ship by metres, for a finger
+  or a mouse, up to twice its own speed.
+- **Ships** differ in their guns: the interceptor's row, the striker's fan, the gunship's wall and the
+  delta's laser, which goes through things. Weapon power goes to 5, and from 3 homing missiles come too.
+- **Waves**: clearing all of one drops what it carried. Drones weave, fighters turn away, darts dive at you,
+  saucers zigzag, mines drift after you and carriers launch drones; ground guns go by with the land.
+- **Bosses** go through phases as they're hurt, each with its own attacks (aimed shots, fans, rings,
+  spirals, rain, escorts, the serpent's charge). Their turrets can be shot off, and `BOSS_WEAK` is where
+  hits count for more.
+- **Score**: gems and near misses raise the multiplier up to 8, and losing a ship halves it.
+- `run.save()` is the run as its stage began, and `Run.load()` goes on from there. The same seed and the
+  same steps give the same run. `autopilot(run)` plays it, for tests and title screens.
 
 ## Cards, boards and puzzles
 
