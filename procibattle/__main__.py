@@ -1746,8 +1746,9 @@ def main(argv=None):
     sp = sub.add_parser("region", help="regions: terrain, towns and cities, roads, an illustrated map, chunks")
     sp.add_argument("--out", default="assets")
     sp.add_argument("--styles", default="temperate",
-                    help="temperate, autumn, highlands, coast, desert, arctic, swamp")
-    sp.add_argument("--era", default="modern", help="modern, western, medieval or cyber "
+                    help="temperate, autumn, highlands, coast, desert, arctic, swamp, jungle, wasteland")
+    sp.add_argument("--era", default="modern", help="modern, western, medieval, cyber, norse, classical, eastern, "
+                                                    "bazaar, steampunk, gothic, wasteland or jungle "
                                                     "(with --race: tribal, modern, scifi or space)")
     sp.add_argument("--race", default="", help="an intelligent race's towns, built their way: furrian, horror, "
                                                 "cybernetic, robotic or humanoid")

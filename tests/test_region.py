@@ -6,7 +6,8 @@ from collections import Counter
 
 import numpy as np
 
-from procibattle import region as R, registry
+from procibattle import atlas, encounters, region as R, regioneras as E, registry
+from procibattle.assembly import FALLBACK
 
 _CACHE = {}
 
@@ -107,6 +108,119 @@ class LandmarkTest(unittest.TestCase):
         self.assertGreater(n, 0)
 
 
+class SettingsTest(unittest.TestCase):
+    """The settings in regioneras.py: every table is whole and every town is its own."""
+
+    def things(self, e):
+        """Every (asset, variant) a table names."""
+        out = {x[:2] for v in e["catalogue"].values() for x in v} | set(e["farm"]) | set(e["trees"]) | set(e["yard"])
+        out |= {e["road"], e["lamp"], e.get("junction", e["road"]), e["square"]["tile"]}
+        for table in (e["landmarks"], e.get("winter", {})):
+            for sites in table.values():
+                for i in sites:
+                    out |= set(i) if isinstance(i, list) else {i}
+        for a, vs in e["farm_props"]:
+            out |= {(a, v) for v in vs}
+        for k in ("square", "park"):
+            out |= {e[k]["centre"]} | set(e[k]["ring"])
+        if "wall" in e:
+            out |= {e["wall"]["run"], e["wall"]["gate"][:2], e["wall"]["corner"][:2]}
+        for f in e["fields"] or ():
+            a, _, v = f.rpartition("/")
+            out.add((a or "town/field", v))
+        return out
+
+    def test_tables_name_real_assets_and_known_footprints(self):
+        for era, e in E.ERAS.items():
+            self.assertIn(e["style"], R.STYLES)
+            self.assertIn("house", e["catalogue"])
+            for a, v in self.things(e):
+                self.assertIn(v, registry.get(a).variants, (era, a))
+            sites = {x[:2] for v in e["catalogue"].values() for x in v} | set(e["farm"])
+            for t in (e["landmarks"], e.get("winter", {})):
+                sites |= {x for v in t.values() for i in v for x in (i if isinstance(i, list) else [i])}
+            for a, v in sites:
+                self.assertIsNotNone(R.footprint(a, v), (era, a, v))
+
+    def test_every_material_has_a_stand_in(self):
+        """A chunk is built into one atlas; nothing may fall back to plain metal for want of a match."""
+        for era, e in E.ERAS.items():
+            lay = atlas.layout(e["layout"])
+            used = {t[6] for a, v in self.things(e) for p in registry.build(a, v, 0).parts.values()
+                    for t in p.mesh.tris}
+            used |= set(R.GROUND["temperate"].values()) | set(R.GROUND[R.STYLES[e["style"]]["palette"]].values())
+            lost = [k for k in used if k not in lay.slots and not any(x in lay.slots for x in FALLBACK.get(k, ()))]
+            self.assertEqual(lost, [], era)
+
+    def test_towns_have_their_landmarks_square_and_streets(self):
+        for era, e in E.ERAS.items():
+            r = R.generate(e["style"], era, 3, size=192, settlements={"town": 1, "farm": 1})
+            town = next(s for s in r.settlements if s.kind == "town")
+            self.assertTrue(town.landmarks, era)
+            self.assertGreater(sum(p["role"] in ("house", "main") for p in town.lots), 15, era)
+            self.assertTrue(any(p["asset"] == e["road"][0] for p in r.placed), era)
+            boxes = [p["extent"] for p in town.lots + town.landmarks if p.get("extent")]
+            for k, a in enumerate(boxes):
+                for b in boxes[k + 1:]:
+                    self.assertTrue(a[2] <= b[0] + 0.1 or b[2] <= a[0] + 0.1 or a[3] <= b[1] + 0.1
+                                    or b[3] <= a[1] + 0.1, (era, a, b))
+
+    def test_walls_leave_a_gate_on_every_road_in(self):
+        for era in ("norse", "bazaar", "wasteland"):
+            r = R.generate(E.ERAS[era]["style"], era, 3, size=192, settlements={"town": 1, "farm": 2})
+            town = next(s for s in r.settlements if s.kind == "town")
+            walls = [p for p in town.lots if p["role"] == "wall"]
+            gates = [p for p in walls if p["variant"] == "gate"]
+            self.assertTrue(gates, era)
+            width = E.ERAS[era]["wall"]["gate"][2]
+            for g in gates:     # no run of wall crosses a gate's middle
+                c, s = np.cos(g["rot"][1]), np.sin(g["rot"][1])
+                off = width / 2 if E.ERAS[era]["wall"].get("gate_from_end") else 0.0
+                gx, gz = g["pos"][0] + c * off, g["pos"][2] - s * off
+                for p in walls:
+                    if p["variant"] == "gate" or "length" not in p["params"] or p["rot"] != g["rot"]:
+                        continue
+                    along = (gx - p["pos"][0]) * c - (gz - p["pos"][2]) * s
+                    across = (gx - p["pos"][0]) * s + (gz - p["pos"][2]) * c
+                    if abs(across) < 1.0:
+                        self.assertFalse(-0.5 < along < p["params"]["length"] + 0.5, (era, g, p))
+
+    def test_snow_follows_the_season(self):
+        for style, want in (("arctic", 0.6), ("highlands", 0.0)):
+            r = R.generate(style, "norse", 3, size=192, settlements={"town": 1})
+            snow = {p["params"]["snow"] for p in r.placed if p["asset"] == "norse/building"}
+            self.assertEqual(snow, {want})
+        self.assertEqual(R.ground_material("arctic", "norse", "lot"), "snow")
+        self.assertEqual(R.ground_material("temperate", "norse", "lot"), "grass")
+
+    def test_the_country_holds_foes_a_boss_and_loot(self):
+        """A region level's open land has encounters: away from the way in, on ground that can be walked to."""
+        for era, theme in (("jungle", "jungle"), ("medieval", "dungeon")):
+            m = registry.build(f"region/{era}", None, 5)
+            p = encounters.place(m, seed=5, cell=0.5)
+            self.assertEqual(p["theme"], theme)
+            self.assertGreaterEqual(p["totals"]["encounters"], 5)
+            self.assertLess(p["totals"]["enemies"], 60)
+            self.assertIsNotNone(p["boss"])
+            self.assertTrue(p["loot"])
+            x0, z0, x1, z1 = m.meta["rect"]
+            safe = {a["id"] for a in p["areas"] if a["kind"] == "entrance"}
+            self.assertTrue(safe)
+            for e in p["encounters"]:
+                self.assertNotIn(e["area"], safe)
+                for s in e["spawns"]:
+                    self.assertTrue(x0 <= s["pos"][0] <= x1 and z0 <= s["pos"][2] <= z1)
+                    self.assertIn(s["enemy"]["variant"], encounters.POOLS[theme])
+        self.assertTrue(registry.build("region/jungle", None, 5).meta["spots"]["entrance"])
+
+    def test_older_eras_are_left_alone(self):
+        for era in ("modern", "western", "medieval", "cyber"):
+            self.assertNotIn(era, E.ERAS)
+            a = registry.get(f"region/{era}")
+            self.assertEqual(a.variants[0], "temperate")
+        self.assertEqual(registry.get("region/bazaar").variants[0], "desert")
+
+
 class FootprintTest(unittest.TestCase):
     def check(self, asset, variant, seed, params=None):
         box = R.footprint(asset, variant, params)
@@ -117,7 +231,7 @@ class FootprintTest(unittest.TestCase):
                         and hi[2] <= box[3] + tol, (asset, variant, seed, lo, hi, box))
 
     def test_buildings_fit_their_footprints(self):
-        for (asset, variant) in R.FOOT:
+        for (asset, variant) in list(R.FOOT) + list(E.FOOT):
             if asset.startswith(("walkable/", "sports/", "castle/", "megablock/")):
                 continue
             for seed in range(3):

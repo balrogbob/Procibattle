@@ -1501,6 +1501,8 @@ The `steampunk` kit is brass, steam and airships:
 - **`steampunk/structure`**: the following buildings.
   - A brick workshop with skylights.
   - A clock tower.
+  - A tall brick `terrace` house, a `shop` with a glass front and a `factory` with a saw-tooth
+    roof and twin stacks.
   - A lattice mooring mast with a platform at `meta["top"]` and a `mooring` ring.
   - A gas holder whose bell rises and falls in `breathe`.
   - A chimney stack.
@@ -1546,6 +1548,8 @@ The `classical` kit is an invented ancient world of marble and bronze:
   - A stoa: a long colonnade with a painted back wall and `stall` sockets.
   - A triumphal arch with three openings and an inscribed attic.
   - A villa: rooms round a courtyard with a pool open to the sky.
+  - A town's everyday buildings: a two-storey `house`, a `shop` with a marble counter under an
+    awning, and a `tenement` of flats over shops.
 - **`classical/ship`**: a war galley with a bronze ram, a bireme with two banks of oars a side,
   a merchant ship with its cargo, and a fishing boat. The oar banks dip and lift in `row`, the
   sail swings on its mast, and `meta["waterline"]` says how far down the water is.
@@ -1569,6 +1573,7 @@ The `gothic` kit is graveyards and haunted houses under a low moon:
   - A crypt entrance with steps down and a `stairs` socket of kind `dungeon`.
   - A haunted manor with lit windows, a porch and a tower.
   - A ruined abbey of broken pointed arcades.
+  - A steep, jettied `townhouse` and a mossy `cottage`, for the streets round them.
 - **`gothic/prop`**: lantern posts, a coffin whose lid lifts in `open`, a candelabra, a gargoyle,
   benches, a bubbling cauldron, pumpkins and carved lanterns, a scarecrow, a well, bones and a
   ghost that drifts in `run`.
@@ -5129,7 +5134,8 @@ settles it. The land comes from world-position noise, so regions on a grid meet 
 `at=(1, 0)` is the region east of `(0, 0)`, rivers and roads crossing between them. That is the
 groundwork for populating planet surfaces later on.
 
-- **Styles:** `temperate`, `autumn`, `highlands`, `coast`, `desert`, `arctic` and `swamp`.
+- **Styles:** `temperate`, `autumn`, `highlands`, `coast`, `desert`, `arctic`, `swamp`, `jungle`
+  and `wasteland` (cracked earth, wrecks and poisoned pools).
   Each has its own ground, trees and rocks. Rivers run in carved valleys, with tributaries.
   Other worlds have seven more (see [Planet landing](#planet-landing-from-orbit-to-the-ground)):
   `barren` (cratered dust), `rust` (red dust and dry riverbeds), `volcanic` (ash, basalt
@@ -5137,8 +5143,9 @@ groundwork for populating planet surfaces later on.
   `crystal` (crystal groves), `frozen` (ice fields and ice spikes) and `dust` (dunes and
   hoodoos). They grow landing-kit rocks and plants, their seas and rivers hold their own liquid
   (`region.json`'s `liquid`), and nobody settles them unless `settlements=` asks.
-- **Eras:** `modern`, `western`, `medieval` and `cyber`. Each era uses the buildings, road
-  tiles and vehicles of its kits.
+- **Eras:** `modern`, `western`, `medieval` and `cyber`, and eight more settings: `norse`,
+  `classical`, `eastern`, `bazaar`, `steampunk`, `gothic`, `wasteland` and `jungle`. Each uses
+  the buildings, road tiles and props of its kits, and any era goes with any style.
 - **Settlements:** farms, villages, towns and cities, laid on flattened ground with street
   grids. Their blocks are filled with houses, terraces, shops, offices or towers, parks and
   squares.
@@ -5151,10 +5158,23 @@ groundwork for populating planet surfaces later on.
     post, a strip mall, a small-league field and an outdoor pool.
   - Medieval towns get a castle and a curtain wall with towers and gates. Cyber cities get a
     megablock.
+  - The other settings fill a town block with a scene of their own: a forum, a sanctuary, a
+    theatre and an arena; a temple garden and a cherry park; a covered market and a caravanserai;
+    a factory, an airfield and a foundry; a graveyard, haunted grounds and an abbey in ruins; a
+    scrapyard and a glowing pool; pyramids, a palace and a ball court. In the middle of town is a
+    paved square. Norse, bazaar and wasteland towns stand behind a palisade, a battlemented wall
+    or sheets of scrap, with a gate on every road in, and so do eastern and gothic cities.
   - `decay` (0 to 1) abandons some of the sites: dead malls, abandoned schools and hospitals.
 - **Roads:** a road network joins the settlements, with exits at the region's edges that
   match the next region's. Bridges cross rivers on piers. Roads are graded to the ground on
-  sloped tiles, with crosswalks at junctions and street lamps. Farms get tracks and fields.
+  sloped tiles, with crosswalks at junctions and street lamps. Farms get tracks and fields:
+  rice paddies in the eastern setting, maize in the jungle's.
+
+![a town in each of the eight settings](docs/region_settings.png)
+
+Each setting is one table in `procibattle.regioneras`: its buildings by role, landmarks, farms,
+crops, streets, square and walls. `regioneras.ERAS["norse"]["style"]` is the ground that suits it
+best (`region/norse` starts there).
 
 ![a coast region's map](docs/region_map.png)
 
@@ -6043,6 +6063,9 @@ a dungeon map:
    - `density` sets the share of rooms with enemies; `difficulty` (easy, normal, hard, deadly)
      makes the same groups bigger.
    - Every spawn has `rpg.enemy` stats, a position, a facing and its rolled drops.
+   - A region's level (`region/*`) is open country: it is parted into squares 32 m across, some
+     with a group in them, and the ones by the road in stay quiet. Each of the newer settings has
+     a pool of its own (`norse`, `bazaar`, `wasteland`...).
 3. **Loot.** Loot goes in the level's loot spots and containers, in caches in quiet dead ends if
    there are too few, and in the boss's hoard. It is rolled with `rpg.loot`, richer the deeper
    it is.

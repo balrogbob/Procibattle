@@ -2108,6 +2108,7 @@ def space_docs():
 def region_docs():
     """Region maps in each style and era, one large, and chunks of them in 3D."""
     from procibattle import region, ui
+    region_settings()
     maps = []
     for style, era, seed in (("coast", "modern", 0), ("coast", "medieval", 1), ("desert", "western", 2),
                              ("highlands", "cyber", 4), ("autumn", "modern", 1), ("swamp", "medieval", 3)):
@@ -2138,6 +2139,26 @@ def region_docs():
         chunk("coast", "modern", 0, "city"), chunk("temperate", "modern", 0, "town"),
         chunk("temperate", "modern", 0, "bridge", 210), chunk("coast", "medieval", 1, "town"),
         chunk("desert", "western", 2, "town"), chunk("highlands", "cyber", 4, "city")], 3))
+
+
+def region_settings():
+    """A town of each of the settings in procibattle.regioneras."""
+    from procibattle import region, regioneras, ui
+    shots = []
+    for era, spec in regioneras.ERAS.items():
+        r = region.generate(spec["style"], era, 3, size=192 if era == "norse" else 128,
+                            settlements={"town": 1, "farm": 1})
+        c = next(s for s in r.settlements if s.kind == "town").centre
+        m = r.chunk_model(c[0] // region.CHUNK, c[1] // region.CHUNK)
+        x0, z0, x1, z1 = m.meta["rect"]
+        mid = ((x0 + x1) / 2, r.height_at((x0 + x1) / 2, (z0 + z1) / 2) + 4.0, (z0 + z1) / 2)
+        img = render.render(m, texgen.atlas_image(layout=spec["layout"], tile=64), 640, 28, 34, outline=False,
+                            centre=mid, radius=(x1 - x0) * 0.55)[95:565]
+        label = ui.text(era, scale=2)
+        h, w = label.shape[:2]
+        img[10:10 + h, 10:10 + w][label[..., 3] > 127] = label[label[..., 3] > 127]
+        shots.append(img)
+    save("region_settings.png", grid(shots, 2, 4, (46, 50, 56)))
 
 
 def levels_docs():
