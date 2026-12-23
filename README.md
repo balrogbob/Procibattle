@@ -6343,6 +6343,22 @@ Four modules for parlour games:
 - **`procibattle.boardgames`** has `Draughts` (forced and chained captures, crowning), `Reversi` and
   `FourRow`. They share one interface (`moves`, `play`, `copy`, `winner`, `score`). `best(game,
   depth, blunder=)` is a minimax player with alpha-beta pruning; `blunder` makes it weaker.
+- **`procibattle.tablegames`** plays board games from a description, so you can make up your own:
+  - `BoardGame(rules)` takes the board (3 to 20 cells each way, with holes), the pieces and how each steps, slides,
+    leaps, jumps or promotes, the setup as rows of letters, and what wins: taking everything or the royal piece, or
+    reaching the far row or marked cells. Or stones are placed: a line of N, falling stones, or flipping.
+  - `RULES` has ten to start from: chess (with castling, en passant, mate and stalemate; pawns always become queens),
+    a 5 x 6 small chess, draughts, 10 x 10 draughts with flying kings, breakthrough, king's table, reversi, four and
+    five in a row, and noughts and crosses.
+  - `think(game, "easy" | "steady" | "sharp", seconds=)` plays any of them. `to_dict` and `from_dict` save a game.
+  - `TrackGame(rules)` is roll-and-move: a path of spaces that send tokens on, back or to another space, cost a turn
+    or give one, or draw a card; 2 to 4 players, 1 to 4 tokens each. `winding` and `ring` lay out paths.
+- **`procibattle.patience`** is patience from a description: `Patience(rules, seed)`. `LAYOUTS` has Klondike (one or
+  three at a time), free cells, spider, Yukon, golf and forty thieves. `solve` looks for a way to win a deal, and
+  `fair_seed` finds a deal that has one.
+- **`procibattle.cardduel`** is a duel with cards you make up: creatures, spells and relics with a cost, five words
+  (guard, swift, ward, drain, venom) and effects. `check_card` says what's wrong with one, `card_text` writes its
+  rules text, `Duel` keeps the rules and `think` plays.
 - **The `tabletop` kit** builds pieces at real size, in metres:
   - Dice from d4 to d20, numbered so opposite faces add up. `meta["faces"]` and `face_up(model,
     matrix)` read a roll, and the `roll` clip tumbles the die.
@@ -6355,13 +6371,16 @@ Four modules for parlour games:
   - `chess_set` and `draughts_set` are complete starting positions.
 
 ```python
-from procibattle import boardgames as B, cards as K, puzzles as Z, registry
+from procibattle import boardgames as B, cards as K, puzzles as Z, registry, tablegames
 p = Z.sudoku(seed=3, clues=28)                   # p.grid, p.solution
 m = Z.match3(8, 8, kinds=6, seed=1)
 steps = m.swap(*m.moves()[0])                    # cleared, fell and new cells per cascade
 face = K.card_face(12, 1, 120, figures=True)     # the queen of hearts
 game = K.Klondike(seed=7); game.play()
 g = B.Reversi(); g.play(B.best(g, depth=3))
+own = {"cols": 5, "rows": 5, "goal": "reach", "setup": ["hhhhh", ".....", ".....", ".....", "HHHHH"],
+       "pieces": {"H": {"name": "Hare", "steps": [{"dirs": "forward"}, {"dirs": "knight"}]}}}
+t = tablegames.BoardGame(own); t.play(tablegames.think(t, "sharp"))
 d20 = registry.build("tabletop/die", "d20", colour="dark")
 ```
 
