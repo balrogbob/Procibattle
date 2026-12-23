@@ -118,7 +118,7 @@ class Panel:
         """The point (u, v), standing `out` towards the driver."""
         return (-u, v, -out)
 
-    def picture(self, u, v, w, h, mat, out=0.002, mesh=None):
+    def picture(self, u, v, w, h, mat, out=0.0025, mesh=None):
         """A tile on the board, facing the driver."""
         m = self.mesh if mesh is None else mesh
         pts = [self.at(u - w / 2, v + h / 2, out), self.at(u + w / 2, v + h / 2, out),
@@ -131,7 +131,7 @@ class Panel:
         """A box standing d out of the board."""
         self.mesh.merge(box(w, h, d, mat, center=self.at(u, v, out + d / 2)))
 
-    def disc(self, u, v, r, mat, out=0.002, sides=20, mesh=None):
+    def disc(self, u, v, r, mat, out=0.0025, sides=20, mesh=None):
         m = self.mesh if mesh is None else mesh
         pts, uvs = [], []
         for i in range(sides):

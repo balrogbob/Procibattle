@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from procibattle import atlas, cockpittex, registry, render, texgen
+from procibattle import atlas, audit, cockpittex, registry, render, texgen
 from procibattle import assembly as asm
 from procibattle.kits import cockpits as K
 
@@ -43,6 +43,12 @@ def test_builds(built, aid, variant):
     extra = _mats(m) - set(atlas.layout("cockpit").slots)
     assert not extra, extra
     assert all(len(p.mesh) or any(q.parent == n for q in m.parts.values()) or n == "shell" for n, p in m.parts.items())
+
+
+@pytest.mark.parametrize("aid,variant", ALL)
+def test_nothing_flickers(built, aid, variant):
+    r = audit.check(built[aid, variant], "cockpit")
+    assert r["zfight_frac"] < 0.002, (r["zfight_frac"], r["worst"][:3])
 
 
 @pytest.mark.parametrize("aid,variant", CASES)
