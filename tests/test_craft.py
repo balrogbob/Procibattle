@@ -237,6 +237,12 @@ def test_aircraft_kit():
     assert "flame" in registry.build("aircraft/lighter", "balloon", 0).parts
     for v in A.AIRFIELD:
         assert registry.build("aircraft/airfield", v, 0).world_mesh().tris
+    strip = registry.build("aircraft/airfield", "strip", 0, length=300.0)
+    lo, hi = strip.world_mesh().bounds()
+    assert strip.meta["length"] == 300.0 and lo[1] < -7 and hi[1] < 1 and hi[2] - lo[2] > 300   # y = 0 its top
+    ring = registry.build("aircraft/airfield", "ring", 0, size=30.0)
+    r = min((p[0] ** 2 + p[1] ** 2) ** 0.5 for t in ring.world_mesh().tris for p in t[:3])
+    assert 14.5 < r < 15.5                                               # nothing in the way inside it
 
 
 def test_boats_kit():

@@ -3321,7 +3321,7 @@ skins, doped fabric, invented tail codes, balloon envelope gores and runway conc
 | `aircraft/plane` | the 9 planes | propellers (`prop_0`...) spin, the rudder and elevator move; the cargo plane has a ramp; `paint` |
 | `aircraft/helicopter` | 3 helicopters, `gyrocopter`, `vtol` | rotors and tail rotors spin; the VTOL's nacelles tilt (`tilt`) |
 | `aircraft/lighter` | `airship`, `balloon` | the airship's props and fins; the balloon's basket and burner flame (`burn`; clip `burn`) |
-| `aircraft/airfield` | runway, taxiway, helipad, hangar, tower, windsock, fuel_pump, beacon, apron_light | a runway or taxiway of any `length`; the windsock swings and the beacon turns |
+| `aircraft/airfield` | runway, taxiway, helipad, hangar, tower, windsock, fuel_pump, beacon, apron_light, strip, ring | a runway or taxiway of any `length`; the windsock swings and the beacon turns; a `strip` is a runway on a bank of its own, to stand in shallow water, and a `ring` hangs in the air to be flown through (`size` metres wide inside) |
 | `boats/boat` | the 22 boats | the rudder (or the outboard `motor`, or air rudders) turns, propellers spin, sails swing on their masts, a submarine's dive planes tilt, the hydrofoil's foils raise; `paint` |
 | `boats/harbour` | jetty, pontoon, mooring_buoy, channel_buoy, lighthouse, boathouse, slipway, crane, bollard | jetties and pontoons of any `length` with mooring spots; the lighthouse lamp turns, the crane's jib swings |
 

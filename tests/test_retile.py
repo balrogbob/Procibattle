@@ -165,3 +165,21 @@ class RetileTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_rigid_clips_are_tidied_once(monkeypatch):
+    """A rigid clip's frames share their meshes, so one frame's clean-up does for them all."""
+    from procibattle import registry
+    n, tidy = [0], registry._tidy
+
+    def counted(model, layout=None):
+        n[0] += 1
+        return tidy(model, layout)
+    monkeypatch.setattr(registry, "_tidy", counted)
+    asset = registry.get("mech/walker")
+    built = asset.build("assault", 1)
+    n[0] = 0
+    clips = asset.clips("assault", 1)
+    frames = [m for c in clips.values() for m in c["models"]]
+    assert len(frames) > 50 and n[0] < 5
+    assert {m.triangle_count() for m in frames} == {built.triangle_count()}      # and every frame got it
