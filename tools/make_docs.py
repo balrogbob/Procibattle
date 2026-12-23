@@ -146,6 +146,7 @@ def main():
     icons_docs()
     sportsgear_docs()
     instruments_docs()
+    cockpits_docs()
     cave_docs()
     salvage_docs()
     heritage_docs()
@@ -1517,6 +1518,45 @@ def instruments_docs():
     save("instruments_clips.png", render.contact_sheet(shots, 6, labels=labels))
 
 
+def cockpits_docs():
+    """Every cockpit from its driver's seat, one from the outside, and one with its instruments running."""
+    from procibattle import assembly as asm
+    from procibattle.kits import cockpits as K
+    from procibattle.mesh import Model, compose, rot_x, rot_y, translate
+    atl = texgen.atlas_image(layout="cockpit", tile=64)
+    save("cockpit_atlas.png", grid([texgen.atlas_image(layout="cockpit", tile=32, style=st)
+                                    for st in ("textured", "flat")], 2, 8))
+
+    def view(aid, v, w=320, values=None, turn=0.0, look=0.0, **params):
+        m = registry.build(aid, v, 0, **params)
+        asm.pose(m, K.state(m, values or {}))
+        e = m.meta["eye"]
+        seen = Model("seen", {"atlas": "cockpit"})
+        seen.add("all", m.world_mesh().transformed(compose(rot_x(-m.meta["look"] - look), rot_y(math.pi + turn),
+                                                           translate(-e[0], -e[1], -e[2]))))
+        img = render.first_person(seen, atl, w, w * 9 // 16, m.meta["fov"], 2, background=(150, 186, 214),
+                                  clip=m.meta["near"])
+        return np.dstack([img, np.full(img.shape[:2], 255, np.uint8)])
+    cases = [(f"cockpit/{f}", v) for f in ("car", "truck", "aircraft", "boat", "train", "mech", "spacecraft")
+             for v in registry.get(f"cockpit/{f}").variants]
+    save("cockpits.png", render.contact_sheet([view(*c) for c in cases], 4, labels=[c[1] for c in cases]))
+    run = {"speed": 38.0, "rpm": 0.7, "fuel": 0.6, "temp": 0.5, "altitude": 640.0, "climb": 3.0, "heading": 0.6,
+           "pitch": 0.12, "roll": 0.4, "roll_stick": 0.5, "pitch_stick": -0.2, "steer": 0.4, "left": 1, "warn": 1,
+           "throttle": 0.7, "gear": 1, "spin": 0.7, "heat": 0.7, "ammo": 0.6, "lock": 1, "power": 0.8, "hull": 0.7}
+    save("cockpits_running.png", render.contact_sheet(
+        [view("cockpit/car", "classic", 480, run), view("cockpit/aircraft", "light", 480, run),
+         view("cockpit/mech", "combat", 480, run), view("cockpit/car", "sedan", 480, {}, 1.25, -0.1)], 2))
+
+    def look(m, az=40, el=18, px=170):
+        lo, hi = m.world_mesh().bounds()
+        return render.render(m, atl, px, az, el, centre=tuple((a + b) / 2 for a, b in zip(lo, hi)),
+                             radius=max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) * 0.6, shadow="under")
+    loose = [(f"cockpit/{f}", v) for f in ("seat", "control") for v in registry.get(f"cockpit/{f}").variants]
+    save("cockpit_pieces.png", render.contact_sheet(
+        [look(registry.build(a, v, 0), 40 if a.endswith("seat") else 205) for a, v in loose], 8,
+        labels=[v for _, v in loose]))
+
+
 def retile_docs():
     """The retile pass: big faces before (one smeared tile) and after (the tile repeats at its size)."""
     from procibattle import audit
@@ -2405,6 +2445,8 @@ if __name__ == "__main__":
         humanoid_docs(texgen.atlas_image(layout="alien", tile=64))
     elif sys.argv[1:] == ["fleet"]:
         fleet_docs(texgen.atlas_image(layout="alien", tile=64))
+    elif sys.argv[1:] == ["cockpits"]:
+        cockpits_docs()
     elif sys.argv[1:] == ["shipyard"]:
         shipyard_docs(texgen.atlas_image(layout="alien", tile=64))
     else:

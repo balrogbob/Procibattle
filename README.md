@@ -257,6 +257,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `tabletop` | `tabletop` (8x8) | die (d4 to d20), chess, draughts, stone, piece, board, hex_tile, card, token, timer, table, chess_set, draughts_set: see [Cards, boards and puzzles](#cards-boards-and-puzzles) |
 | `aircraft` | `ship` (8x16) | plane (9), helicopter (5), lighter (airship, balloon), airfield: see [Aircraft and boats](#aircraft-and-boats) |
 | `boats` | `ship` (8x16) | boat (22, raft to submarine), harbour (jetty, pontoon, buoys, lighthouse, boathouse, slipway, crane, bollard): see [Aircraft and boats](#aircraft-and-boats) |
+| `cockpit` | `cockpit` (8x20) | car (9), truck (lorry, bus, digger, tank), aircraft (8), boat (5), train (3), mech (4), spacecraft (3), seat (10), control (14): see [Cockpits](#cockpits) |
 
 ```sh
 python -m procibattle kit --kits roads,city --seeds 0-2 --formats glb,obj --preview
@@ -504,6 +505,14 @@ hole in the ice; a striped fairway, a putting green, the rough, raked bunker san
 a dimpled ball, the flag, the cup, a cart's body, a bag, a club head, a grip, a scorecard, a
 yardage post, minigolf felt, a bumper rail, a windmill sail and a driving range mat. Fire,
 glow and amber lamps are unlit.
+
+The `cockpit` layout (8x20) is for the cockpits. It takes the paints of the city, racing, ship,
+mech and railway kits, so a cab's bonnet matches the car outside, and adds dial faces with ticks
+and red zones (the needles are parts that move), a compass card, the halves of an artificial
+horizon, dashboard trim, burr walnut, seats, belts, gloves, switches, vents, lamp lenses and
+screens. Nothing on it is lettered.
+
+![cockpit atlas](docs/cockpit_atlas.png)
 
 ![the leisure atlas, textured and flat](docs/leisure_atlas.png)
 
@@ -3137,6 +3146,54 @@ music.note("snare")                             # a drum hit
 ![large instruments](docs/instruments_large.png)
 
 ![musicians: strum, squeeze, march_drum, horn and drum](docs/instruments_clips.png)
+
+### Cockpits
+
+![every cockpit from the driver's seat](docs/cockpits.png)
+
+`cockpit` has the insides of vehicles as their drivers see them: 36 cabs, flight decks, helms and
+mech cockpits, with dials, levers and screens that work.
+
+| asset | variants |
+|---|---|
+| `cockpit/car` | sedan, sports, classic, offroad, gt, stock, rally, formula, kart |
+| `cockpit/truck` | lorry, bus, digger, tank |
+| `cockpit/aircraft` | light, tourer, biplane, fighter, glider, airliner, helicopter, airship |
+| `cockpit/boat` | speedboat, trawler, yacht, galleon, submarine |
+| `cockpit/train` | steam, diesel, metro |
+| `cockpit/mech` | combat, loader, suit (a helmet's inside), titan (a giant's head) |
+| `cockpit/spacecraft` | starfighter, shuttle, freighter |
+| `cockpit/seat`, `cockpit/control` | ten seats; wheels, a yoke, a stick, a lever, pedals, a telegraph, a compass and a panel of six instruments, each by itself |
+
+- **Drawing one.** `meta["eye"]` is where the driver's eyes are. Put that point at the camera, turn the
+  cockpit as the vehicle is turned, and draw it last with the depth cleared and a near plane of
+  `meta["near"]`. Leave the vehicle's outside out. Windows are openings with no glass.
+  `meta["look"]` and `meta["fov"]` are the glance down and the field of view it was framed for;
+  `meta["eye_height"]` is how high the eyes of the real thing are.
+- **Working it.** `cockpits.state(model, speed=..., steer=...)` turns the values a game has into
+  how far each part moves, along the joints in `meta["joints"]`. A cockpit ignores values it has no
+  use for, so every one can be sent the same set. `cockpits.values(model)` lists what it shows and
+  `cockpits.scales(model)` gives each dial's ends.
+- **Screens.** `meta["screens"]` gives each display's part and corners, for a game that draws its own
+  radar or map there.
+- **`paint`** is what shows of the outside, and **`hands`** puts gloves or bare hands on the controls
+  (or `none`).
+- **`cockpits.suits(vehicle)`** names the cockpit for a car, plane, boat, loco, mech, titan or
+  spacecraft from the other kits, in its own paint where the atlas has it.
+
+```python
+from procibattle import assembly as asm, registry
+from procibattle.kits import cockpits
+
+car = registry.build("racing/car", "gt", 3)
+aid, variant, params = cockpits.suits(car)      # "cockpit/car", "gt", {"paint": "car_yellow"}
+cab = registry.build(aid, variant, **params)
+asm.pose(cab, cockpits.state(cab, steer=0.3, speed=41.0, rpm=0.7, left=1))
+```
+
+![dials, sticks and lamps at work](docs/cockpits_running.png)
+
+![seats and controls](docs/cockpit_pieces.png)
 
 ### Race tracks
 
