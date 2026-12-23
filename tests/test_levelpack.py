@@ -103,6 +103,12 @@ class PackTest(unittest.TestCase):
         self.assertGreater(len(lit), 10, "light panels light the offices")
         self.assertLessEqual(len(lit), levelpack.MAX_LIGHTS)
 
+    def test_a_lamp_is_one_light(self):
+        """However it lies across the bins, a lamp isn't lit twice over."""
+        spots = [L["pos"] for L in levelpack.lights(registry.build("walkable/titan", "bridge", 6))]
+        self.assertGreater(len(spots), 8)
+        self.assertGreater(min(np.linalg.norm(np.subtract(a, b)) for i, a in enumerate(spots) for b in spots[:i]), 1.0)
+
     def test_start_and_sounds(self):
         d = self.data
         rows, ox, oz = CRYPT.meta["map"]["start"], CRYPT.meta["origin"][0], CRYPT.meta["origin"][2]

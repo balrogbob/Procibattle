@@ -188,6 +188,9 @@ def test_sailing_and_special_drives():
         reach.step(1 / 30)
     assert head.speed == 0 and reach.speed > 3 and reach.sail > 0.5
     assert reach.roll > 3  # heels away from the wind (it blows on the port side)
+    for _ in range(30 * 10):
+        reach.step(1 / 30, throttle=-0.3)  # the sheets let go
+    assert reach.speed < 0 and reach.sail == 0  # and she backs off
     assert craft.sail_speed(0, 10, 9) == 0 and craft.sail_speed(120, 10, 9) > craft.sail_speed(50, 10, 9)
     # a submarine dives and comes back up
     sub = craft.Boat("submarine", sea)
