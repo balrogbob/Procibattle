@@ -800,6 +800,11 @@ def leisure_docs():
     save("golf_course.png", render.contact_sheet(shots("golf/minigolf", 200, 40) + shots("golf/vehicle", 200)
                                                  + shots("golf/building", 200), 7))
     save("golf_gear.png", render.contact_sheet(shots("golf/gear", 150), 7))
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    swing = registry.get("characters/modern").clips("golfer", 1)["golf_swing"]["models"]
+    save("golf_swing.png", render.contact_sheet([render.render(swing[i], folk, 190, az, 8, centre=(0, 1.0, 0.2),
+                                                               radius=1.45, shadow="under")
+                                                 for az in (0, 90) for i in (0, 6, 14, 20, 21, 25, 37)], 7))
 
 
 def food_docs():

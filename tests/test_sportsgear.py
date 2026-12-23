@@ -1,6 +1,8 @@
+import math
 import unittest
 
 from procibattle import assembly as asm
+from procibattle.mesh import apply
 from procibattle import atlas, figure, foley, registry, sfx, sportstex, texgen
 from procibattle.kits import sportsgear as S
 
@@ -133,9 +135,33 @@ class CharacterTest(unittest.TestCase):
             self.assertEqual(clips[k]["contact"], frame)
             self.assertLess(frame, len(clips[k]["models"]))
 
+    def test_a_golf_swing(self):
+        c = registry.get("characters/modern")
+        clips = c.clips("golfer", 1)
+
+        def head(f):                                        # the club's far end
+            pts = [apply(f.world_matrix(n), p) for n in f.parts if n.startswith("hand_r/") for t in f.parts[n].mesh.tris
+                   for p in t[:3]]
+            hand = apply(f.world_matrix("hand_r"), (0.0, 0.0, 0.0))
+            return max(pts, key=lambda p: math.dist(p, hand))
+        for kind in ("golf_swing", "golf_putt"):
+            fr, hit, ball = clips[kind]["models"], clips[kind]["contact"], clips[kind]["ball"]
+            xs = [head(f)[0] for f in fr]
+            at = head(fr[hit])
+            self.assertLess(abs(at[0]), 0.2, kind)          # it meets the ball, low down and out in front
+            self.assertLess(at[1], 0.3)
+            self.assertLess(abs(at[2] - ball[2]), 0.25)
+            self.assertLess(min(xs[:hit]), -0.1)            # from the right, and on to the left where the hole is
+            self.assertGreater(xs[hit + 3], 0.1)
+            for f in fr:                                    # both hands stay together on the grip
+                a, b = (apply(f.world_matrix(h), (0.0, 0.0, 0.0)) for h in ("hand_l", "hand_r"))
+                self.assertLess(math.dist(a, b), 0.2, kind)
+        self.assertGreater(max(head(f)[1] for f in clips["golf_swing"]["models"]), 1.6)
+
     def test_players_hold_their_gear(self):
         c = registry.get("characters/modern")
-        for v, clip in (("batter", "bat_swing"), ("tennis_player", "forehand"), ("hockey_player", "slapshot")):
+        for v, clip in (("batter", "bat_swing"), ("tennis_player", "forehand"), ("hockey_player", "slapshot"),
+                        ("golfer", "golf_swing")):
             m = c.build(v, 0)
             self.assertTrue(any(n.startswith("hand_r/") for n in m.parts), v)
             self.assertFalse(mats(m) - set(atlas.layout("folk").slots), v)

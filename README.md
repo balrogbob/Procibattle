@@ -216,7 +216,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `towerdefence` | `arcade` (8x16), creeps on `folk` | tower (8, at 3 levels), creep (8), tile (11), prop (8), projectile (8), map (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
 | `shmup` | `arcade` (8x16) | ship (4), enemy (8), boss (4), bullet (7), pickup (7), backdrop (6), stage (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
 | `fishing` | `leisure` (8x16) | fish (8), tackle (12), boat (4), place (8), plant (6), ground (8), patch (4): see [Fishing and golf](#fishing-and-golf) |
-| `golf` | `leisure` (8x16) | hole (6), minigolf (6), gear (14), vehicle (3), building (5): see [Fishing and golf](#fishing-and-golf) |
+| `golf` | `leisure` (8x16) | hole (6), minigolf (13), gear (14), vehicle (3), building (5): see [Fishing and golf](#fishing-and-golf) |
 | `food` | `pantry` (8x16) | produce (22), bakery (11), meal (14, `cooked` raw/cooked/burnt), drink (10), kitchen (12): see [Food](#food) |
 | `vehicles` | `garage` (8x16) | bicycle (5), motorbike (7), truck (10), trailer (6): see [Vehicles and mounts](#vehicles-and-mounts) |
 | `mounts` | `folk` (8x20) | mount (10, `tack` saddle/bareback/pack/harness/barding, `coat`): see [Vehicles and mounts](#vehicles-and-mounts) |
@@ -1753,8 +1753,11 @@ The `golf` kit:
   a green with its cup, bunkers, water and trees. The flag on its flagstick blows in `wind`.
   `meta` holds `par`, `tee`, `pin`, `green_radius`, the `centre_line` to follow and the
   `hazards`.
-- **`golf/minigolf`**: straight, L-bend, zigzag, windmill (its sails turn in `run`), ramp and
-  castle holes on 1.5 m cells, with `tee` and `cup` sockets and a `par`.
+- **`golf/minigolf`**: straight, L-bend, zigzag, windmill (its sails turn in `run`), ramp,
+  castle, posts, hump, chicane, U-turn, island, bank (a board to play off) and slider (a block that
+  crosses the lane) holes on 1.5 m cells, with `tee` and `cup` sockets and a `par`. A seed other than
+  0 may mirror or lengthen one. They're made from the same holes `procibattle.golf` rolls a ball
+  over: see [Golf and minigolf](#golf-and-minigolf).
 - **`golf/gear`**: a ball, a tee, a driver, an iron, a wedge and a putter (with `grip` and
   `face` sockets and their `carry` and `loft` in `meta`), a bag, a flagstick, a ball washer, a
   tee marker, a yardage post, a rake, a bench and a bucket of balls.
@@ -2131,7 +2134,7 @@ spine, chest, neck, head, and the arms and legs in three parts each), dressed an
 - **Sports**: `figure.SPORT_CLIPS` are bat_swing, forehand, kick, throw, shoot (a jump shot),
   dribble, slapshot, lift (squats with a bar) and board (riding sideways, for a board's `feet`
   socket). The one-shot clips carry `contact`, the frame where the ball is struck or let go. The
-  modern kit's batter, tennis_player and hockey_player hold their gear from
+  modern kit's batter, tennis_player and hockey_player and golfer hold their gear from
   [Sports equipment](#sports-equipment); footballer, hooper, skater, lifter and athlete have the
   clips of their games.
 - **Music**: `figure.PLAY_CLIPS` are strum, squeeze (an accordion), march_drum, fiddle, flute,
@@ -6267,6 +6270,46 @@ while run.state in ("play", "clear"):
 - **Score**: gems and near misses raise the multiplier up to 8, and losing a ship halves it.
 - `run.save()` is the run as its stage began, and `Run.load()` goes on from there. The same seed and the
   same steps give the same run. `autopilot(run)` plays it, for tests and title screens.
+
+## Golf and minigolf
+
+`procibattle.golf` is a game's rules and physics for both kinds of golf, with nothing drawn: courses made from
+a seed, a ball that flies, bounces and rolls, the scoring, and players who plan their own shots.
+
+```python
+from procibattle import golf
+course = golf.course(seed=3, theme="links", holes=9)      # or golf.mini_course(seed=3, holes=9)
+r = golf.Round(course, [golf.Player("You"), golf.Player("Wren", "steady")])
+if r.state == "aim":
+    r.strike(r.suggest(), power=0.8, aim=r.bearing(), error=0.0)    # or r.strike(**golf.plan(r))
+r.step(1 / 60)
+for e in r.pop_events():                                  # ("bounce", "fairway", 4.1), ("holed", 3), ("turn", 1)
+    ...
+```
+
+- **Courses** have 3, 9 or 18 holes, par 36 to the nine, in four settings: `parkland` (woods and ponds),
+  `links` (dunes, wind and many bunkers), `desert` (sand waste past the grass, cacti) and `highland` (pines and
+  steep ground). Holes bend, and have fairways, bunkers, water, trees and greens with slopes to read.
+- **A `Hole`** has its `line`, `pin`, `bunkers`, `waters`, `trees` (kit assets to draw) and `wind`. `height(x, z)`
+  is on the very triangles of its grid `H`, so a ball drawn on that mesh sits on it; `lie(x, z)` names the ground;
+  `layers()` gives distances to each edge for painting it.
+- **The ball** has drag, lift from its spin, wind that drops near the ground, bounces that bite or run by the
+  ground and the spin, slopes, leaves and trunks, and a cup it can lip out of. Clubs run from the driver
+  (232 m) to the sand wedge (74 m); `carry(club, power)` goes in proportion to the power. `error` turns a shot off
+  line and curves it. Rough, sand and waste cost distance.
+- **Minigolf** (`MINI`, 13 kinds) has rails, blocks, posts, ramps, humps, a windmill whose sails swat the ball
+  back and a block that slides across.
+- **`Round`** takes one to four players: the furthest from the pin plays next (at minigolf each plays the hole
+  out), water and out of bounds cost a stroke and a drop, and a hole is given up in the end. `preview()` is a
+  shot's path, `save()` and `Round.load()` keep a round between shots.
+- **`plan(r)`** picks a shot: it tries clubs and landing places against the real physics, reads greens by putting in
+  its head, and waits for the windmill. `think(r)` is the same a few milliseconds at a time. How well it is then
+  hit depends on the player: `casual`, `steady` or `sharp`.
+
+The characters kit's `golfer` has the clips to go with it: `golf_address`, `golf_swing` and `golf_putt`, side on to
+the ball with both hands on the club. A clip's `contact` is the frame that meets the ball and `ball` is where it lies.
+
+![a golfer's swing](docs/golf_swing.png)
 
 ## Cards, boards and puzzles
 

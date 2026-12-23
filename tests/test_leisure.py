@@ -8,7 +8,7 @@ import pkgutil
 import unittest
 
 import procibattle
-from procibattle import assembly as asm
+from procibattle import golf, assembly as asm
 from procibattle import atlas, registry, texgen
 
 # below the ground on purpose: hulls under the waterline, piles in the water, a hole's dirt skirt;
@@ -158,6 +158,23 @@ class GolfTests(unittest.TestCase):
                 self.assertIn("cup", s)
                 self.assertGreaterEqual(m.meta["par"], 2)
         self.assertIn("run", a.clips("windmill", 0))
+        self.assertIn("run", a.clips("slider", 0))
+
+    def test_minigolf_models_match_the_rules(self):
+        """Where the model has felt, a rail or a block is where procibattle.golf says it is."""
+        for v in golf.MINI:
+            for seed in (0, 3):
+                hole, m = golf.mini_hole(v, seed), registry.build("golf/minigolf", v, seed)
+                felt = [t for t in m.world_mesh().tris if t[6] == "minigolf_felt"]
+                xs, zs = [p[0] for t in felt for p in t[:3]], [p[2] for t in felt for p in t[:3]]
+                for got, want in zip((min(xs), min(zs), max(xs), max(zs)), hole.bounds):
+                    self.assertAlmostEqual(got, want, places=3, msg=v)
+                for t in felt:                              # the felt's corners are at the rules' height
+                    cx, cz = sum(p[0] for p in t[:3]) / 3, sum(p[2] for p in t[:3]) / 3
+                    cy = sum(p[1] for p in t[:3]) / 3
+                    self.assertAlmostEqual(cy, hole.height(cx, cz), delta=0.02, msg=v)
+                s = asm.sockets(m)
+                self.assertEqual([round(s["cup"]["pos"][k], 3) for k in (0, 2)], [round(q, 3) for q in hole.pin])
 
     def test_clubs_and_carts(self):
         for v in ("driver", "iron", "wedge", "putter"):
