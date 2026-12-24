@@ -236,6 +236,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `walkable` (modern) | `modern` (8x16) | modern: office_block, office_tower, apartment_block, walkup, mixed_use (lifts, flats, offices) |
 | `walkable` (venues) | `civic` (8x16) | prison, museum, lab, church, warehouse, lobby, tavern (two variants each): see [Prisons, museums, labs, churches, warehouses, lobbies and taverns](#prisons-museums-labs-churches-warehouses-lobbies-and-taverns) |
 | `venues` | `civic` (8x16) | furniture (52 pieces): pews, an altar, an organ, a fossil skeleton, pallet racking, a forklift, mess tables, a bar, a pool table, ... |
+| `security` | `civic` (8x16) | a camera, a safe, a locker, a vent, a fuse box, a light switch, a beam post, a pedestal: see [Stealth](#stealth) |
 | `dinosaurs` | `alien` | dino (13 kinds; params age, coat, saddle), skeleton (a museum mount on a plinth): see [Dinosaurs and companion pets](#dinosaurs-and-companion-pets) |
 | `pets` | `alien` | pet (17 dogs, cats, small pets, a tortoise and birds; params coat, collar, size), gear (16: beds, bowls, a kennel, a cat tree, cages, an aquarium, toys) |
 | `modern` | `modern` (8x16) | furniture: desks, chairs, sofas, beds, kitchens, bathrooms, shop and roof fittings |
@@ -2143,7 +2144,8 @@ spine, chest, neck, head, and the arms and legs in three parts each), dressed an
   (`figure.WORK_CLIPS`): mine, hoe, hammer, plant, tend, milk, shear, water, grind, stir, carry
   and push, given to the workers that do them. The seated clips (`figure.SEATED_CLIPS`) are
   ride and ride_fast (astride, hands on the reins) and sit. They put the origin at the seat,
-  so a figure drops onto a mount's, a bike's or a chair's `seat` socket. Frames share the model's meshes
+  so a figure drops onto a mount's, a bike's or a chair's `seat` socket. `figure.clips(model, ["sneak"])` adds
+  creeping along low for anybody. Frames share the model's meshes
   and only move parts, so they are cheap; the feet stay on the ground.
 - **Moving through water and up walls**: with `moves=True` a character also gets
   `figure.MOVE_CLIPS`: swim (a crawl, lying on the surface at y 0), tread (shoulders just under
@@ -6514,6 +6516,37 @@ band.settle(b)                              # pay, experience, wounds, and the n
   `title` and `boss`), `"waves"` who comes later (`[[3, ["wolf", "wolf"]], ...]`), and `"limit"` how many rounds there
   are. `b.join("wolf", cell)` brings somebody in mid-fight, on either side.
 * `Bot(b).turn()` plays your side. `b.to_dict()` saves a fight in the middle, `band.to_dict()` the band.
+
+## Stealth
+
+`procibattle.stealth` is a sneaking game's rules with nothing drawn: one of the walkable venues at night with side
+doors and vents added, the people who watch it, what you came for, and an agency that takes things back for their
+owners. Ten jobs tell a story and `contract(seed, rank)` makes as many more as you like.
+
+```python
+from procibattle import stealth
+firm = stealth.Agency(seed=3)               # money, satchel, upgrades, stars
+job = firm.offers()[0]                      # where, for whom, what to take, who's about
+m = firm.mission(job)                       # builds the place: m.site, m.you, m.guards, m.tasks, m.loot
+m.step(1 / 30, move=(0.0, 1.0), gait="sneak", use=False)   # move is in the world (x, z); hold use to do things
+m.target()                                  # what the use button would do here, with its label
+m.throw("coin", (x, z))                     # or a mouse, a dart, smoke, a jammer, a biscuit
+for e in m.pop_events(): ...                # tread, huh, spotted, alarm, picked, task...: to show and to hear
+m.retry()                                   # after being caught: back to the last quiet moment
+firm.settle(m)                              # pay, stars, and the next job
+```
+
+* **Sight** is a cone, quicker and farther in the light and when you walk upright. Walls and shut doors stop it, glass
+  and bars don't, and waist-high things hide you while you crouch. `site.fan` gives a cone's outline to draw.
+* **Sound** goes round corners and through open doorways; a shut door takes most of it. A coin is a sound you choose.
+* **People** (`PEOPLE`): watchmen, captains, clerks working late, and dogs, which go by nose and can be befriended.
+  They look, search, tell each other, and wake anybody they find asleep. Nobody's round goes by the way in.
+* **The place** can be used: light switches and fuse boxes, lockers to hide in (or to put somebody in), vents, locks to
+  pick, cards to lift from a belt, cameras, beams, and the desk that turns them off.
+* `Bot(m).step(dt)` plays it, not very well: `python -m pytest tests/test_stealth.py` has it finish the first jobs.
+
+The `security/prop` asset has what goes with it: a camera, a safe, a locker, a vent, a fuse box, a light switch, a beam
+post and a pedestal, with joints for whatever opens or turns.
 
 ## Cards, boards and puzzles
 
