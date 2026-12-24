@@ -249,6 +249,33 @@ def test_missions_end_as_they_should():
     assert b.over and not b.won and not b.move(b.units[0], (5, 0))
 
 
+def test_a_mission_can_say_who_comes_and_when():
+    rows = ["x.x..", ".....", ".....", ".....", "..@.."]
+    f = T.Field.parse(rows)
+    job = dict(kind="hunt", theme="meadow", level=2, gang="goblins", seed=1, limit=3, waves=[[2, ["wolf", "bat"]]],
+               foes=[dict(kind="orc", level=4, title="Old Tusk", boss=True), "goblin"])
+    b = T.Battle(job, [T.Unit(0, "knight", (0, 0), 3)], field=f)
+    boss, small = b.foes(0)
+    assert (boss.title, boss.level, boss.boss, boss.at) == ("Old Tusk", 4, True, f.posts[0])
+    assert (small.kind, small.level, small.boss) == ("goblin", 2, False)
+    for u in b.units:
+        u.hp = u.full = 9999
+    b = T.Battle.from_dict(json.loads(json.dumps(b.to_dict())))       # (what's still to come is saved too)
+    b.pop_events()
+    b.end_turn()
+    while b.foe_step():
+        pass
+    new = next(e[1] for e in b.pop_events() if e[0] == "wave")
+    assert [u.kind for u in new] == ["wolf", "bat"] and not b.waves
+    more = b.join(dict(kind="ogre", level=5), b.heroes()[0].at)
+    assert more.level == 5 and T.apart(more.at, b.heroes()[0].at) <= 3 and b.who(more.at) is more
+    for _ in range(2):
+        b.end_turn()
+        while b.foe_step():
+            pass
+    assert b.over and not b.won and "time" in b.reason
+
+
 def test_a_bot_can_finish_every_kind_on_every_ground():
     won = n = 0
     for theme in T.THEMES:
