@@ -736,10 +736,10 @@ and flat roofs; windows, doors, porches, false fronts, timber framing, spoked wh
   longhouse, jettied townhouse, tavern, smithy with an open forge, chapel, barn, market hall,
   watch tower, and a windmill and watermill whose sails and wheel turn (`spin` clip); town wall
   pieces (straight, square and round towers, and a gatehouse whose portcullis rises in `open`);
-  cart, hay cart, handcart and covered wagon (`drive` clip); props (well, market stall, barrels,
-  crates, woodpile, haystack, stocks, hanging trade sign, trough, signpost, brazier, beehives,
-  banner); wattle, dry-stone and palisade fences and a hurdle gate; and ground tiles (cobbles,
-  a path, grass, mud, a market square).
+  cart, hay cart, handcart and covered wagon (`drive` clip); a ballista, and a catapult and
+  ram (`fire` clip); props (well, market stall, barrels, crates, woodpile, haystack, stocks, hanging trade
+  sign, trough, signpost, brazier, beehives, banner); wattle, dry-stone and palisade fences and a
+  hurdle gate; and ground tiles (cobbles, a path, grass, mud, a market square).
 
 ![the old west main street, textured and flat](docs/western_street.png)
 
@@ -6477,6 +6477,40 @@ print(co.settle(fight))                                   # stars, pay, salvage,
   rocks and woods, every place reachable. `ray`, `sees`, `push` and `path` are what a battle asks of it, for bodies of
   any width; `wreck` and `fell` take buildings and trees out of the way.
 - **`Autopilot`** plays any of it by itself.
+
+## Turn-based tactics
+
+`procibattle.tactics` is a small tactics game's rules with nothing drawn: a warband of four to six on a grid with real
+height, twelve missions in three acts and as many more as you like after them. Nothing is rolled in a fight, so what
+`preview` says is what `use` does.
+
+```python
+from procibattle import tactics
+band = tactics.Warband(seed=3)              # who's with you, what they know and wear, gold, the road ahead
+job = band.offers()[0]                      # a mission: kind, theme, level, pay, seed
+b = band.battle(job)                        # easy, normal or hard as a second argument
+u = b.heroes()[0]
+b.reach(u)                                  # {cell: steps} it can walk to; b.path(u, cell) is the way there
+b.move(u, cell); b.undo(u)                  # a walk can be taken back until something comes of it
+b.targets(u, "strike")                      # where a skill can be used from here
+b.preview(u, "strike", cell)                # what it would do to everybody, with why: behind, high, cover, falls...
+b.use(u, "strike", cell)
+b.end_turn()
+while b.foe_step(): ...                     # the other side, one at a time; it plays by the same rules
+for e in b.pop_events(): ...                # walk, act, hurt, push, down, fire, ice, burst...: to show, in order
+band.settle(b)                              # pay, experience, wounds, and the next stage
+```
+
+* **Blows** are worth more from behind (half as much again, and no answer), from the side, and from above. Cover
+  halves shots. Skills (`SKILLS`) rest for some rounds after use. There are seven classes (`CLASSES`), each with five
+  or six skills to pick among as they grow.
+* **The ground takes part**: fire runs through grass, brush and trees and sets oil barrels off; frost makes water into
+  ice you can cross; lightning runs through everybody standing in the same water; shoves send people off ledges, into
+  rivers and into each other.
+* **Missions** (`KINDS`): rout, hold the standard, rescue, seize the seat, wreck the engines, hunt the captain. They
+  play out on `THEMES`: meadow, wood, fell, marsh and crypt, made by `Field(theme, kind, seed)` and checked so that
+  everybody can get everywhere and back. `Field.parse` reads one from rows of text, for hand-made maps.
+* `Bot(b).turn()` plays your side. `b.to_dict()` saves a fight in the middle, `band.to_dict()` the band.
 
 ## Cards, boards and puzzles
 

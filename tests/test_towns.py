@@ -159,6 +159,23 @@ class MovingPartTests(unittest.TestCase):
                     lo, _ = bounds(frames[0])
                     self.assertGreater(lo[1], -0.05)                # wheels stand on the ground
 
+    def test_siege_engines_fire(self):
+        a = registry.get("medieval/siege")
+        self.assertEqual(set(a.variants), {"catapult", "ballista", "ram"})
+        for v in a.variants:
+            for seed in range(3):
+                clips = a.clips(v, seed)
+                lo, hi = bounds(clips["idle"]["models"][0])
+                with self.subTest(variant=v, seed=seed):
+                    self.assertLess(abs(lo[1]), 0.05)               # stands on the ground
+                    self.assertTrue(0.8 < hi[1] < 3 and hi[2] - lo[2] < 4)
+                    if v == "ballista":
+                        continue
+                    frames = clips["fire"]["models"]
+                    arm = [f.parts["arm"] for f in frames]
+                    moved = np.ptp([p.rot[0] for p in arm]) + np.ptp([p.offset[2] for p in arm])
+                    self.assertGreater(moved, 0.2)
+
     def test_swings_and_beam(self):
         for aid, v, clip, part in (("suburbs/yard_prop", "playset", "swing", "swing_0"),
                                    ("town/farm_prop", "pump_jack", "work", "beam")):
