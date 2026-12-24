@@ -1931,6 +1931,10 @@ and the soles stay level. `mechframe.walker_clips(m)` makes these clips from the
 - `boost`, a jump on jets, for walkers that have them;
 - `die`, which kneels and topples, sinks onto the legs, or slumps on the treads.
 
+`mechframe.stand(m, ...)` poses one live instead, as a game has it this moment: how far through its stride, forwards
+or backwards, the torso turned one way while the legs go another, each arm up or down with its recoil, crouched, in the
+air, on uneven ground or on its way down.
+
 `procibattle.mechbody` builds the bodies from one parametric humanoid, scaled from design units
 to metres. You choose a head, shoulders, a back pack, weapons or hands, plain or reverse-jointed
 legs, or treads. It also builds `multiped` hulls on four or six splayed legs, which walk in
@@ -1962,6 +1966,9 @@ diagonal pairs or in tripods.
   - loader (a yellow work mech with claws and a crane).
 
   Every walker has a `cockpit` socket.
+  `right`, `left` and `back` refit any but the many-legged ones: a rifle, gatling, cannon, beam, blade, shield, fist,
+  claw or bare hand on each arm, and missile pods, a long cannon or nothing on the back.
+  [Mechs at war](#mechs-at-war) has rules to go with them.
 - **`mech/weapon`**: a gatling, a missile pod, a beam cannon, a blade and a shield. **`mech/gantry`**:
   a hangar bay with catwalks and umbilicals, a repair crane over a pit, and a drop pad.
 - **`titan/colossus`** (50 to 240 m):
@@ -6438,6 +6445,38 @@ print(shift.result())                                     # stars, pay, renown a
   to put a yard's wagons in order, and `free`. `sort_plan` finds the least shunting that does it.
 - **`Driver`** works any of them by itself, or takes over half way through. **`ENGINES`** are four to buy, and
   **`Career`** keeps coins, renown, engines, their paint and the lines that have opened.
+
+## Mechs at war
+
+`procibattle.mechwar` is a mech game's rules with nothing drawn, and `procibattle.mechfield` the ground it's fought over.
+You lead one walker of a small company for hire, and can climb out of it in power armour to go where it can't. The
+[mech and armour kits](#mechs-power-armour-combat-mechs-and-titans) have the models.
+
+```python
+from procibattle import mechwar
+co = mechwar.Company(seed=3)
+fight = co.battle(co.offers()[0])                         # a Battle; level="easy", "normal" or "hard"
+while not fight.over:
+    fight.step(1 / 60, move=(0, 1), look=(yaw, pitch), fire=(True, False, False))   # or **Autopilot(fight).drive(dt)
+    for e in fight.pop_events():                          # ("shot", unit, slot), ("part", unit, "left"), ("goal", g)...
+        print(e)
+print(co.settle(fight))                                   # stars, pay, salvage, mechs taken, what the repairs will cost
+```
+
+- **A mech** has a torso, two arms and legs, each with its own plating. An arm takes its weapon with it when it goes,
+  and a mech without legs only limps. Legs and torso turn by themselves. Guns make heat, at 100 it shuts down, and
+  water, cold country and a flush of coolant bring it back.
+- **On foot** (`use=True`) you fit through gates a mech doesn't, throw switches and fetch cases. Somebody on foot can
+  also board an enemy mech that is shut down or lamed, fight in it and bring it home. If yours is destroyed you're
+  thrown clear, and it isn't over until you are.
+- **Seven kinds of job** (`KINDS`): a shakedown, a raid, holding a relay against waves, hunting an ace, recovering cases,
+  breaching a works behind a force field, and a convoy. Each is a short generator that sets goals and waits for them.
+- **`Company`** keeps the money, the bays and the store: `fit` weapons within the tonnage, `tune` cooling and plating,
+  `mend`, `buy`, `sell`, `hire` a wing for a job. `to_dict` and `from_dict` save it.
+- **`mechfield.Field(theme, kind, seed)`** makes half a kilometre of moor, canyon, fell or ash with bases, walled yards,
+  rocks and woods, every place reachable. `ray`, `sees`, `push` and `path` are what a battle asks of it, for bodies of
+  any width; `wreck` and `fell` take buildings and trees out of the way.
+- **`Autopilot`** plays any of it by itself.
 
 ## Cards, boards and puzzles
 
