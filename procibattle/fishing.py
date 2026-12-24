@@ -342,7 +342,7 @@ class Water:
                 if self.depth(x, z) > (1.4 if least < 0.2 else 3.5) and all(math.dist((x, z), (s["x"], s["z"])) > 12
                                                                           for s in out):
                     break
-            out.append(dict(name=name, kind="hole", x=x, z=z - 0.9, y=0.0, turn=0.0, hole=(x, z)))
+            out.append(dict(name=name, kind="hole", x=x, z=z - 2.0, y=0.0, turn=0.0, hole=(x, z)))
         return out
 
     def _plant(self, rng):

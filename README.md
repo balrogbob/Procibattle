@@ -1755,6 +1755,9 @@ The `fishing` kit:
 - **`fishing/patch`**: a lake shore, a river bank, a frozen lake with ice huts and a marina, `size`
   metres square, with boats afloat and `meta["spots"]` marking where fish bite.
 
+`procibattle.fishing` plays a fishing game with these fish: waters, bites, fights, matches and a
+journal. See [Fishing](#fishing).
+
 The `golf` kit:
 
 - **`golf/hole`**: a par 3, 4 and 5, a dogleg each way and an island green, `length` metres

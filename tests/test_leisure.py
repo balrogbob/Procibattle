@@ -10,6 +10,7 @@ import unittest
 import procibattle
 from procibattle import golf, assembly as asm
 from procibattle import atlas, registry, texgen
+from procibattle.mesh import cross, sub
 
 # below the ground on purpose: hulls under the waterline, piles in the water, a hole's dirt skirt;
 # items held in the hand are centred on their grip
@@ -99,6 +100,13 @@ class FishingTests(unittest.TestCase):
             with self.subTest(variant=v):
                 self.assertLess(m.meta["waterline"], 0.0)
                 self.assertIn("rod_0", asm.sockets(m))
+        body = a.build("rowboat", 0).parts["body"].mesh.tris        # you look down into it, between its sides
+        self.assertTrue(any(t[6] == "planks" and max(p[1] for p in t[:3]) < 0.05 for t in body))
+        walls = [t for t in body if max(p[1] for p in t[:3]) - min(p[1] for p in t[:3]) > 0.4 and abs(t[0][2]) < 1.0]
+        self.assertEqual({t[6] == "planks" for t in walls}, {True, False})
+        for t in walls:
+            n = cross(sub(t[1], t[0]), sub(t[2], t[0]))
+            self.assertEqual(n[0] * t[0][0] < 0, t[6] == "planks")
         self.assertIn("row", a.clips("rowboat", 0))
         self.assertIn("run", a.clips("bass_boat", 0))
 
