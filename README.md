@@ -6368,6 +6368,41 @@ the ball with both hands on the club. A clip's `contact` is the frame that meets
 
 ![a golfer's swing](docs/golf_swing.png)
 
+## Fishing
+
+`procibattle.fishing` is a fishing game's rules with nothing drawn: waters made from a seed, fish that live in them
+and make up their own minds, a line that can go slack or snap, contests, and a career.
+
+```python
+from procibattle import fishing
+water = fishing.Water("lake", seed=3)                     # pond, river, lake, ice or sea
+trip = fishing.Outing(water, rod="willow", lure="worm", hour=6.5)
+trip.cast(power=0.7, aim=0.1)
+while trip.state != "caught":
+    trip.step(1 / 30, reel=0.0, lean=0.0)                 # or **angler.play(), with angler = fishing.Angler(trip)
+    for e in trip.pop_events():                           # ("nibble", fish), ("bite", fish), ("run", fish), ("snap", fish)
+        if e[0] == "bite":
+            trip.strike()
+```
+
+- **A `Water`** has its ground and bed on a grid (`H`, `height`, `depth`), weeds, lilies, snags and deep holes, a
+  current if it's a river, three `stands` to fish from (banks, docks, a pier, boats, holes in the ice), and `plants`:
+  kit assets to draw on its banks.
+- **`SPECIES`** has 14 kinds, drawn by the fishing and coast kits. Each has its size, how deep it keeps, what it stays
+  by, the hours it feeds, what it likes, how hard it fights and how wary it is. Every water also has one great fish,
+  about at its own hours (`LEGENDS`).
+- **Tackle**: four `RODS` with their reach, line and reel, and ten `LURES`. Baits hang still under a float at the depth
+  you set; a spinner, a spoon and a diving plug are wound, each at its own speed and depth; a popper is twitched and a
+  fly left to drift.
+- **An `Outing`** is you at a water. A fish comes to what it likes the look of, at its own depth and hour. Strike while
+  it only nibbles and it's gone; strike once it bites and it's on. It runs and rests: wind while it rests, let it take
+  line when it pulls, and lean the rod against the way it goes to turn it and tire it. Too much on the line and it
+  snaps; too little and the hook slips. A splash on its head frightens it, and rain makes it bolder.
+- **`Contest`** is a match for the heaviest three fish, against rivals whose catches come in as the clock runs.
+- **`Career`** keeps coins, renown, tackle, the journal of records and what people have asked for. Keep a fish and it's
+  sold, or goes to whoever wanted one; put it back and your name grows, which is what opens the other waters.
+- **`Angler`** plays it all by itself, for a demonstration or a test.
+
 ## Cards, boards and puzzles
 
 ![Card faces (with portraits on the court cards), backs and a game card; the tabletop kit; a match-3 board, a solved maze, a nonogram picture and jigsaw pieces](docs/tabletop.png)
