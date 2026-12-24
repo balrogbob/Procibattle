@@ -6510,6 +6510,9 @@ band.settle(b)                              # pay, experience, wounds, and the n
 * **Missions** (`KINDS`): rout, hold the standard, rescue, seize the seat, wreck the engines, hunt the captain. They
   play out on `THEMES`: meadow, wood, fell, marsh and crypt, made by `Field(theme, kind, seed)` and checked so that
   everybody can get everywhere and back. `Field.parse` reads one from rows of text, for hand-made maps.
+* A mission can say more: `"foes"` names who's there, in the order of `field.posts` (a kind, or a dict with its `level`,
+  `title` and `boss`), `"waves"` who comes later (`[[3, ["wolf", "wolf"]], ...]`), and `"limit"` how many rounds there
+  are. `b.join("wolf", cell)` brings somebody in mid-fight, on either side.
 * `Bot(b).turn()` plays your side. `b.to_dict()` saves a fight in the middle, `band.to_dict()` the band.
 
 ## Cards, boards and puzzles
