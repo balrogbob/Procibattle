@@ -54,6 +54,51 @@ GOODS = {"farm": ("boxcar", "milk and grain"), "sawmill": ("log_car", "logs"), "
          "quarry": ("open_wagon", "stone"), "pithead": ("hopper", "coal")}
 WORKS = {"farm": "Dairy", "sawmill": "Sawmill", "harbour": "Harbour", "cannery": "Cannery", "mine": "Mine",
          "stockyard": "Stockyard", "quarry": "Quarry", "pithead": "Pit"}
+# what grows by the line (asset, variant, how much of it), what grows low, the houses, one that stands out, the beasts
+SCENES = {
+    "vale": dict(trees=(("forest/tree", "oak", 5), ("forest/tree", "birch", 3), ("forest/tree", "maple", 3),
+                        ("forest/tree", "blossom", 1)),
+                 low=(("forest/bush", "round", 3), ("forest/bush", "flowering", 1)), dense=1.0,
+                 houses=(("medieval/building", "cottage"), ("suburbs/house", "bungalow"), ("suburbs/house", "cape")),
+                 marks=(("medieval/building", "chapel"), ("medieval/building", "windmill")),
+                 beast=("work/animal", "woolback_sheep", 1.0)),
+    "shore": dict(trees=(("forest/tree", "birch", 2), ("mountain/tree", "pine", 3), ("forest/tree", "oak", 1)),
+                  low=(("forest/bush", "round", 2), ("desert/plant", "dry_grass", 3)), dense=0.55,
+                  houses=(("suburbs/house", "cape"), ("suburbs/house", "bungalow"), ("medieval/building", "cottage")),
+                  marks=(("coast/structure", "lighthouse"), ("medieval/building", "chapel")),
+                  beast=("work/animal", "dappled_cow", 1.0)),
+    "canyon": dict(trees=(("desert/cactus", "saguaro", 4), ("desert/plant", "joshua", 2), ("desert/rock", "hoodoo", 2),
+                          ("desert/rock", "boulder", 2)),
+                   low=(("desert/plant", "sagebrush", 4), ("desert/plant", "yucca", 2),
+                        ("desert/rock", "red_boulder", 2)), dense=0.75,
+                   houses=(("western/building", "cabin"), ("western/building", "adobe"),
+                           ("western/building", "general_store")),
+                   marks=(("western/building", "church"), ("western/building", "saloon")),
+                   beast=("work/animal", "shaggy_goat", 1.0)),
+    "fell": dict(trees=(("frost/tree", "snowy_spruce", 4), ("frost/tree", "snowy_pine", 5), ("frost/tree", "dead", 1)),
+                 low=(("mountain/rock", "boulder", 2), ("frost/tree", "krummholz", 1)), dense=1.0,
+                 houses=(("western/building", "cabin"), ("mountain/structure", "hut"),
+                         ("medieval/building", "cottage")),
+                 marks=(("medieval/building", "chapel"), ("mountain/rock", "spire")),
+                 beast=("work/animal", "shaggy_goat", 1.0))}
+# what stands at a works: (asset, variant, how far on from its middle, how far out from its siding, turned by)
+YARDS = {
+    "farm": (("town/farm", "barn", -22, 13, 0.5), ("town/farm", "silo", -6, 12, 0.0),
+             ("town/farm", "silo", 1, 13, 0.0)),
+    "sawmill": (("industrial/building", "workshop", -20, 11, 0.5), ("medieval/building", "watermill", 12, 13, 0.5),
+                ("forest/debris", "log_pile", -38, 6, 0.0), ("forest/debris", "log_pile", -4, 6, 0.0)),
+    "harbour": (("industrial/building", "warehouse", -24, 16, 0.5), ("boats/harbour", "crane", 6, 9, 0.5),
+                ("industrial/prop", "container_stack", -46, 8, 0.0), ("industrial/prop", "container", 22, 7, 0.0)),
+    "cannery": (("industrial/building", "workshop", -30, 11, 0.5), ("industrial/building", "workshop", -10, 11, 0.5),
+                ("industrial/prop", "pallets", 8, 6, 0.0)),
+    "mine": (("western/prop", "mine_entrance", 10, 14, 0.5), ("industrial/structure", "conveyor", -28, 24, -0.5),
+             ("industrial/prop", "scrap_heap", -44, 9, 0.0)),
+    "stockyard": (("western/building", "livery", -24, 12, 0.5), ("western/prop", "water_tower", -2, 9, 0.0),
+                  ("town/farm_prop", "hay_stack", 12, 8, 0.0)),
+    "quarry": (("industrial/structure", "gantry_crane", -30, 24, -0.5), ("mountain/rock", "crag", 4, 14, 0.2),
+               ("mountain/rock", "crag", 16, 17, 0.9), ("mountain/rock", "scree", -6, 11, 0.0)),
+    "pithead": (("industrial/building", "workshop", -4, 12, 0.5), ("industrial/structure", "conveyor", -30, 24, -0.5),
+                ("industrial/prop", "coal_heap", -48, 8, 0.0), ("industrial/prop", "coal_heap", 14, 8, 0.0))}
 FIRST = ("Withy", "Bram", "Pipkin", "Sallow", "Nettle", "Thrush", "Marl", "Hob", "Quill", "Otter", "Tansy", "Dimble",
          "Larch", "Crabapple", "Fiddle", "Gorse", "Puddle", "Rook", "Tumble", "Wicket")
 LAST = ("combe", "stead", "wick", "holt", "mere", "ditch", "ley", "thorpe", "bottom", "end", "green", "cross")
@@ -640,6 +685,118 @@ class Line:
             out.append((c, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, yaw, pitch))
         return out
 
+    # -- what stands beside it
+
+    def beside(self, s, off=0.0):
+        """(x, ground under the track, z, heading) of a place so far round the ring and so far to its left."""
+        s %= self.length
+        x, y, z = self.ring.at(s)
+        h = self.ring.heading(s)
+        return x + math.cos(h) * off, y, z - math.sin(h) * off, h
+
+    def scenery(self, trees=1500):
+        """What's to be seen from the train. places [(asset, variant, seed, x, y, z, turn, parameters)]: stations,
+        works, villages and the yard; plants {(asset, variant, seed): [(x, y, z, turn, scale)]}; poles, beasts and
+        folk [(x, y, z, turn)] (folk are on the platforms, with their station's number after)."""
+        rng = random.Random(f"scenery {self.seed} {self.theme}")
+        look, places, taken = SCENES[self.theme], [], []
+
+        def put(asset, variant, s, off, turn=0.0, y=0.0, lie=False, seed=1, **kw):
+            x, ground, z, h = self.beside(s, off)
+            if lie:
+                a, b = math.cos(h + turn), math.sin(h + turn)
+                ground = min(self.height(x + i * a + j * b, z - i * b + j * a) for i in (-4, 0, 4) for j in (-4, 0, 4))
+                taken.append((x, z, 10.0))
+            places.append((asset, variant, seed, x, ground + y, z, h + turn, kw))
+        folk, up = [], 1.2
+        for st in self.stations:
+            s, n = st["s"], st["number"]
+            put("railway/station", "platform", s + PLATFORM / 2, 0.0, math.pi, length=PLATFORM)
+            put("railway/station", "platform", s - PLATFORM / 2, GAP, length=PLATFORM)
+            put("railway/station", "canopy", s + 30, 0.0, math.pi, length=44.0)
+            put("railway/station", "canopy", s - 12, GAP, length=24.0)
+            put("railway/station", "footbridge", s - 34, GAP / 2, length=12.0)
+            put("railway/station", "station_house", s + 8, -10.4, math.pi / 2, seed=n + 1)
+            put("railway/station", "signal_box", s + THROAT - 26, -8.0, math.pi / 2)
+            put("railway/station", "water_tower", s + 70, -6.5, 0.0)
+            for u, what in ((-46, "bench"), (-20, "bench"), (2, "platform_clock"), (20, "bench"), (26, "luggage_cart")):
+                put("railway/prop", what, s + u, -4.3, math.pi / 2, up, seed=n)
+                put("railway/prop", "bench" if what == "luggage_cart" else what, s - u, GAP + 4.3, -math.pi / 2, up)
+            for u in range(-50, 51, 20):
+                put("railway/prop", "lamp_post", s + u, -5.0, 0.0, up)
+                put("railway/prop", "lamp_post", s + u, GAP + 5.0, 0.0, up)
+            for _ in range(7):
+                x, y, z, h = self.beside(s + rng.uniform(-16, 40), -rng.uniform(2.7, 4.2))
+                folk.append((x, y + up, z, h + math.pi / 2 + rng.uniform(-0.7, 0.7), n))
+            for k in range(10):                                     # the village, on the outside
+                u, off = -108 + 24 * k + rng.uniform(-4, 4), -rng.uniform(27, 34) - 24 * (k % 2)
+                if abs(u - 8) > 14 or off < -40:
+                    a, v = look["marks"][n % 2] if k == 5 else rng.choice(look["houses"])
+                    put(a, v, s + u, off - (8 if k == 5 else 0), math.pi / 2 + rng.choice((0, 0, 0.12, -0.15)),
+                        lie=True, seed=rng.randrange(4))
+        for W in self.works:
+            for a, v, u, off, turn in YARDS[W["kind"]]:
+                put(a, v, W["s"] + u, -GAP - 0.6 - off, turn * math.pi, lie=off > 10)
+            put("railway/prop", "lamp_post", W["s"] - 40, -9.0)
+            put("railway/prop", "sleeper_stack", W["s"] + 40, -9.0)
+        s = self.yard["s"]
+        put("railway/station", "engine_shed", s + 60, -30.0, 0.0, lie=True, length=24.0)
+        put("railway/station", "signal_box", s + 104, -20.0, math.pi / 2)
+        put("railway/station", "water_tower", s + 100, 6.0)
+        for u, what in ((-20, "coal_pile"), (-6, "coal_pile"), (12, "sleeper_stack"), (30, "rail_stack")):
+            put("railway/prop", what, s + u, -25.0, seed=int(u) % 5)
+        for u in (-50, 0, 50, 110):
+            put("railway/prop", "lamp_post", s + u, -5.0)
+        busy = [(q - 145, q + 145) for q in self.sites] + \
+            [(a - 12, b + 12) for a, b in self.tunnels + [(q["s0"], q["s1"]) for q in self.bridges]]
+        free = lambda q: all(self._to(a, q) > self._to(a, b) for a, b in busy)  # noqa: E731
+        poles = [self.beside(q, -4.4) for q in np.arange(0, self.length, 48.0) if free(q)]
+        beasts = []
+        while len(beasts) < 44:
+            q, off = rng.uniform(0, self.length), rng.choice((-1, 1)) * rng.uniform(17, 46)
+            if free(q):
+                for _ in range(rng.randrange(3, 7)):
+                    x, _, z, h = self.beside(q + rng.uniform(-9, 9), off + rng.uniform(-7, 7))
+                    if self.height(x, z) > 0.8 and self.clearance(x, z) > 9:
+                        beasts.append((x, self.height(x, z), z, rng.uniform(0, TAU)))
+        plants = {}
+        for what, count in (("trees", int(trees * look["dense"])), ("low", int(trees * 0.45 * look["dense"]))):
+            names = [q[:2] for q in look[what]]
+            weights = [q[2] for q in look[what]]
+            made = tries = 0
+            while made < count and tries < count * 12:              # in clumps, thinning out from the line
+                tries += 1
+                q = rng.uniform(0, self.length)
+                off = (11 + rng.expovariate(1 / (55 if what == "trees" else 22))) * rng.choice((-1, 1))
+                cx, _, cz, _ = self.beside(q, off)
+                kind = rng.choices(names, weights)[0]
+                for _ in range(rng.randrange(2, 8) if what == "trees" else rng.randrange(1, 4)):
+                    x, z = cx + rng.gauss(0, 9), cz + rng.gauss(0, 9)
+                    y = self.height(x, z)
+                    if y < 0.7 or self.clearance(x, z) < (10.0 if what == "trees" else 6.5) or \
+                            any((x - a) ** 2 + (z - b) ** 2 < c * c for a, b, c in taken) or self._in_town(x, z):
+                        continue
+                    key = (*kind, rng.randrange(2))
+                    plants.setdefault(key, []).append((x, y - 0.15, z, rng.uniform(0, TAU), rng.uniform(0.8, 1.35)))
+                    made += 1
+        return dict(places=places, plants=plants, poles=poles, beasts=beasts, folk=folk)
+
+    def clearance(self, x, z):
+        """About how far a place is from the nearest track (60 m or more: a long way)."""
+        i, j = int((x - self.x0) / CELL + 0.5), int((z - self.z0) / CELL + 0.5)
+        return float(self.near[j, i]) if 0 <= i < self.nx and 0 <= j < self.nz else 1e9
+
+    def _in_town(self, x, z):
+        """Whether it's in a station's yard or a works'."""
+        for s, out in [(st["s"], 24.0) for st in self.stations] + [(W["s"], 32.0) for W in self.works] + \
+                [(self.yard["s"], 36.0)]:
+            cx, _, cz, h = self.beside(s)
+            u = (x - cx) * math.sin(h) + (z - cz) * math.cos(h)
+            o = (x - cx) * math.cos(h) - (z - cz) * math.sin(h)
+            if abs(u) < 125 and -out < o < 16:
+                return True
+        return False
+
 
 # --------------------------------------------------------------------------- engines and stock
 
@@ -799,15 +956,24 @@ def duty(line, kind, seed=0, engine="tank"):
     return d
 
 
-def sort_plan(roads, holds, head, want):
+def sort_plan(roads, holds, head, want, held=(), quick=False):
     """The least shunting that leaves the wanted wagons on the first road, in order from the points: (couplings and
     uncouplings, [("pull" or "push", road, how many)]), or None. roads: each one's wagons, from the points inward;
-    holds: how many each has room for; head: how many go in the headshunt with the engine."""
-    start = (*(tuple(r) for r in roads), ())
+    holds: how many each has room for; head: how many go in the headshunt with the engine; held: wagons already on
+    the engine, nearest first. quick finds a way soon, though not always the shortest."""
+    start = (*(tuple(r) for r in roads), tuple(held))
     want = tuple(want)
-    best, came, todo, n = {start: 0}, {start: None}, [(0, 0, start)], 0
+
+    def left_to_do(state):
+        if not quick:
+            return 0
+        road, m = state[0], 0                                       # how many are right already, from the buffers out
+        while m < min(len(road), len(want)) and road[-1 - m] == want[-1 - m]:
+            m += 1
+        return 4 * (len(want) - m) + 3 * (len(road) - m)
+    best, came, todo, n = {start: 0}, {start: None}, [(0, 0, start, 0)], 0
     while todo:
-        cost, _, state = heapq.heappop(todo)
+        _, _, state, cost = heapq.heappop(todo)
         if cost > best[state]:
             continue
         if state[0] == want:
@@ -828,7 +994,7 @@ def sort_plan(roads, holds, head, want):
                 if cost + more < best.get(new, 1 << 30):
                     best[new], came[new] = cost + more, (state, (what, a, k))
                     n += 1
-                    heapq.heappush(todo, (cost + more, n, new))
+                    heapq.heappush(todo, (cost + more + left_to_do(new), n, new, cost + more))
     return None
 
 
@@ -838,7 +1004,8 @@ class Shift:
     """A duty being worked. you: your Rake; rakes: all of them; hour, weather, t (seconds gone).
 
     step(dt, handle) runs it; reverse() changes direction at a stand, doors() opens or shuts them, throw() the points
-    ahead, uncouple(n) leaves the last n wagons (or all of them), whistle(). pop_events() tells what happened."""
+    ahead, uncouple(n) leaves the last n wagons (or all of them), whistle(), stoke() feeds the fire. pop_events()
+    tells what happened."""
 
     def __init__(self, line, duty, engine="tank", livery=None, seed=0, traffic=1, fireman=True):
         self.line, self.duty = line, duty
@@ -946,6 +1113,14 @@ class Shift:
             if far is not None and far < 450:
                 self.beasts["gone"] = 0.01
                 self._say("scatter")
+
+    def stoke(self):
+        """A shovelful of coal on the fire: for a driver without a fireman."""
+        if not self.engine.steam or self.fire > 0.97:
+            return False
+        self.fire = min(1.0, self.fire + 0.12)
+        self._say("coal")
+        return True
 
     def doors(self):
         """Opens them, if you've stopped right; shuts them again when everyone's aboard."""
@@ -1614,7 +1789,7 @@ class Shift:
         for key, cost, words in (("spad", 1.5, "Passed a signal at danger"), ("fast", 0.4, "Over the speed limit"),
                                  ("rough", 0.4, "The passengers were thrown about"),
                                  ("silent", 0.3, "No whistle at a crossing"),
-                                 ("bumps", 0.4, "Rough shunting"), ("beasts", 0.4, "Frightened the sheep"),
+                                 ("bumps", 0.4, "Rough shunting"), ("beasts", 0.4, "Frightened the animals"),
                                  ("missed", 1.5, "Missed a station"), ("overrun", 0.3, "Overran the platform")):
             if m.get(key):
                 score -= cost * m[key]
@@ -1642,6 +1817,7 @@ class Driver:
     def __init__(self, shift, skill=0.9):
         self.shift, self.skill, self.aim = shift, skill, 0.0
         self.plan = None
+        self.stuck = False                                          # when it can't see how to sort the yard
 
     def _to(self, far, top=99.0, brake=None):
         """The handle for stopping so far on."""
@@ -1687,6 +1863,14 @@ class Driver:
     def _run(self, far):
         """Along the line to a stand, minding the limits and the signal."""
         s = self.shift
+        if s.open:                                                  # (it may have been handed over like this)
+            if s.boarding <= 0:
+                s.doors()
+            return -0.6
+        if s.way < 0:
+            if s.you.v:
+                return -0.8
+            s.reverse()
         sig = s.signal()
         if sig is not None and sig[0] == "danger":
             far = min(far, sig[1] - 4)
@@ -1724,8 +1908,6 @@ class Driver:
         W = line.works[d.fetch if s.stage < 3 else d.leave]
         p = line.points[W["points"]]
         if s.stage in (0, 3):
-            if s.way < 0:
-                s.reverse()
             if p.set and not s._on(p):
                 s.throw(p.name)
             far = line.reach(s.you.pos, p.stem[0], s.you.length + 8.0)
@@ -1762,13 +1944,49 @@ class Driver:
         """The yard, the shortest way: each visit to a road, and back to the headshunt."""
         del dt
         s, line, y = self.shift, self.shift.line, self.shift.you
-        if self.plan is None:
-            self.plan, self.step = list((s.duty.plan() or (0, []))[1]), "in"
-        if not self.plan:
-            return -0.5
-        what, a, n = self.plan[0]
-        road = line.yard["roads"][a]
         tail = line.walk(y.pos, -y.length)[0]
+        if not self.plan:
+            if tail[0] != "head" or tail[1] <= 0.8:                 # taking over half way: out of there first
+                self.plan, self.step = [None], "shed"
+            elif y.v:
+                return -0.8
+            elif self._stray() is not None:                         # wagons left short of the roads: fetch them
+                if s.way > 0:
+                    s.reverse()
+                self.plan, self.step, self.had = [None], "fetch", len(y.cars)
+            else:
+                if s.way < 0:                                       # (each visit begins by reversing)
+                    s.reverse()
+                self.plan, self.step = self._sums(), "in"
+                self.stuck = not self.plan
+                if self.stuck:
+                    return -0.5
+        if self.step == "shed":                                     # more than the headshunt holds: leave some here
+            more = sum(c.tag is not None for c in y.cars) - s.duty.head
+            if more <= 0:
+                self.step = "out"
+            elif s.way > 0:
+                if not y.v:
+                    s.reverse()
+                return -0.8
+            else:
+                room = line.roads[tail[0]].length - 8 - sum(c.length for c in y.cars[-more:])
+                if tail[0] in line.yard["roads"] and tail[1] < max(BUFFER + 2, room):
+                    if y.v:
+                        return -0.8
+                    if not s.power:                                 # (still pushing, it'd only couple up again)
+                        s.uncouple(more)
+                        s.reverse()
+                        self.step = "out"
+                    return -0.8
+                return self._speed(0.9)
+        if self.step == "fetch":
+            q = self._stray()
+            if len(y.cars) > self.had or q is None:
+                self.step = "shed"
+                return -0.8
+            far = line.reach(s.leading(), q.pos[0], q.pos[1])
+            return self._to((far or 0.0) + 0.5, 3.0 if (far or 0) > 10 else 0.9, 0.25)
         if self.step == "out":                                      # all of us into the headshunt
             if tail[0] == "head" and tail[1] > 0.8:
                 if y.v:
@@ -1780,12 +1998,16 @@ class Driver:
                 if not y.v:
                     s.reverse()
                 return -0.7
+            if y.pos[0] in line.yard["roads"]:
+                self._lie(line.yard["roads"].index(y.pos[0]))
             far = line.reach(y.pos, "head", min(line.roads["head"].length - BUFFER - 0.3, y.length + 1.5))
             return self._to(far if far is not None else 0.0, 3.0, 0.25)
+        what, a, n = self.plan[0]
+        road = line.yard["roads"][a]
         if s.way > 0:
             if not y.v:
                 s.reverse()
-                line.points["yard1"].set, line.points["yard2"].set = int(a > 0), int(a == 2)
+                self._lie(a)
                 self.moves, self.had = s.moves, len(y.cars)
             return -0.7
         there = [q for q in s.rakes if q is not y and line.spans(q.pos, q.length)[0][0] == road]
@@ -1804,6 +2026,35 @@ class Driver:
             s.uncouple(leave)
         self.step = "out"
         return -0.6
+
+    def _stray(self):
+        """The wagons nearest the engine that don't stand wholly on one of the roads, or None."""
+        s, L = self.shift, self.shift.line
+        out = [q for q in s.rakes if q is not s.you and not any(
+            all(r == road for r, _, _ in L.spans(q.pos, q.length)) for road in L.yard["roads"])]
+        for q in out:                                               # (set for whichever they stand across)
+            for r, _, _ in L.spans(q.pos, q.length):
+                if r in L.yard["roads"]:
+                    self._lie(L.yard["roads"].index(r))
+        near = [(L.reach(s.leading(), q.pos[0], q.pos[1]) or 0.0, n) for n, q in enumerate(out)]
+        return out[min(near)[1]] if out else None
+
+    def _lie(self, a):
+        """The yard's points, for one of its roads."""
+        for name, way in (("yard1", int(a > 0)), ("yard2", int(a == 2))):
+            p = self.shift.line.points[name]
+            if p.set != way and not self.shift._on(p):
+                p.set = way
+
+    def _sums(self):
+        """The visits that sort it from how it stands now."""
+        s = self.shift
+        d = s.duty
+        roads = [tuple(s.order(r)) for r in s.line.yard["roads"]]
+        held = tuple(c.tag for c in s.you.cars if c.tag is not None)
+        if not held and roads == [tuple(q) for q in d.sides] and d.plan():
+            return list(d.plan()[1])
+        return list((sort_plan(roads, d.holds, d.head, d.want, held, quick=True) or (0, []))[1])
 
 
 # --------------------------------------------------------------------------- a career

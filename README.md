@@ -940,7 +940,8 @@ python -m procibattle kit --kits norse --assets patch --variants village --param
 
 ![a station, an engine yard, a junction and a country line with a level crossing](docs/railway_patches.png)
 
-The `railway` kit is standard gauge (1.435 m) on the `railway` atlas. Track runs along +z from
+The `railway` kit is standard gauge (1.435 m) on the `railway` atlas. (For lines and trains that
+run, see [Railways that run](#railways-that-run).) Track runs along +z from
 `end_a` at the origin to `end_b`, with its rail tops at y 0.45 (`RAIL_TOP`); every piece keeps
 its centre line in `meta["path"]` (points of x, z and heading) so trains can follow it, and its
 `length`, `gauge` and `rail_top`.
@@ -950,7 +951,8 @@ its centre line in `meta["path"]` (points of x, z and heading) so trains can fol
   a diamond crossing, a buffer stop, a level crossing whose booms come down in `close` (with
   `road_a` / `road_b` sockets), a girder bridge and a brick viaduct that stand on a valley floor
   `meta["below"]` metres down, and a tunnel portal set into a hill. `gauge` and `concrete`
-  sleepers apply to all of them.
+  sleepers apply to all of them. `bare` leaves out the track itself, to go with one of your
+  own (and makes the portal a hole to run through), and `height` sets a viaduct's piers.
 - **`loco`**: a steam tank engine, a steam express (with its `tender`), a diesel shunter, a
   mainline diesel, an electric with a pantograph that rises, and a handcar with a rocking lever.
   Steam engines have a `smoke` socket and engines a `light` socket; `livery` picks the paint.
@@ -6406,6 +6408,36 @@ while trip.state != "caught":
 - **`Career`** keeps coins, renown, tackle, the journal of records and what people have asked for. Keep a fish and it's
   sold, or goes to whoever wanted one; put it back and your name grows, which is what opens the other waters.
 - **`Angler`** plays it all by itself, for a demonstration or a test.
+
+## Railways that run
+
+`procibattle.railroad` is a train game's rules with nothing drawn: a ring of line made from a seed, points, signals and
+other trains, vehicles that couple, five kinds of duty and a career. The [railway kit](#railways) has the models.
+
+```python
+from procibattle import railroad
+line = railroad.Line(seed=3, theme="vale")                # vale, shore, canyon or fell
+shift = railroad.Shift(line, railroad.duty(line, "local", seed=1), engine="tank")
+while not shift.over:
+    shift.step(1 / 30, handle=0.6)                        # or **driver.play(), with driver = railroad.Driver(shift)
+    for e in shift.pop_events():                          # ("cleared", station), ("doors", open), ("coupled", n, speed)...
+        print(shift.task(), e)
+print(shift.result())                                     # stars, pay, renown and notes
+```
+
+- **A `Line`** is a closed ring with stations and their passing loops, works with a siding, a sorting yard, level
+  crossings, bridges and tunnels, over ground that makes way for it (`height(x, z)`). It's made of `Road`s joined by
+  `Points`; `walk(pos, far)` follows them the way they're set, and `beside(s, off)` is a place next to the track.
+- **`scenery()`** says what to stand along it: stations, works, villages, telegraph poles, plants, beasts and people
+  waiting on the platforms, as kit assets with places. The kit's `track` pieces take `bare=True` to go with rails of
+  your own.
+- **A `Shift`** is a duty being worked. One handle runs from full power to full brake; `reverse()`, `doors()`,
+  `throw()` (the points ahead), `uncouple(n)`, `whistle()` and `stoke()` are the rest. Heavy trains take longer to stop,
+  wet rails slip, steam wants a fire, wagons couple when they're met gently, and signals keep trains apart.
+- **Duties**: `local` and `express` trains to a timetable, `goods` to fetch from one siding and leave in another, `sort`
+  to put a yard's wagons in order, and `free`. `sort_plan` finds the least shunting that does it.
+- **`Driver`** works any of them by itself, or takes over half way through. **`ENGINES`** are four to buy, and
+  **`Career`** keeps coins, renown, engines, their paint and the lines that have opened.
 
 ## Cards, boards and puzzles
 

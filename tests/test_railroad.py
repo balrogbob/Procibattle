@@ -1,6 +1,7 @@
 """Railways that run: lines made from a seed, points and signals, trains that couple, and every kind of duty."""
 
 import math
+import random
 import unittest
 
 import numpy as np
@@ -89,6 +90,48 @@ class LineTests(unittest.TestCase):
         self.assertEqual(L.points["in0"].set, 0)                                    # sprung over from behind
 
 
+class SceneryTests(unittest.TestCase):
+    def test_every_line_has_its_country(self):
+        for n, theme in enumerate(R.THEMES):
+            with self.subTest(theme=theme):
+                L = R.Line(n, theme)
+                got = L.scenery(trees=400)
+                kinds = {(a, v, seed, tuple(sorted(kw.items()))) for a, v, seed, *_, kw in got["places"]}
+                kinds |= {(a, v, seed, ()) for a, v, seed in got["plants"]}
+                self.assertGreater(len(kinds), 20)
+                for a, v, seed, kw in kinds:
+                    self.assertTrue(registry.build(a, v, seed, **dict(kw)).world_mesh().tris, (a, v))
+                self.assertEqual(got["plants"], R.Line(n, theme).scenery(trees=400)["plants"])
+
+    def test_nothing_grows_on_the_track(self):
+        for n, theme in enumerate(R.THEMES):
+            L = R.Line(n + 4, theme)
+            got = L.scenery(trees=600)
+            self.assertGreater(sum(map(len, got["plants"].values())), 300)
+            tracks = np.concatenate([r.P[:, (0, 2)] for r in L.roads.values()])
+            things = [(x, z) for v in got["plants"].values() for x, _, z, *_ in v] + \
+                [(x, z) for x, _, z, *_ in got["beasts"]] + [(x, z) for x, _, z, *_ in got["poles"]]
+            for x, z in things:
+                self.assertGreater(np.hypot(tracks[:, 0] - x, tracks[:, 1] - z).min(), 2.2, theme)
+
+    def test_people_wait_on_the_platforms(self):
+        L = R.Line(2)
+        folk = L.scenery(trees=10)["folk"]
+        self.assertEqual({f[4] for f in folk}, set(range(len(L.stations))))
+        for x, y, z, _, n in folk:
+            sx, sy, sz, _ = L.beside(L.stations[n]["s"])
+            self.assertLess(math.hypot(x - sx, z - sz), R.PLATFORM)
+            self.assertTrue(0.8 < y - sy < 1.8, y - sy)
+
+    def test_track_pieces_without_their_own_track(self):
+        for v in ("buffer_stop", "level_crossing", "girder_bridge", "viaduct", "tunnel_portal"):
+            full, bare = (registry.build("railway/track", v, 1, bare=b).world_mesh() for b in (False, True))
+            self.assertLess(len(bare.tris), len(full.tris), v)
+        low, tall = (registry.build("railway/track", "viaduct", 1, height=h).world_mesh().bounds()[0][1]
+                     for h in (5.0, 20.0))
+        self.assertAlmostEqual(low - tall, 15.0, delta=0.6)
+
+
 class TrainTests(unittest.TestCase):
     def setUp(self):
         self.line = R.Line(1)
@@ -139,6 +182,20 @@ class TrainTests(unittest.TestCase):
         for _ in range(120):
             s.step(0.05, 1.0)
         self.assertIn("slips", s.marks)
+
+    def test_a_driver_without_a_fireman_shovels(self):
+        L = R.Line(1)
+        s = R.Shift(L, R.duty(L, "free", 1), fireman=False)
+        for _ in range(400):
+            s.step(0.1, 1.0)
+        low = s.fire
+        self.assertLess(low, 0.75)
+        self.assertTrue(s.stoke())
+        self.assertGreater(s.fire, low)
+        while s.stoke():
+            pass
+        self.assertGreater(s.fire, 0.97)
+        self.assertFalse(R.Shift(L, R.duty(L, "free", 1), "diesel").stoke())
 
     def test_coupling_and_leaving_wagons(self):
         L = self.line
@@ -256,6 +313,48 @@ class DutyTests(unittest.TestCase):
         L = R.Line(0)
         d = R.duty(L, "sort", 2)
         self.assertEqual((len(d.wagons), len(d.want), d.par), (8, 5, None))
+
+    def test_quick_plans_work(self):
+        for n in range(6):
+            d = R.duty(R.Line(0), "sort", 2 + 3 * n)
+            roads, held = [tuple(r) for r in d.sides], ()
+            cost, moves = R.sort_plan(roads, d.holds, d.head, d.want, quick=True)
+            for what, a, k in moves:
+                if what == "pull":
+                    held, roads[a] = held + roads[a][:k], roads[a][k:]
+                else:
+                    held, roads[a] = held[:len(held) - k], held[len(held) - k:] + roads[a]
+                self.assertTrue(len(held) <= d.head and len(roads[a]) <= d.holds[a])
+            self.assertEqual(roads[0], tuple(d.want))
+            self.assertLess(cost, 60)
+
+    def test_the_driver_takes_over_a_yard_half_done(self):
+        L = R.Line(0)
+        for n in range(12):                                         # someone else's idea of shunting, then the driver
+            with self.subTest(n=n):
+                s = R.Shift(L, R.duty(L, "sort", n))
+                rng, t = random.Random(n), 0.0
+                while s.t < 40 + 15 * n and not s.over:
+                    if t <= 0:
+                        t = rng.uniform(3, 12)
+                        handle = rng.choice((0.3, 0.3, -1.0))
+                        if s.you.v == 0:
+                            rng.choice((s.reverse, s.throw, s.uncouple, s.reverse))()
+                    t -= 0.05
+                    s.step(0.05, handle if abs(s.you.v) < 1.0 else -0.3)
+                self.assertFalse(s.failed)
+                work(s, limit=1500)
+                self.assertTrue(s.over and s.sorted(), (s.task(), [s.order(r) for r in L.yard["roads"]]))
+
+    def test_the_driver_takes_over_going_backwards(self):
+        L = R.Line(3)
+        for kind in ("local", "goods"):
+            s = R.Shift(L, R.duty(L, kind, 1))
+            s.reverse()
+            for _ in range(100):
+                s.step(0.05, 0.4)
+            work(s)
+            self.assertTrue(s.over and not s.failed, s.task())
 
     def test_duties_can_be_done_in_the_time(self):
         L = R.Line(4)
