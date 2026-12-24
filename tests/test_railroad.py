@@ -1,0 +1,287 @@
+"""Railways that run: lines made from a seed, points and signals, trains that couple, and every kind of duty."""
+
+import math
+import unittest
+
+import numpy as np
+
+from procibattle import railroad as R
+from procibattle import foley, registry, sfx
+
+
+def work(shift, dt=1 / 20, limit=900, skill=0.9):
+    """The driver works a shift to its end: every event, with when."""
+    d, out = R.Driver(shift, skill), []
+    while not shift.over and shift.t < limit:
+        shift.step(dt, **d.play(dt))
+        out += [(shift.t, *e) for e in shift.pop_events()]
+    return out
+
+
+class LineTests(unittest.TestCase):
+    def test_every_theme_makes_a_whole_ring(self):
+        for theme in R.THEMES:
+            for seed in range(3):
+                with self.subTest(theme=theme, seed=seed):
+                    L = R.Line(seed, theme)
+                    self.assertTrue(4300 < L.length < 5600)
+                    self.assertGreater(1 / np.abs(L.bend).max(), 110)
+                    self.assertLess(np.abs(L.grade).max(), 0.021)
+                    self.assertGreater(L.y.min(), 3.5)
+                    self.assertEqual((len(L.stations), len(L.works), len(L.yard["roads"])), (4, 2, 3))
+                    self.assertTrue(L.tunnels and L.bridges)
+                    self.assertEqual(len({s["name"] for s in L.stations}), 4)
+                    for v in {v for _, v in L.boards}:
+                        self.assertEqual(v % 10, 0)
+
+    def test_the_same_seed_is_the_same_line(self):
+        a, b, c = R.Line(5, "fell"), R.Line(5, "fell"), R.Line(6, "fell")
+        self.assertTrue(np.array_equal(a.H, b.H) and [s["name"] for s in a.stations] == [s["name"] for s in b.stations])
+        self.assertFalse(np.array_equal(a.H, c.H))
+
+    def test_roads_meet_end_to_end(self):
+        L = R.Line(2, "shore")
+        for p in L.points.values():
+            at = [L.roads[r].at(0.0 if e == 0 else 1e9) for r, e in (p.stem, *p.legs)]
+            for q in at[1:]:
+                self.assertLess(math.dist(at[0], q), 0.15, p.name)
+            way = [L.roads[r].heading(0.0 if e == 0 else 1e9) for r, e in (p.stem, *p.legs)]
+            for w in way[1:]:
+                self.assertLess(abs(math.remainder(w - way[0], R.TAU)), 0.05, p.name)
+
+    def test_the_ground_makes_way_for_the_track(self):
+        for theme in R.THEMES:
+            L = R.Line(1, theme)
+            inside = L.tunnels + [(b["s0"], b["s1"]) for b in L.bridges]
+            for r in L.roads.values():
+                for s in np.arange(0, r.length, 9.0):
+                    x, y, z = r.at(s)
+                    if r.kind in ("main", "station") and any(L._to(a - 14, (r.s0 + s) % L.length) < L._to(a, b) + 28
+                                                             for a, b in inside):
+                        continue
+                    for o in (-2.2, 2.2):
+                        h = r.heading(s)
+                        at = (x + math.cos(h) * o, z - math.sin(h) * o)
+                        self.assertLess(L.height(*at), y + 0.02, (theme, r.name, s))
+            for a, b in L.tunnels:
+                x, y, z = L.ring.at((a + L._to(a, b) / 2) % L.length)
+                self.assertGreater(L.height(x, z), y + 6)
+
+    def test_walking_the_ring_comes_back_round(self):
+        L = R.Line(0)
+        pos = ("st0", 20.0, 1)
+        there, left = L.walk(pos, L.length)
+        self.assertEqual((there[0], left), ("st0", 0.0))
+        self.assertLess(abs(there[1] - 20.0), 1.0)
+        back = L.walk(L.walk(pos, 2345.0)[0], -2345.0)[0]
+        self.assertEqual(back[0], "st0")
+        self.assertAlmostEqual(back[1], 20.0, places=6)
+        self.assertGreater(L.walk(("siding0", 30.0, -1), 50.0)[1], 19.9)            # and a buffer stop stops you
+
+    def test_points(self):
+        L = R.Line(0)
+        n = L.stations[0]
+        before = L.walk((n["main"], 0.0, 1), -10.0)[0]
+        self.assertEqual(L.walk(before, 30.0)[0][0], "st0")
+        L.points["in0"].set = 1
+        self.assertEqual(L.walk(before, 30.0)[0][0], "loop0")
+        self.assertEqual(L.walk(("st0", 5.0, -1), 30.0, push=True)[0][0], before[0])
+        self.assertEqual(L.points["in0"].set, 0)                                    # sprung over from behind
+
+
+class TrainTests(unittest.TestCase):
+    def setUp(self):
+        self.line = R.Line(1)
+
+    def shift(self, kind="free", engine="tank", **kw):
+        kw.setdefault("traffic", 0)
+        return R.Shift(self.line, R.duty(self.line, kind, 0, engine), engine, **kw)
+
+    def test_the_models_are_as_long_as_the_rules_say(self):
+        for E in R.ENGINES.values():
+            for c in E.cars("loco_blue"):
+                self.assertAlmostEqual(registry.build(c.asset, c.variant, 1, **c.params).meta["length"], c.length, 2)
+        for v in R.STOCK:
+            c = R.stock(v)
+            self.assertAlmostEqual(registry.build(c.asset, v, 1, **c.params).meta["length"], c.length, 2)
+
+    def test_power_and_brakes(self):
+        s = self.shift()
+        for _ in range(200):
+            s.step(0.05, 1.0)
+        fast = s.you.v
+        self.assertTrue(3 < fast < 12)
+        t = s.t
+        while s.you.v > 0:
+            s.step(0.05, -1.0)
+        self.assertTrue(4 < s.t - t < 20)
+        heavy = self.shift()
+        heavy.you.cars += [R.stock("hopper") for _ in range(6)]
+        for _ in range(200):
+            heavy.step(0.05, 1.0)
+        self.assertLess(heavy.you.v, fast * 0.6)
+
+    def test_reversing_only_at_a_stand(self):
+        s = self.shift()
+        s.you.v = 3.0
+        self.assertFalse(s.reverse())
+        s.you.v = 0.0
+        self.assertTrue(s.reverse())
+        a = s.you.pos[1]
+        for _ in range(100):
+            s.step(0.05, 0.5)
+        self.assertLess(s.you.v, 0)
+        self.assertLess(s.you.pos[1], a)
+
+    def test_wet_rails_slip(self):
+        s = self.shift(engine="shunter")
+        s.weather = "snow"
+        for _ in range(120):
+            s.step(0.05, 1.0)
+        self.assertIn("slips", s.marks)
+
+    def test_coupling_and_leaving_wagons(self):
+        L = self.line
+        s = self.shift("goods")
+        W = L.works[s.duty.fetch]
+        wagons = s.rakes[1]
+        s.you.pos = (W["siding"], wagons.pos[1] + s.you.length + 3.0, 1)
+        n, long = len(wagons.cars), wagons.length
+        s.reverse()
+        while len(s.you.cars) == 1:
+            s.step(0.05, 0.25 if s.you.v > -0.8 else 0.0)
+            self.assertLess(s.t, 60)
+        self.assertEqual((len(s.you.cars), s.rakes), (1 + n, [s.you]))
+        self.assertTrue(s.you.cars[0].engine)
+        while s.you.v:
+            s.step(0.05, -1.0)
+        self.assertTrue(s.uncouple(1))
+        self.assertEqual((len(s.you.cars), len(s.rakes)), (n, 2))
+        self.assertLess(s.rakes[1].length, long)
+        end = L.walk(s.you.pos, -s.you.length)[0]
+        self.assertAlmostEqual(end[1] - s.rakes[1].pos[1], 0.02, 3)
+
+    def test_too_fast_into_wagons_or_buffers_ends_it(self):
+        for what in ("wagons", "buffers"):
+            s = self.shift("goods")
+            W = self.line.works[s.duty.fetch]
+            if what == "buffers":
+                del s.rakes[1]
+            s.you.pos = (W["siding"], 150.0, 1)
+            s.way, s.you.v = -1, -8.0
+            while not s.over and s.t < 60:
+                s.step(0.05, 0.3)
+            self.assertTrue(s.failed and what in s.failed, s.failed)
+            self.assertEqual(s.result()["stars"], 0)
+
+    def test_a_signal_at_danger_stops_you(self):
+        s = self.shift("free")
+        s.owner[s.duty.start] = "other9"
+        self.assertEqual(s.signal()[0], "danger")
+        while "spad" not in s.marks and s.t < 60:
+            s.step(0.05, 0.5)
+        self.assertEqual(s.marks.get("spad"), 1)
+        for _ in range(600):
+            s.step(0.05, 0.0)
+        st = self.line.stations[s.duty.start]
+        self.assertEqual(s.you.pos[0], st["main"])
+        self.assertLess(s.you.pos[1], st["starter"])                                # set back behind it
+        s.owner[s.duty.start] = None
+        s.step(0.05, 0.0)
+        self.assertEqual(s.signal()[0], "clear")
+
+    def test_doors_only_at_the_platform(self):
+        s = self.shift("local")
+        self.assertTrue(s.doors())
+        self.assertFalse(s.doors())                                                 # they're still getting on
+        for _ in range(60):
+            s.step(0.05, 1.0)
+        self.assertEqual(s.you.v, 0)                                                # no power with the doors open
+        while s.boarding > 0:
+            s.step(0.05, 0.0)
+        self.assertTrue(s.doors())
+        s.you.pos = (s.you.pos[0], 60.0, 1)
+        self.assertFalse(s.doors())
+
+    def test_a_crossing_wants_the_whistle(self):
+        for blow in (False, True):
+            s = self.shift("free")
+            s.owner = ["you"] * 4
+            s.you.pos = self.line.walk(("st1", 0.0, 1), -260.0)[0]
+            s.you.v = 12.0
+            closed = False
+            for _ in range(420):
+                s.step(0.05, 0.1)
+                closed |= s.closed(0)
+                if blow and s.t < 5:
+                    s.whistle()
+            self.assertTrue(closed)
+            self.assertEqual(s.marks.get("silent", 0), 0 if blow else 1)
+
+
+class DutyTests(unittest.TestCase):
+    def test_the_driver_works_every_duty(self):
+        for theme, kind, engine in (("vale", "local", "tank"), ("shore", "express", "express"),
+                                    ("canyon", "goods", "shunter"), ("fell", "goods", "diesel"),
+                                    ("fell", "local", "tank"), ("vale", "sort", "tank")):
+            with self.subTest(theme=theme, kind=kind):
+                L = R.Line(3, theme)
+                s = R.Shift(L, R.duty(L, kind, 1 if kind != "sort" else 0, engine), engine)
+                events = work(s)
+                r = s.result()
+                self.assertTrue(s.over and not s.failed, (s.task(), events[-6:]))
+                self.assertGreaterEqual(r["stars"], 2, r)
+                self.assertGreater(r["pay"], 0)
+                self.assertFalse(set(s.marks) & {"spad", "missed", "fast", "silent", "overrun"}, s.marks)
+
+    def test_other_trains_go_round_and_never_meet_you_on_the_line(self):
+        for seed in range(3):
+            L = R.Line(seed)
+            s = R.Shift(L, R.duty(L, "free", seed), seed=seed)
+            d, came = R.Driver(s), 0
+            while s.t < 700:
+                s.step(0.1, **d.play(0.1))
+                came += sum(e[0] == "arrived" for e in s.pop_events())
+                self.assertFalse(s.failed, s.failed)
+                on = [r for r, _, _ in L.spans(s.you.pos, s.you.length) if L.roads[r].kind == "main"]
+                for o in s.others:
+                    self.assertFalse(set(on) & {r for r, _, _ in L.spans(o.pos, o.length)}, s.t)
+            self.assertGreaterEqual(came, 2)
+
+    def test_sorting_plans(self):
+        cost, moves = R.sort_plan(((1, 2, 3), (4, 5), ()), (3, 2, 2), 3, (3, 2, 1))
+        self.assertEqual(moves[-1][0], "push")
+        self.assertGreater(cost, 5)
+        self.assertEqual(R.sort_plan(((1, 2), (), ()), (3, 2, 2), 3, (1, 2)), (0, []))
+        L = R.Line(0)
+        d = R.duty(L, "sort", 2)
+        self.assertEqual((len(d.wagons), len(d.want), d.par), (8, 5, None))
+
+    def test_duties_can_be_done_in_the_time(self):
+        L = R.Line(4)
+        for kind in ("local", "express"):
+            d = R.duty(L, kind, 3)
+            self.assertEqual(d.due, sorted(d.due))
+            self.assertLess(d.due[-1], 640)
+            self.assertLessEqual(sum(c.length for c in d.cars) + 20, R.PLATFORM)
+
+    def test_a_career(self):
+        c = R.Career(9)
+        L = R.Line(c.line_seed("vale"), "vale")
+        self.assertEqual([k for k, _ in c.offers(L)], list(R.DUTIES))
+        for _ in range(5):
+            c.book("local", "vale", dict(stars=3, pay=90, renown=15, failed=False))
+        self.assertIn("shore", c.lines)
+        self.assertFalse(c.buy("diesel"))
+        self.assertTrue(c.buy("shunter"))
+        d = R.Career.from_dict(c.to_dict())
+        self.assertEqual((d.engine, d.day, d.lines), ("shunter", 6, c.lines))
+
+    def test_train_sounds(self):
+        for n in foley.TRAIN_SOUNDS:
+            x = sfx.make(n)
+            self.assertTrue(0.4 < np.abs(x).max() <= 1.0 and np.abs(x[-40:]).max() < 0.05, n)
+
+
+if __name__ == "__main__":
+    unittest.main()
