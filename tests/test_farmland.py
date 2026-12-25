@@ -248,7 +248,7 @@ class TestFields(unittest.TestCase):
             farm.step(DT)
             if cart.hand is None and comb.hand is None:
                 break
-        self.assertAlmostEqual(farm.store["wheat"], due, 2)
+        self.assertAlmostEqual(farm.store["wheat"], due, delta=0.05)  # (a little is lost as the tank fills)
         self.assertTrue((f.soil == STUBBLE).all())
         self.assertGreater((f.lying == STRAW).mean(), 0.99)
         self.assertIsNotNone(work(farm, "baler", f))
@@ -391,6 +391,26 @@ class TestMarket(unittest.TestCase):
         farm.sleep()
         self.assertLess(farm.coins - coins - fed, fed)      # half fed
 
+    def test_never_stuck(self):
+        """With nothing in the bank there's still a crop to sow, and a combine to cut it with."""
+        farm = farmland.Farm(3)
+        farm.coins, f = -farmland.CREDIT, farm.fields[0]
+        f.soil[:] = farmland.SEEDBED
+        for seed, sown in (("rape", False), ("wheat", True)):
+            drill = farm.find("drill")
+            drill.seed, farm.day, farm.hour = seed, 0, 8.0
+            t = farm.units[farm.at]
+            farm.coins += 10
+            self.assertTrue(farm.fetch(drill))
+            t.x, t.z, t.yaw = f.x, f.z - 12, 0.0
+            t.on = True
+            for _ in range(200):
+                farm.step(DT, 0.8, 0.0)
+            self.assertEqual(bool((f.soil == farmland.SOWN).any()), sown, seed)
+            farm.unhitch(t)
+        self.assertIsNone(farm.buy("mower"))
+        self.assertIsNotNone(farm.buy("combine", hired=True))
+
     def test_weather(self):
         farm = farmland.Farm(3)
         kinds = [farm.weather(d)[0] for d in range(240)]
@@ -463,7 +483,7 @@ class TestYears(unittest.TestCase):
                 f = next(f for f in farm.fields if f.name == name)
                 if not f.owned and farm.coins > f.price + 900:
                     farm.buy_field(f)
-            self.assertGreater(farm.coins, 0, farm.date())
+            self.assertGreater(farm.coins, -farmland.CREDIT, farm.date())
             self.assertTrue(farm.advice()[0])
             worth.append(round(farm.coins + sum(f.price for f in farm.fields if f.owned)))
             farm.at = farm.find("classic").id

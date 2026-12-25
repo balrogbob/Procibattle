@@ -38,6 +38,7 @@ NOTHING, STRAW, CUT, HAY = range(4)  # what lies on a cell
 GROWTH = {"spring": 1.0, "summer": 1.2, "autumn": 0.75, "winter": 0.15}
 BALE = 55.0                         # cells of straw or hay to a round bale
 WAGE = 12.0                         # an hour, for a hired hand
+CREDIT = 500                                            # what you can owe for seed; twice it for a hired machine
 EDGE = 176.0                        # how far the land goes each way
 
 
@@ -653,8 +654,8 @@ class Carter(Driver):
                 self.goal, self.doing = b, "bale"
             elif self.wait <= 0 and (h.load > h.kind.hold * 0.7 or not h.hand):
                 a = h.yaw
-                k = max(-1.0, min(5.0, 2.0 + 1.5 * h.v))
-                x, z = h.point(k, 4.6)
+                k = max(3.0, min(9.0, 5.6 + 1.5 * h.v))
+                x, z = h.point(k, 5.1)
                 self.go((x, z, a))
                 self.doing, self.wait = "beside", 2.5
         if self.doing == "beside":
@@ -662,7 +663,8 @@ class Carter(Driver):
             if h is None or h.pouring > 0 or t.load >= t.kind.hold * 0.98:
                 if h is None or h.load <= 0 or t.load >= t.kind.hold * 0.98:
                     self.doing = ""
-                return 0.0, 0.0
+                    return 0.0, 0.0
+                return self.follow(2.5) or (0.0, 0.0)               # the last few metres, till it's right under
         if self.doing == "tip":
             u.on = True
             if t.load <= 0:
@@ -773,7 +775,7 @@ class Farm:
     def __init__(self, seed=1):
         self.seed, self.land = seed, Land(seed)
         self.fields = self.land.fields
-        self.coins, self.day, self.hour = 1800, 0, 7.0
+        self.coins, self.day, self.hour = 1800, 0, 7.5
         self.units, self.next_id = {}, 1
         self.bales = []                                     # [kind, x, z, yaw]
         self.store = {}                                     # tonnes of crops, and bales, in the store and the barn
@@ -952,10 +954,14 @@ class Farm:
         self.next_id += 1
         return u
 
+    def can_pay(self, cost, credit=0):
+        """Whether you can afford something, owing no more than credit after it."""
+        return self.coins + credit >= cost
+
     def buy(self, name, hired=False):
         """Buys a machine, or hires it by the day. The unit, or None if you can't afford it."""
         cost = MACHINES[name].hire if hired else MACHINES[name].price
-        if self.coins < cost:
+        if not self.can_pay(cost, 2 * CREDIT if hired else 0):
             return None
         self.coins -= cost
         return self.deliver(name, hired)
@@ -1031,7 +1037,7 @@ class Farm:
     def fetch(self, tool):
         """Has a tool brought to the tractor you're in and hitched on, for ten coins (what was on goes to the yard)."""
         u = self.units[self.at]
-        if u.kind.kind != "tractor" or tool.drives or tool.by == u.id or self.coins < 10:
+        if u.kind.kind != "tractor" or tool.drives or tool.by == u.id or not self.can_pay(10, CREDIT):
             return False
         self.coins -= 10
         if u.towing:
@@ -1056,7 +1062,7 @@ class Farm:
     def bring(self, unit, field):
         """Has a tractor or a harvester driven to a field's gate, or a place in land.spots, with what's behind it, for
         ten coins."""
-        if self.coins < 10:
+        if not self.can_pay(10, CREDIT):
             return False
         self.coins -= 10
         self.dismiss(unit)
@@ -1064,7 +1070,7 @@ class Farm:
         side = 0 if spot else 1 if field.x < 0 else -1
         for n in range(6):
             x, z = (spot[0], spot[1] + 3 - 0.5 * n) if spot else field.world(side * (field.w / 2 + 5), -10 + 7 * n)
-            if all(o is unit or o.by == unit.id or math.hypot(o.x - x, o.z - z) > 5 for o in self.units.values()):
+            if all(o is unit or o.by == unit.id or math.hypot(o.x - x, o.z - z) > 15 for o in self.units.values()):
                 break
         unit.x, unit.z, unit.yaw, unit.v, unit.on = x, z, 0.0 if spot else field.turn, 0.0, False
         self._follow(unit)
@@ -1244,10 +1250,11 @@ class Farm:
             return
         if job in ("sow", "feed"):
             cost = n * (CROPS[t.seed].seed if job == "sow" else 8) / 100
-            if self.coins < cost:
+            if self.can_pay(cost, CREDIT):
+                self.coins -= cost
+            elif t.seed != "wheat" or job != "sow":             # (there's always somebody with a bag of wheat to spare)
                 self.tell("poor", u)
                 return
-            self.coins -= cost
         t.busy = u.busy = 0.35
         f.version += 1
         if job in ("plough", "harrow", "cultivate"):
@@ -1309,9 +1316,9 @@ class Farm:
                 continue
             who = u if u.drives else self.units.get(u.by)
             if u.kind.kind == "harvester":
-                x, z = u.point(0.0)
+                x, z = u.point(0.4, 4.4)                        # where the spout ends
                 t = next((t for t in self.units.values() if t.kind.kind == "trailer" and t.kind.job != "bales"
-                          and math.dist((x, z), t.point(-2.5)) < 7.0 and t.load < t.kind.hold
+                          and math.dist((x, z), t.point(-3.6)) < 4.2 and t.load < t.kind.hold
                           and (t.load <= 0 or t.crop == u.crop)), None)
                 if t is not None:
                     n = min(u.load, 1.3 * dt, t.kind.hold - t.load)
@@ -1359,8 +1366,11 @@ class Farm:
     def advice(self):
         """The most useful thing to do now: (a few words, the field it's about or None)."""
         have = {u.name for u in self.units.values()}
-        mine = [f for f in self.fields if f.owned]
+        busy = {u.hand.field.name for u in self.units.values() if u.hand}       # somebody's seeing to those
+        mine = [f for f in self.fields if f.owned and f.name not in busy]
         for u in self.units.values():
+            if u.hand or u.by and self.units[u.by].hand:
+                continue
             if u.load > 0 and u.kind.kind == "trailer":
                 what = CROPS[u.crop].title.lower() if u.crop in CROPS else u.crop
                 place = "the store in the yard" if u.crop in CROPS else "the barn"
