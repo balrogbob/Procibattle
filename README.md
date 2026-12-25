@@ -6592,6 +6592,9 @@ while trip.state != "caught":
 - **`Career`** keeps coins, renown, tackle, the journal of records and what people have asked for. Keep a fish and it's
   sold, or goes to whoever wanted one; put it back and your name grows, which is what opens the other waters.
 - **`Angler`** plays it all by itself, for a demonstration or a test.
+- **A water to your own plan**: `Water("pond", 3, plan)`, where `plan` has any of `PLAN`'s parts: what lives there and
+  how much of it, how deep it is, the weeds, lilies, snags and holes, the places to fish from, and the great fish.
+  `problems(kind, plan)` says what's wrong with one.
 
 ## A working farm
 
