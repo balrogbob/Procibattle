@@ -1003,7 +1003,7 @@ def _dress(m, spec, look):
             hips.merge(loft([_oval(y - 0.014 * H, rx, rz), _oval(y + 0.014 * H, rx, rz)], mat))
             for a in (0.0, 0.55, -0.55, 1.1, -1.1, 2.1, -2.1):
                 wide = 0.034 * H if a == 0.0 else 0.024 * H
-                pouch = box(wide, 0.032 * H, 0.016 * H, "suit_silver" if a == 0.0 else mat)
+                pouch = box(wide, 0.032 * H, 0.016 * H, "hero_silver" if a == 0.0 else mat)
                 hips.merge(pouch.transformed(translate(math.sin(a) * rx * 1.04, y, math.cos(a) * rz * 1.04),
                                              rot_y(math.atan2(math.sin(a) / rx, math.cos(a) / rz))))
         elif piece == "high_collar":    # standing up behind the neck, open at the front

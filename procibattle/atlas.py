@@ -644,10 +644,10 @@ EMBLEMS = ["emblem_wave", "emblem_sunrise", "emblem_comet", "emblem_leaf", "embl
            "emblem_orbit", "emblem_flame"]
 PRINTS = ["print_rocket", "print_flower", "print_dino", "print_rainbow"]
 PEOPLE_SLOTS = AGE_FACES + EMBLEMS + PRINTS + [
-    "cloth_pink", "cloth_lilac", "cloth_mint", "jersey_navy", "jersey_red", "polka", "floral", "gingham",
+    "cloth_pink", "cloth_lilac", "cloth_mint", "jersey_navy", "jersey_red", "polka", "floral", "cloth_check",
     "denim_light", "denim_black", "puffer", "oilskin", "fleece", "sequins", "leather_tan",
-    "suit_red", "suit_blue", "suit_green", "suit_gold", "suit_purple", "suit_black", "suit_white", "suit_orange",
-    "suit_teal", "suit_silver", "suit_scale",
+    "hero_red", "hero_blue", "hero_green", "hero_gold", "hero_purple", "hero_black", "hero_white", "hero_orange",
+    "hero_teal", "hero_silver", "hero_scale",
 ]
 FOLK_SLOTS += PEOPLE_SLOTS
 PEOPLE_COLOURS = {
@@ -658,13 +658,13 @@ PEOPLE_COLOURS = {
     "print_rainbow": (230, 110, 90),
     "cloth_pink": (226, 140, 164), "cloth_lilac": (172, 150, 206), "cloth_mint": (150, 208, 180),
     "jersey_navy": (140, 146, 166), "jersey_red": (206, 140, 134), "polka": (70, 90, 150),
-    "floral": (232, 214, 200), "gingham": (150, 180, 210), "denim_light": (120, 152, 192),
+    "floral": (232, 214, 200), "cloth_check": (150, 180, 210), "denim_light": (120, 152, 192),
     "denim_black": (46, 48, 56), "puffer": (190, 70, 50), "oilskin": (240, 196, 40), "fleece": (120, 142, 150),
     "sequins": (170, 60, 110), "leather_tan": (166, 112, 66),
-    "suit_red": (190, 34, 44), "suit_blue": (36, 74, 176), "suit_green": (30, 130, 80), "suit_gold": (226, 172, 44),
-    "suit_purple": (100, 50, 150), "suit_black": (34, 36, 44), "suit_white": (226, 228, 234),
-    "suit_orange": (224, 104, 34), "suit_teal": (24, 140, 150), "suit_silver": (160, 168, 180),
-    "suit_scale": (60, 70, 96),
+    "hero_red": (190, 34, 44), "hero_blue": (36, 74, 176), "hero_green": (30, 130, 80), "hero_gold": (226, 172, 44),
+    "hero_purple": (100, 50, 150), "hero_black": (34, 36, 44), "hero_white": (226, 228, 234),
+    "hero_orange": (224, 104, 34), "hero_teal": (24, 140, 150), "hero_silver": (160, 168, 180),
+    "hero_scale": (60, 70, 96),
 }
 BEAST_COLOURS = {
     "fur_grey": (128, 124, 118), "fur_black": (40, 36, 34), "fur_white": (226, 222, 212),
@@ -733,7 +733,7 @@ FOLK = register_layout(Layout(
              "badge", "star_badge", "medic_cross", "parchment", "panel_dark", "scales_green", "scales_red",
              "scales_black", "scales_gold", "chitin_red", "feathers", "eye_red", "eye_yellow", "jersey_navy",
              "jersey_red", "polka",
-             "floral", "gingham", "puffer", "sequins", "suit_scale"} | set(FACES + EMBLEMS + PRINTS),
+             "floral", "cloth_check", "puffer", "sequins", "hero_scale"} | set(FACES + EMBLEMS + PRINTS),
     cutout=set(FACES + EMBLEMS + PRINTS)))
 
 

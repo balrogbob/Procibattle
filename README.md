@@ -2245,7 +2245,7 @@ have no attack, hit or die clips. They get wave, cheer, skip and sit instead.
 `figure.Look` has the new parts for figures of your own: hair (fringe, swept, curly, afro, wavy,
 braids, pigtails, dreads, cornrows, undercut, balding), skirts (`dress`, `long_skirt`, `gown`), extras
 (jacket, lapels, hoodie, puffer, dungarees, trunks, gauntlets, boot_cuffs, utility_belt, high_collar,
-necklace, lanyard, watch), `eyewear`, `mask=("domino", "suit_red")` (or cowl or full), `emblem`, `socks`,
+necklace, lanyard, watch), `eyewear`, `mask=("domino", "hero_red")` (or cowl or full), `emblem`, `socks`,
 `sole`, `sandals` and `prosthetics=("arm_l",)`.
 
 **Clips.** `figure.PEOPLE_CLIPS` are talk, sit_talk, phone, read, cheer, clap, point, shrug, think,

@@ -328,7 +328,7 @@ def floral(n, rng):
     return img
 
 
-def gingham(n, rng):
+def cloth_check(n, rng):
     x, y = _xy(n)
     k = 0.5 * ((x * 5 % 1.0) < 0.5) + 0.5 * ((y * 5 % 1.0) < 0.5)
     img = _fill(n, (240, 240, 236)) * (1 - k[..., None]) + _fill(n, (66, 116, 180)) * k[..., None]
@@ -406,32 +406,32 @@ def _suit_painter(name):
     return paint
 
 
-suit_red = _suit_painter("suit_red")
-suit_blue = _suit_painter("suit_blue")
-suit_green = _suit_painter("suit_green")
-suit_purple = _suit_painter("suit_purple")
-suit_black = _suit_painter("suit_black")
-suit_white = _suit_painter("suit_white")
-suit_orange = _suit_painter("suit_orange")
-suit_teal = _suit_painter("suit_teal")
+hero_red = _suit_painter("hero_red")
+hero_blue = _suit_painter("hero_blue")
+hero_green = _suit_painter("hero_green")
+hero_purple = _suit_painter("hero_purple")
+hero_black = _suit_painter("hero_black")
+hero_white = _suit_painter("hero_white")
+hero_orange = _suit_painter("hero_orange")
+hero_teal = _suit_painter("hero_teal")
 
 
-def suit_gold(n, rng):
-    return _brushed(n, rng, C["suit_gold"], 0.1)
+def hero_gold(n, rng):
+    return _brushed(n, rng, C["hero_gold"], 0.1)
 
 
-def suit_silver(n, rng):
-    return _brushed(n, rng, C["suit_silver"], 0.12)
+def hero_silver(n, rng):
+    return _brushed(n, rng, C["hero_silver"], 0.12)
 
 
-def suit_scale(n, rng):
+def hero_scale(n, rng):
     """Light armour of small overlapping plates."""
     x, y = _xy(n)
     k = 8
     row = np.floor(y * k)
     fx, fy = (x * k + 0.5 * (row % 2)) % 1.0 - 0.5, y * k % 1.0
     edge = fy > 1.0 - 1.6 * fx ** 2 - 0.14
-    img = shade(_fill(n, C["suit_scale"]), 0.75 + 0.5 * (1 - fy))
+    img = shade(_fill(n, C["hero_scale"]), 0.75 + 0.5 * (1 - fy))
     img[edge] *= 0.55
     return img + speckle(n, rng, 4)[:, :, None]
 

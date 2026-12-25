@@ -1407,7 +1407,7 @@ def headwear(variant="wizard_hat", seed=0, size=0.16):
         b.merge(cylinder(w * 0.6, w * 0.6, w * 0.12, rng.pick(["cloth_pink", "cloth_navy", "polka", "cloth_red"]), 12,
                          "y", (0.0, w * 0.06, 0.0)))
     elif variant == "bucket_hat":
-        mat = rng.pick(["denim_light", "cloth_tan", "cloth_mint", "cloth_yellow", "gingham"])
+        mat = rng.pick(["denim_light", "cloth_tan", "cloth_mint", "cloth_yellow", "cloth_check"])
         b.merge(_brim(w, 1.5, mat, y=0.02 * w, droop=0.24 * w))
         b.merge(_shell(w, 1.1, 0.0, mat, top=CROWN * 1.12))
     elif variant == "bobble_hat":
@@ -1473,9 +1473,9 @@ def headwear(variant="wizard_hat", seed=0, size=0.16):
             b.merge(tube([(s * w * 0.55, -w * 0.02, w * 0.05), (s * w * 0.5, -w * 0.5, w * 0.12),
                           (s * w * 0.1, -w * 0.84, w * 0.26)], w * 0.02, "polymer", 4))
     elif variant in ("crest_helm", "visor_helm", "horned_cowl"):       # for heroes, and the other side
-        metal = {"crest_helm": rng.pick(["suit_gold", "suit_silver", "suit_red"]),
-                 "horned_cowl": rng.pick(["suit_black", "suit_purple", "suit_orange"]),
-                 "visor_helm": rng.pick(["suit_white", "suit_teal", "suit_silver", "suit_black"])}[variant]
+        metal = {"crest_helm": rng.pick(["hero_gold", "hero_silver", "hero_red"]),
+                 "horned_cowl": rng.pick(["hero_black", "hero_purple", "hero_orange"]),
+                 "visor_helm": rng.pick(["hero_white", "hero_teal", "hero_silver", "hero_black"])}[variant]
         whole = variant == "visor_helm"
         b.merge(_shell(w, 1.15, -w * (0.95 if whole else 0.72), metal, open_front=None if whole else 0.9,
                        open_below=w * 0.12, top=CROWN * 1.06))
@@ -1490,7 +1490,7 @@ def headwear(variant="wizard_hat", seed=0, size=0.16):
                               [(-w * 0.03, y1 * 0.9, z1 * 0.9), (w * 0.03, y1 * 0.9, z1 * 0.9),
                                (w * 0.015, y1 * t1 * 1.13, z1 * t1 * 1.13), (-w * 0.015, y1 * t1 * 1.13,
                                                                              z1 * t1 * 1.13)]],
-                             "suit_white" if metal != "suit_silver" else "suit_teal"))
+                             "hero_white" if metal != "hero_silver" else "hero_teal"))
         elif whole:                     # one wide band of light round the eyes, a breather below it
             arc = [(math.sin(t) * w * 0.61, 0.0, math.cos(t) * w * 0.68) for t in (k * 0.25 - 1.5 for k in range(13))]
             for p, q in zip(arc, arc[1:]):

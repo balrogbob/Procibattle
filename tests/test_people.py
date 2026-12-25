@@ -95,8 +95,8 @@ class ClothesTests(unittest.TestCase):
                 m = figure.build(figure.Spec(style), figure.Look(hair=hair))
                 self.assertTrue(mats(m) <= FOLK, hair)
             for mask in figure.MASKS:
-                m = figure.build(figure.Spec(style), figure.Look(mask=(mask, "suit_red"), hair="long"))
-                self.assertIn("suit_red", mats(m), mask)
+                m = figure.build(figure.Spec(style), figure.Look(mask=(mask, "hero_red"), hair="long"))
+                self.assertIn("hero_red", mats(m), mask)
             for skirt in ("dress", "long_skirt", "gown", "robe"):
                 self.assertAlmostEqual(bounds(figure.build(figure.Spec(style), figure.Look(skirt=skirt)))[0][1], 0.0, 2)
 
