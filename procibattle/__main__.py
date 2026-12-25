@@ -478,6 +478,24 @@ def cmd_weather(args):
     print(f"weather -> {out}")
 
 
+def cmd_people(args):
+    _need_numpy("people")
+    from . import people, pngio, render, texgen
+
+    got = people.crowd(args.count, args.seed, args.setting, args.weather, args.style, args.young, args.old)
+    out = os.path.join(args.out, "people")
+    os.makedirs(out, exist_ok=True)
+    stem = f"{args.setting}_{args.weather}_{args.seed}"
+    with open(os.path.join(out, stem + ".json"), "w", encoding="utf-8") as f:
+        json.dump(got, f)
+    folk = texgen.atlas_image(layout="folk", tile=64)
+    shots = [render.render(people.build(p), folk, 160, 25, 12, centre=(0, 0.95, 0), radius=1.1, shadow="under")
+             for p in got]
+    pngio.write_png(os.path.join(out, stem + ".png"), render.contact_sheet(shots, min(10, len(shots))))
+    print(f"  people/{stem}.json  {len(got)} people in {got[-1]['group'] + 1} groups")
+    print(f"people -> {out}")
+
+
 def cmd_encounters(args):
     _need_numpy("encounters")
     from . import encounters, pngio, registry
@@ -1632,6 +1650,18 @@ def main(argv=None):
     sp.add_argument("--scale", type=int, default=4, help="pixels per cell in the .png")
     sp.add_argument("--out", default="assets")
     sp.set_defaults(func=cmd_nav)
+
+    from . import people
+    sp = sub.add_parser("people", help="a crowd for a place and its weather (.json, .png)")
+    sp.add_argument("setting", nargs="?", default="town", choices=list(people.SETTINGS))
+    sp.add_argument("--count", type=int, default=20, help="how many people")
+    sp.add_argument("--weather", default="clear", choices=people.WEATHERS)
+    sp.add_argument("--style", default="stylized", choices=["realistic", "stylized", "chibi"])
+    sp.add_argument("--young", type=float, default=None, help="share of families with children (0 to 1)")
+    sp.add_argument("--old", type=float, default=None, help="share of older people (0 to 1)")
+    sp.add_argument("--seed", type=int, default=0)
+    sp.add_argument("--out", default="assets")
+    sp.set_defaults(func=cmd_people)
 
     sp = sub.add_parser("encounters", help="enemies, loot, keys and objectives for a level asset (.json, .png)")
     sp.add_argument("asset", help="a level asset, e.g. dungeon/dungeon, tomb/pyramid or walkable/modern")

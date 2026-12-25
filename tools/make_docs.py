@@ -1064,9 +1064,11 @@ def folk_docs():
     shots = [render.render(a.build(v, 0), folk, 120, 35, 28, shadow="under")
              for a in registry.assets("items") for v in a.variants]
     save("items.png", render.contact_sheet(shots, 16))
-    # every archetype, stylized
+    people_docs(folk)
+    # the archetypes of the settings, stylized
     shots = [render.render(a.build(v, 0), folk, 180, 35, 22, shadow="under")
-             for a in registry.assets("characters") if a.name != "body" for v in a.variants]
+             for a in registry.assets("characters") if a.name in ("fantasy", "modern", "western", "cyber")
+             for v in a.variants]
     save("characters.png", render.contact_sheet(shots, 10))
     # each style (rows) with each body (columns): framed alike, so the sizes compare
     shots = []
@@ -1081,6 +1083,34 @@ def folk_docs():
     shots = [render.render(f, folk, 120, 70, 15, centre=(0, 0.85, 0), radius=1.2, shadow="under")
              for name in ("walk", "attack", "die") for f in clips[name]["models"][:10]]
     save("character_clips.png", render.contact_sheet(shots, 10))
+
+
+def people_docs(folk):
+    from procibattle import people
+
+    def lineup(who, cols, name, size=170):
+        """Framed alike, so the heights compare."""
+        save(name, render.contact_sheet([render.render(m, folk, size, 25, 10, centre=(0, 0.95, 0), radius=1.08,
+                                                       shadow="under") for m in who], cols))
+
+    for kit, cols in (("everyday", 12), ("children", 9), ("elders", 6), ("heroes", 8)):
+        a = registry.get(f"characters/{kit}")
+        lineup([a.build(v, 0) for v in a.variants], cols, f"people_{kit}.png")
+    lineup([people.build(p) for args in ((12, 0, "town"), (12, 2, "school"), (12, 0, "station", "rain"))
+            for p in people.crowd(*args)], 12, "people_crowds.png", 150)
+    shots = []
+    for kit, v, names in (("everyday", "hoodie", ("talk", "phone", "read", "cheer", "point", "shrug", "think",
+                                                  "dance")),
+                          ("everyday", "wheelchair", ("walk", "wave", "sit_talk", "clap")),
+                          ("children", "playground", ("skip",)),
+                          ("heroes", "caped", ("hero_pose", "hover", "fly", "landing", "slam"))):
+        c = registry.get(f"characters/{kit}").clips(v, 1)
+        for name in names:
+            models = c[name]["models"]
+            at = [len(models) // 4, len(models) // 2]
+            shots += [render.render(models[k], folk, 130, 40, 10, centre=(0, 0.1 if name in ("fly",) else 0.95, 0),
+                                    radius=1.25, shadow="under") for k in at]
+    save("people_clips.png", render.contact_sheet(shots, 12))
 
 
 def dungeon_docs():

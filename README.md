@@ -219,17 +219,17 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `golf` | `leisure` (8x16) | hole (6), minigolf (13), gear (14), vehicle (3), building (5): see [Fishing and golf](#fishing-and-golf) |
 | `food` | `pantry` (8x16) | produce (22), bakery (11), meal (14, `cooked` raw/cooked/burnt), drink (10), kitchen (12): see [Food](#food) |
 | `vehicles` | `garage` (8x16) | bicycle (5), motorbike (7), truck (10), trailer (6): see [Vehicles and mounts](#vehicles-and-mounts) |
-| `mounts` | `folk` (8x20) | mount (10, `tack` saddle/bareback/pack/harness/barding, `coat`): see [Vehicles and mounts](#vehicles-and-mounts) |
+| `mounts` | `folk` (8x26) | mount (10, `tack` saddle/bareback/pack/harness/barding, `coat`): see [Vehicles and mounts](#vehicles-and-mounts) |
 | `armour` | `hangar` (8x16) | suit (8, `scheme`), weapon (5), dock (3): see [Mechs](#mechs-power-armour-combat-mechs-and-titans) |
 | `mech` | `hangar` (8x16) | walker (9, `scheme`), weapon (5), gantry (3): see [Mechs](#mechs-power-armour-combat-mechs-and-titans) |
 | `titan` | `hangar` (8x16) | colossus (6, `scheme`), wreck (3): see [Mechs](#mechs-power-armour-combat-mechs-and-titans) |
 | `walkable` (titan decks), `titan` | `ship` (8x16) | titan: bridge, war_room, weapons_control, mess_hall, quarters, medbay, head, engineering (`titan`); chair: see [Inside a titan](#inside-a-titan) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
-| `items` | `folk` (8x20) | melee, ranged, shield, magic, tool, consumable, treasure, gear, headwear |
-| `characters` | `folk` (8x20) | fantasy, modern, western, cyber archetypes and a plain body, in three styles |
-| `creatures` | `folk` (8x20) | beast, bug, flyer, slime, undead, humanoid, golem |
-| `fps` | `folk` (8x20) | gun, bow, melee, magic, tool, fists, gear (arms holding a loot weapon) |
-| `gear` | `folk` (8x20) | weapon: pistol, smg, rifle, shotgun, sniper, launcher, melee (params era, rarity, level): see [Loot weapons](#loot-weapons) |
+| `items` | `folk` (8x26) | melee, ranged, shield, magic, tool, resource, consumable, treasure, gear, headwear, everyday, mobility |
+| `characters` | `folk` (8x26) | fantasy, modern, western, cyber, everyday, children, elders, heroes and a plain body, in three styles and any `age`: see [People of every age](#people-of-every-age) |
+| `creatures` | `folk` (8x26) | beast, bug, flyer, slime, undead, humanoid, golem |
+| `fps` | `folk` (8x26) | gun, bow, melee, magic, tool, fists, gear (arms holding a loot weapon) |
+| `gear` | `folk` (8x26) | weapon: pistol, smg, rifle, shotgun, sniper, launcher, melee (params era, rarity, level): see [Loot weapons](#loot-weapons) |
 | `dungeon` | `dungeon` (8x16) | floor, wall, corner, door, stairs, prop, room, dungeon (generated layouts) |
 | `interior` | `dungeon` (8x16) | floor, wall, ceiling, stairs, fireplace, furniture, room, entrance |
 | `walkable` | `rustic` (8x16) | medieval: cottage, townhouse, tavern, smithy, chapel, watch_tower (storeys, stairs, doors) |
@@ -585,9 +585,10 @@ a frieze and linen wrappings.
 
 ![the tomb atlas, textured and flat](docs/tomb_atlas.png)
 
-The `folk` layout (8x20) is for characters, items and creatures: six skin tones (plus green and grey),
-nine hair colours, six faces (realistic, stylized and chibi, each calm and expressive), cloth in
-sixteen colours, denim, plaid, pinstripe, camo, knit, linen, hi-vis, tech suits, leathers and
+The `folk` layout (8x26) is for characters, items and creatures: six skin tones (plus green and grey),
+nine hair colours, six faces (realistic, stylized and chibi, each calm and expressive) and ten more for
+children and elders, cloth in nineteen colours, stripes, spots, flowers and checks, hero suits in eleven
+colours with eight emblems, four prints for children's shirts, denim, plaid, pinstripe, camo, knit, linen, hi-vis, tech suits, leathers and
 fur, chainmail and plate, blades and glowing blades, gems, magic, potions, books, food, coins,
 crests and badges; and for creatures fur in six colours, hide, scales, chitin, slime, wing
 membrane, horn, claws, mouths, eyes, ectoplasm, feathers, rock, moss and ice. The faces are cut-out decals (alpha-masked) laid over the skin, so one face
@@ -2112,9 +2113,16 @@ python -m procibattle kit --kits cyber --assets block --variants downtown --para
 - `consumable`: potions, food, scrolls, books, bottles, medkits, stims and rations;
   `treasure`: coins, piles, gems, gold bars, a ring, a crown, a goblet, a key, an idol, a
   chest (its lid has an `open` clip) and a data chip.
+- `everyday`: a phone, coffee cup, shopping bag, tote bag, handbag, briefcase, umbrella (up or
+  folded), newspaper, camera, bouquet, ice cream, lunchbox, teddy, balloon, toy windmill, gift, ball,
+  clipboard, microphone and a school bag for the back.
+- `mobility`: a walking stick, white cane, crutch and walking frame to hold, and a wheelchair, a sports
+  wheelchair and a pushchair, each with a `seat` socket and a `roll` clip (its `speed` in m/s).
 - `gear`: backpack, quiver and bedroll (on the back), pouch, satchel, canteen, holster and
   sheath (on the hip); `headwear`: hats, hoods, caps, helmets, a circlet, a headset, a visor and
-  goggles, with a `size` param (the head's width) so they fit any head.
+  goggles; sun, bucket, bobble and party hats, a flat cap, a headscarf, a turban, a rain hood, a hair bow,
+  headphones, earmuffs, a bike helmet, glasses, round glasses and sunglasses; and a crested helm, a visor
+  helm and a horned cowl for heroes and villains. All have a `size` param (the head's width) so they fit any head.
 
 Held items have a `grip` socket (their +Y runs from the hand toward the blade or head) and a
 `hold` in their meta that tells a figure how to hold them; shields also have an `arm` socket,
@@ -2134,7 +2142,7 @@ spine, chest, neck, head, and the arms and legs in three parts each), dressed an
 - The seed picks the details: colours, hair style and colour, beards, which hat, which weapon,
   extras (belts, capes, tabards, coats, aprons, pauldrons, ties, scarves, badges, pads and
   more). `skin`, `hair`, `hair_colour` and `face` (calm or expressive) fix them, and
-  `armed=false` leaves the weapons and shield behind.
+  `armed=false` leaves the weapons and shield behind. `age` is in [People of every age](#people-of-every-age).
 - **Sockets**: `hand_r`, `hand_l` (an item's `grip`), `arm_l`, `arm_r` (a shield's `arm`),
   `head` and `eyes` (headwear), `back`, `hip_l`, `hip_r` (gear), `overhead` (a marker or name
   tag) and `base`. A hand's hold follows its item: one-handed weapons at the ready, staffs, torches
@@ -2195,13 +2203,84 @@ model = figure.build(spec, look)
 clips = figure.clips(model, figure.BASE_CLIPS + ["wave"])
 ```
 
-![every archetype, stylized](docs/characters.png)
+![the fantasy, modern, western and cyber archetypes, stylized](docs/characters.png)
 
 ![realistic, stylized and chibi (rows) with each body shape (columns)](docs/character_styles.png)
 
 ![a knight's walk, attack and death](docs/character_clips.png)
 
 ![items](docs/items.png)
+
+### People of every age
+
+![people in everyday clothes](docs/people_everyday.png)
+
+Every character but the plain `body` has an `age`: toddler, child, teen, adult or elder. `default`
+is the archetype's own. Ages have their own proportions (a toddler is four heads tall, a child's
+limbs are shorter), faces, hair and gait: elders stoop a little and take shorter steps. A seed
+keeps its clothes at any age. Those under age never carry weapons, whatever `armed` says, and
+have no attack, hit or die clips. They get wave, cheer, skip and sit instead.
+
+- **`characters/everyday`** (37): tshirt, hoodie, denim and leather jackets, smart_casual, suit, blouse
+  and skirt, summer and evening dresses, dinner jacket, beach, winter coat, puffer jacket, raincoat, cardigan,
+  dungarees, tracksuit, gym, pyjamas, festival, hiker, cyclist, shopper, commuter, student, teacher,
+  barista, courier, reporter, singer, headscarf, turban, wheelchair, wheelchair_athlete, prosthetic_leg,
+  prosthetic_arm and white_cane.
+- **`characters/children`** (18): toddler, schoolchild, playground, stripes, dungarees, hoodie, summer_dress,
+  raincoat, snow_day, footballer, party, dress_up (a cape and a mask), pyjamas, wheelchair, teenager, and
+  village, frontier and neon_city for the other settings.
+- **`characters/elders`** (12): cardigan, walking_stick, walking_frame, overcoat, housecoat, best_suit,
+  gardener, angler, active, wheelchair, village_elder and frontier.
+- **`characters/heroes`** (16): caped, masked, speedster, powerhouse, flyer, elemental, gadgeteer,
+  mystic, armoured, street and veteran heroes, and the mastermind, overlord, trickster, brute and
+  henchperson they face. The seed picks a colour scheme with its emblem. All the suits and emblems are
+  invented.
+
+![children and teenagers](docs/people_children.png)
+
+![elders](docs/people_elders.png)
+
+![heroes and villains](docs/people_heroes.png)
+
+`figure.Look` has the new parts for figures of your own: hair (fringe, swept, curly, afro, wavy,
+braids, pigtails, dreads, cornrows, undercut, balding), skirts (`dress`, `long_skirt`, `gown`), extras
+(jacket, lapels, hoodie, puffer, dungarees, trunks, gauntlets, boot_cuffs, utility_belt, high_collar,
+necklace, lanyard, watch), `eyewear`, `mask=("domino", "suit_red")` (or cowl or full), `emblem`, `socks`,
+`sole`, `sandals` and `prosthetics=("arm_l",)`.
+
+**Clips.** `figure.PEOPLE_CLIPS` are talk, sit_talk, phone, read, cheer, clap, point, shrug, think,
+dance and skip. `figure.HERO_CLIPS` are hero_pose, hover, fly (lying forward, the origin at the
+hips), dash, landing (out of the sky onto one knee), blast and slam; the last three carry `contact`,
+the frame when it lands. `figure.clips_for(age, kinds)` keeps the clips that suit an age.
+
+![what people do, and what heroes do](docs/people_clips.png)
+
+**Wheelchairs.** `figure.seat_in(model, chair)` sits a figure in an `items/mobility` wheelchair
+and keeps it as one model. All of its clips then play seated; walk and run push the wheels round,
+with the `speed` they really roll at.
+
+**Crowds.** `people.crowd` picks who is about in a place, dressed for its weather: families whose
+children share a skin tone with the grown-up they are with, groups of friends, and people on their own.
+Each person is a plain dict with the asset, variant, seed and params to build, an `age`, a `clip`
+that suits them, their `group` and whether they walk about. Nobody in a crowd is armed.
+
+- Settings: town, station, office, park, beach, school, gym, festival, party, garden, village,
+  frontier and neon. Weathers: clear, hot, rain and snow.
+- `young` and `old` change the share of families and of elders.
+
+```python
+from procibattle import people, registry
+for p in people.crowd(12, seed=3, setting="station", weather="rain"):
+    model, clip = people.build(p), people.clips(p)[p["clip"]]
+gran = registry.build("characters/fantasy", "mage", 2, age="elder")
+```
+
+```sh
+python -m procibattle people station --weather rain --count 20 --seed 3
+python -m procibattle kit --kits characters --assets everyday,children,elders --formats glb
+```
+
+![a town on a clear day, a school, and a station in the rain](docs/people_crowds.png)
 
 ### Work: resources, skills, tools and activities
 
@@ -6031,6 +6110,8 @@ their personality: cheerful, gruff, nervous, pompous, weary or mysterious.
 `procibattle.portraits` turns a character model into a bust for a dialogue box. The moods
 are neutral, happy, angry, sad, surprised, worried, smug and thinking. Each repaints the face
 tiles with matching brows, eyes and mouth, in all three styles. Functions:
+
+Children and elders keep their own faces in every mood.
 
 - `portrait(model, atlas, mood, size)`: a framed bust on a backdrop tinted for the mood. It
   frames the face, so hats and helmets don't throw it off.

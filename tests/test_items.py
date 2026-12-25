@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from procibattle import assembly as asm
-from procibattle import atlas, folktex, registry, texgen
+from procibattle import atlas, registry, texgen
 from procibattle.kits import items
 from procibattle.texgen import _rng
 
@@ -23,9 +23,9 @@ class FolkAtlasTests(unittest.TestCase):
         self.assertEqual(set(FOLK.colours), set(FOLK.slots))
 
     def test_faces_are_cutouts_with_eyes(self):
-        self.assertEqual(set(FOLK.cutout), set(atlas.FACES))
+        self.assertEqual(set(FOLK.cutout), set(atlas.FACES + atlas.EMBLEMS + atlas.PRINTS))
         for name in atlas.FACES:
-            tile = folktex.PAINTERS[name](64, _rng("atlas", "folk", 0, name))
+            tile = texgen.painter_for(name)(64, _rng("atlas", "folk", 0, name))
             with self.subTest(face=name):
                 self.assertEqual(tile.shape, (64, 64, 4))
                 alpha = tile[..., 3]
