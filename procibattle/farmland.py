@@ -861,17 +861,24 @@ class Farm:
 
     def sleep(self, days=1):
         """On to a morning: tomorrow's, or some days off. Hands work on through the evening first."""
+        for _ in self.night(days):
+            pass
+
+    def night(self, days=1):
+        """sleep(), a little at a time: a generator, for a game that has to go on drawing."""
         for u in self.units.values():
             u.v, u.on = 0.0, u.on and u.hand is not None
         for _ in range(4000):                               # what's left of the light, for whoever's at work
             if not any(u.hand for u in self.units.values()) or self.hour >= 21 or self.hour < MORNING:
                 break
             self.step(0.1)
+            yield
         for u in self.units.values():
             self.dismiss(u)
         goal = (self.day + days if self.hour >= MORNING or days > 1 else self.day)
         while self.day < goal or self.hour < MORNING:
             self._pass(1.0 if self.day < goal else max(0.05, min(1.0, MORNING - self.hour)))
+            yield
         self.hour = max(self.hour, MORNING)
 
     # -- what's to sell
@@ -1093,6 +1100,17 @@ class Farm:
         return next((k for k, (a, b, r) in self.land.spots.items() if math.hypot(x - a, z - b) < r), "")
 
     # -- time
+
+    def keep_straight(self, unit=None):
+        """How to steer to stay along the rows of the field you're in, or straight across them: 0 when you're nowhere
+        near either, or not in a field."""
+        u = unit or self.units[self.at]
+        f = self.field_at(u.x, u.z, 3)
+        if f is None or u.v <= 0:
+            return 0.0
+        off = u.yaw - f.turn
+        off -= round(off / (math.pi / 2)) * math.pi / 2
+        return max(-1.0, min(1.0, 2.2 * off)) if abs(off) < 0.3 else 0.0
 
     def step(self, dt, throttle=0.0, steer=0.0):
         """A moment of it all: at most a tenth of a second at a time."""

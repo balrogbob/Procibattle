@@ -132,6 +132,18 @@ class TestMachines(unittest.TestCase):
             farm.step(DT, -1.0, 0.0)
         self.assertLess(t.v, -1)
 
+    def test_keeping_straight(self):
+        farm = farmland.Farm(1)
+        t, f = farm.units[farm.at], farm.fields[0]
+        farm.unhitch()
+        t.x, t.z = f.world(4, -14)
+        t.yaw = f.turn + 0.25
+        for _ in range(100):
+            farm.step(DT, 0.6, farm.keep_straight())
+        self.assertLess(abs(t.yaw - f.turn), 0.02)
+        t.yaw = f.turn + 0.7
+        self.assertEqual(farm.keep_straight(), 0)
+
     def test_a_trailer_follows_and_folds_no_further_than_it_should(self):
         farm = farmland.Farm(1)
         t = farm.units[farm.at]
