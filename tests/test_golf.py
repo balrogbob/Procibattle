@@ -2,6 +2,7 @@
 
 import json
 import math
+import random
 
 import numpy as np
 import pytest
@@ -253,6 +254,35 @@ def test_minigolf_rounds():
             r.step(1 / 30)
     assert ("gave_up", 7) in r.pop_events() and r.turn == 1
     assert G.Round.load(r.save()).course.theme == c.theme
+
+
+@pytest.mark.parametrize("mini", (False, True))
+def test_a_round_followed_from_elsewhere(mini):
+    """Two copies of a round: one plays, the other sees the same strokes and is told how each ended."""
+    def make():
+        c = G.mini_course(4) if mini else G.course(5, "links", 3)
+        return G.Round(c, [G.Player("a", "steady"), G.Player("b", "casual")])
+    r, copy = make(), make()
+    rng = random.Random(3)
+    for n in range(300):
+        if r.state == "card":
+            assert copy.state == "card" and [p.scores for p in r.players] == [p.scores for p in copy.players]
+            if n > 60 or r.k + 1 >= len(r.course):
+                break
+            r.next_hole()
+            copy.next_hole()
+        shot = (r.suggest(), rng.uniform(0.3, 1.0), r.bearing() + rng.gauss(0, 0.2), rng.uniform(-1, 1))
+        copy.hold, copy.t = True, r.t
+        r.strike(*shot)
+        copy.strike(*shot)
+        while r.state == "moving":
+            r.step(1 / 60)
+        while copy.state == "moving":
+            copy.step(1 / 24)                                   # (another frame rate)
+        assert copy.state == "held"
+        copy.settle(*r.fell)
+        assert r.save() == copy.save()
+    assert n > 10
 
 
 def test_score_names():
