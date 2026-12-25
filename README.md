@@ -6775,6 +6775,10 @@ band.settle(b)                              # pay, experience, wounds, and the n
 * A mission can say more: `"foes"` names who's there, in the order of `field.posts` (a kind, or a dict with its `level`,
   `title` and `boss`), `"waves"` who comes later (`[[3, ["wolf", "wolf"]], ...]`), and `"limit"` how many rounds there
   are. `b.join("wolf", cell)` brings somebody in mid-fight, on either side.
+* Two bands can fight each other: `Battle(mission, company(picks, level), field=Field.even(theme, seed),
+  rivals=company(others, level, 1))`. `Field.even` makes ground that's as good from either end, `company` a band for
+  one battle from `[{"cls": "mage", "skills": ["blink"]}, ...]`, and `b.side` says whose turn it is; each ends its own
+  with `b.end_turn()`, and nobody calls `foe_step`.
 * `Bot(b).turn()` plays your side. `b.to_dict()` saves a fight in the middle, `band.to_dict()` the band.
 
 ## Stealth

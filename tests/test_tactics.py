@@ -375,3 +375,87 @@ def test_what_foes_look_like_exists():
     from procibattle import registry
     for k, f in T.FOES.items():
         assert f["asset"][1] in registry.get(f["asset"][0]).variants, k
+
+
+# --------------------------------------------------------------------------- two bands against each other
+
+
+def rivals(seed=2, theme="meadow", level=4):
+    picks = [{"cls": c} for c in ("knight", "archer", "mage", "rogue")]
+    return T.Battle(dict(kind="rout", level=level, seed=seed, theme=theme, limit=20), T.company(picks, level, 1),
+                    field=T.Field.even(theme, seed), rivals=T.company(picks, level, 2))
+
+
+def test_even_ground_is_the_same_from_either_end():
+    for theme in T.THEMES:
+        for seed in range(4):
+            f = T.Field.even(theme, seed)
+
+            def turn(c, f=f):
+                return f.w - 1 - c[0], f.d - 1 - c[1]
+            assert f.posts == [turn(c) for c in f.starts]
+            assert {turn(c): t["kind"] for c, t in f.things.items()} == {c: t["kind"] for c, t in f.things.items()}
+            assert all((f.h(c), f.on(c)) == (f.h(turn(c)), f.on(turn(c))) for c in f._cells())
+            assert set(f.posts) <= set(f.spread(f.starts[0]))
+            assert f.ascii() == T.Field.even(theme, seed).ascii()
+
+
+def test_a_company_for_one_battle():
+    band = T.company([{"cls": "mage", "skills": ["blink"]}, {"cls": "bard"}], 5, 3)
+    assert band[0].skills == ["spark", "firebolt", "blink", "frost"] and len(band[1].skills) == 4
+    assert band[0].title != band[1].title
+    for bad in ([], [{"cls": "wolf"}], [{"cls": ["mage"]}], [{"cls": "mage", "skills": ["blink"] * 2}],
+                [{"cls": "mage", "skills": ["guard"]}], [{"cls": "mage", "skills": ["blink", "gust", "frost"]}],
+                [{"cls": "mage"}] * 7, "mage"):
+        with pytest.raises((ValueError, TypeError)):
+            T.company(bad, 5)
+    for level in (0, 99, 2.5, True, None):
+        with pytest.raises(ValueError):
+            T.company([{"cls": "mage"}], level)
+
+
+def test_rivals_take_turns():
+    b = rivals()
+    assert all(u.awake for u in b.units) and (len(b.heroes()), len(b.heroes(1))) == (4, 4)
+    theirs = b.heroes(1)[0]
+    far = next(c for c in b.reach(theirs) if c != theirs.at)
+    assert not b.move(theirs, far)                              # it isn't their turn
+    b.end_turn()
+    assert (b.side, b.round) == (1, 1)
+    assert b.move(theirs, far) and b.undo(theirs)
+    ours = b.heroes()[0]
+    assert not b.move(ours, next(c for c in b.reach(ours) if c != ours.at))
+    b.end_turn()
+    assert (b.side, b.round) == (0, 2)
+
+
+def test_rivals_fight_it_out_the_same_at_both_ends():
+    for seed, theme in enumerate(list(T.THEMES)[:4]):
+        a = rivals(seed, theme)
+        b = T.Battle.from_dict(json.loads(json.dumps(a.to_dict())))
+        for _ in range(60):
+            if a.over:
+                break
+            T.Bot(a).turn()
+            T.Bot(b).turn()
+            assert json.dumps(a.to_dict()) == json.dumps(b.to_dict())
+            b = T.Battle.from_dict(json.loads(json.dumps(b.to_dict())))
+        assert a.over and (a.round > a.limit or bool(a.heroes()) == a.won)
+
+
+def test_how_rivals_can_end_it():
+    for side in (0, 1):
+        b = rivals()
+        b.give_up(side)
+        assert (b.over, b.won) == (True, side == 1)
+    b = rivals()                                                # out of time: whoever's in better shape
+    b.heroes()[0].hp = 1
+    for _ in range(2 * b.limit):
+        b.end_turn()
+    assert (b.over, b.won) == (True, False)
+    b = rivals()                                                # everybody at once: whoever's turn it was
+    for u in b.units[1:]:
+        u.down = True
+    b.units[0].hp = 1
+    b._hurt(b.units[0], 5)
+    assert (b.over, b.won) == (True, True)
