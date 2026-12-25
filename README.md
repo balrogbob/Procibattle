@@ -6663,6 +6663,9 @@ for e in sea.pop_events():                             # ("took", find), ("log",
   canisters left by a lost survey boat lead from wreck to wreck, and `advice()` says what's most worth doing next.
 - **The big octopus** at the deeper wrecks comes for a light. It lets go of a boat that is dark and still.
 - **`Pilot`** takes a boat anywhere by itself, or home to a dock (`Pilot.home(sea, "reach")`).
+- **A sea to your own plan**: `Sea(3, plan)`, where `plan` has any of `PLAN`'s parts: the wrecks (`WRECK`: what they
+  are, where they lie, what's written in a canister there), where the bases are, the boats and gear you begin with, the
+  coins, the hour and the sorts of job there are. `problems(plan)` says what's wrong with one.
 
 ## Railways that run
 

@@ -120,6 +120,58 @@ class TestSea(unittest.TestCase):
             self.assertIn(B.variant, registry.get("undersea/sub").variants)
 
 
+PLAN = {"wrecks": [{"title": "Old Tin Whistle", "kind": "tug", "at": [-60, -200], "letter": "Gone to lunch."},
+                   {"title": "Marigold", "kind": "yacht", "at": [120, -380], "known": True},
+                   {"title": "The Sulk", "kind": "brig", "at": [300, 250], "guard": True, "letter": "Mind the arms."}],
+        "bases": {"reach": [-150, -420]}, "start": "green", "boats": ["drayhorse", "whelk"], "gear": {"hull": 1},
+        "coins": 400, "hour": 12, "work": ["carry", "photo"], "shop": False}
+
+
+class TestPlan(unittest.TestCase):
+    def test_a_sea_of_your_own(self):
+        self.assertEqual(fathoms.problems(PLAN), [])
+        sea = fathoms.Sea(3, PLAN)
+        self.assertEqual([(s.name, s.kind, s.log, bool(s.guard)) for s in sea.sites],
+                         [("Old Tin Whistle", "tug", 1, False), ("Marigold", "yacht", 0, False),
+                          ("The Sulk", "brig", 2, True)])
+        self.assertEqual((sea.sites[0].x, sea.sites[0].z, sea.bases["reach"][0]), (-60, -200, -150))
+        self.assertEqual((sea.at, sea.boat, sea.coins, round(sea.clock)), ("green", "drayhorse", 400, 12))
+        self.assertEqual(sea.limit, 300)
+        self.assertNotIn("harrow", sea.bases)
+        self.assertEqual({j.kind for js in sea.offers.values() for j in js} - {"carry", "photo"}, set())
+        self.assertFalse(sea.buy("hull"))
+        self.assertEqual(sea.advice()[0], "")
+        sea.undock()
+        self.assertIn("Marigold", sea.advice()[0])
+        whistle = sea.sites[0]
+        put(sea, whistle.x, whistle.z)
+        for f in [f for f in whistle.finds if f.kind == "canister"]:
+            grab(sea, f)
+        self.assertEqual(sea.logs, [1])
+        self.assertEqual(sea.letters[1], ("Old Tin Whistle", "Gone to lunch."))
+        again = fathoms.Sea.from_dict(json.loads(json.dumps(sea.to_dict())))
+        self.assertEqual([s.name for s in again.sites], [s.name for s in sea.sites])
+        self.assertEqual((again.logs, again.bases, again.shop), (sea.logs, sea.bases, False))
+
+    def test_without_the_story(self):
+        a, b = fathoms.Sea(5), fathoms.Sea(5, {"story": False})
+        self.assertEqual(len(b.sites), len(a.sites))
+        self.assertFalse(any(s.log for s in b.sites))
+        self.assertNotIn("harrow", b.bases)
+
+    def test_what_is_wrong_with_a_plan(self):
+        w = {"title": "A", "kind": "tug", "at": [0, 0]}
+        for plan, words in (({"start": "harrow"}, "start"), ({"boats": []}, "boats"), ({"gear": {"hull": 9}}, "gear"),
+                            ({"gear": {"sails": 1}}, "gear"), ({"coins": -1}, "coins"), ({"work": ["nap"]}, "work"),
+                            ({"bases": {"attic": [0, 0]}}, "attic"), ({"wrecks": [dict(w, kind="bus")]}, "kind"),
+                            ({"wrecks": [w, dict(w, at=[300, 0])]}, "name of its own"),
+                            ({"wrecks": [w, dict(w, title="B", at=[60, 0])]}, "too near A"),
+                            ({"wrecks": [w], "bases": {"pit": [100, 0]}}, "too near Pennywhistle Pit"),
+                            ({"wrecks": [dict(w, at=[600, 0])]}, "edge")):
+            self.assertTrue(any(words in p for p in fathoms.problems(plan)), (plan, fathoms.problems(plan)))
+        self.assertEqual(fathoms.problems({}), [])
+
+
 class TestBoat(unittest.TestCase):
     def test_steering(self):
         sea = out()
