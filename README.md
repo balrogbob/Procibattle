@@ -3238,6 +3238,9 @@ a `ValueError` that says why. `track.corners` has a generated track's corners, t
 - `Driver` steers a car along the racing line, brakes for corners and pulls out to pass.
 - `Race` counts laps, sectors, best laps and places, and keeps cars apart. Its events are
   `sector`, `lap`, `best`, `finish`, `hit` and `wrong_way`.
+- For a race over a network, each program drives its own cars and sends `racer.state()` about 15 times a
+  second; the others have a `FarRacer` for each of them, `tell(time, state)` it, and set its `clock` to the race's
+  time. It moves on smoothly between words, and `take_over(far)` makes it a car of ours when its driver leaves.
 - `race_field(track, n)` puts n cars on the grid: the first one for the player, the rest with AI
   drivers.
 - `locate(pos)` gives the distance along the track and the offset from the centreline.
@@ -6373,7 +6376,8 @@ for e in r.pop_events():                                  # ("bounce", "fairway"
   back and a block that slides across.
 - **`Round`** takes one to four players: the furthest from the pin plays next (at minigolf each plays the hole
   out), water and out of bounds cost a stroke and a drop, and a hole is given up in the end. `preview()` is a
-  shot's path, `save()` and `Round.load()` keep a round between shots.
+  shot's path, `save()` and `Round.load()` keep a round between shots. `hold` and
+  `settle(how, x, z)` follow a round played elsewhere, whose own program says how each shot ended (`fell`).
 - **`plan(r)`** picks a shot: it tries clubs and landing places against the real physics, reads greens by putting in
   its head, and waits for the windmill. `think(r)` is the same a few milliseconds at a time. How well it is then
   hit depends on the player: `casual`, `steady` or `sharp`.

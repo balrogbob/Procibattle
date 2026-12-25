@@ -1,5 +1,6 @@
 """procibattle.racetrack and the racing kit: layouts, the racing line, cars, AI races and the track models."""
 
+import json
 import math
 
 import numpy as np
@@ -295,3 +296,44 @@ def test_scenery_stands_on_the_land():
         if p["role"] in ("tree", "marshal", "billboard"):
             x, y, z = p["pos"]
             assert abs(y - t.ground([(x, z)])[0]) < 0.02
+
+
+def test_a_race_between_two_programs():
+    """Two copies of a race, each driving one car and hearing of the other's 15 times a second, a tenth of a second
+    late: both see nearly the same, and agree on how it ended."""
+    t = RT.Track("kart", 3)
+    grid = t.grid(2)
+    ends = []
+    for me in (0, 1):
+        cars = [(RT.Racer if k == me else RT.FarRacer)(t, "kart", *grid[k]) for k in (0, 1)]
+        ends.append((RT.Race(t, cars, laps=1), RT.Driver(t, cars[me], skill=(0.98, 0.86)[me], seed=me)))
+    post, dt, off = [], 1 / 60, []
+    for n in range(60 * 150):
+        now = n * dt
+        for me, (race, driver) in enumerate(ends):
+            race.racers[me].control(*driver.drive())
+            if n % 4 == 0:
+                post.append((now + 0.1, now, 1 - me, json.loads(json.dumps(race.racers[me].state()))))
+            race.racers[1 - me].clock = now
+        while post and post[0][0] <= now:
+            _, then, to, state = post.pop(0)
+            ends[to][0].racers[1 - to].tell(then, state)
+        for race, _ in ends:
+            race.step(dt)
+        if 1.0 < now < 25:
+            for me in (0, 1):
+                a, b = ends[me][0].racers[1 - me], ends[1 - me][0].racers[1 - me]
+                off.append(math.hypot(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]))
+        if all(race.over for race, _ in ends):
+            break
+    assert all(race.over for race, _ in ends), [r.state() for r, _ in ends[0][0].racers]
+    worst = sorted(off)[int(len(off) * 0.99)]
+    assert np.mean(off) < 0.5 and worst < 2.0, (np.mean(off), worst)
+    assert [r.place for r in ends[0][0].racers] == [r.place for r in ends[1][0].racers] == [1, 2]
+    assert ends[0][0].best == pytest.approx(ends[1][0].best, abs=0.01)
+    far = ends[0][0].racers[1]
+    assert far.finished == pytest.approx(ends[1][0].racers[1].finished, abs=0.01)
+    for _ in range(300):                                            # nothing more is heard: it stops, and is lost
+        far.step(dt)
+    mine = RT.take_over(far)
+    assert far.lost and far.speed < 0.01 and not mine.far and mine.laps == 1 and np.allclose(mine.pos, far.pos)
