@@ -6626,6 +6626,41 @@ print(farm.date(), farm.advice(), farm.pop_events())      # ("worked", field, jo
 - **The market**: prices drift, and fall when you sell a lot at once; people ask for things and pay well; the store
   waits for a better day. Cows give milk by how much hay they get. `to_dict()` and `from_dict()` keep it all.
 
+
+## Submarines and salvage
+
+`procibattle.fathoms` is a submarine game's rules with nothing drawn: a sea made from a seed, from a sunny shelf down to
+a trench, with wrecks to strip, animals to photograph, jobs to do and bases to dock at. The
+[underwater kits](#underwater-bases) and `walkable/seabase` have the models.
+
+```python
+from procibattle import fathoms
+sea = fathoms.Sea(seed=3)                              # docked at Tillet Reach, in the smallest boat
+sea.undock()
+sea.step(1 / 30, throttle=1.0, steer=0.2, rise=-0.5)   # steer: 1 is hard right; rise: -1 is straight down
+sea.ping()                                             # sonar: what's about goes on the chart
+sea.step(1 / 30, work=True)                            # the arms, on whatever sea.reach() says is in reach
+sea.snap()                                             # a photograph of the animal ahead
+if sea.berth():                                        # slow, and close to a dock
+    sea.dock()
+    sea.sell()
+for e in sea.pop_events():                             # ("took", find), ("log", n), ("creak", metres)...
+    print(sea.advice(), e)
+```
+
+- **The sea** is 1,280 metres each way (`ground.at(x, z)` is its floor). `sites` are eleven wrecks with their `finds`,
+  `bases` four bases with level ground under them, `vents` hot springs that push a boat up, `wild` what lies about by
+  itself, and `shoals` the 22 kinds of animal, whose places (`animals(shoal)`) are a sum of the time and need no stepping.
+- **`BOATS`** are four, each with its speed, arms, hold and the depth it was built for. Below that the hull suffers. The
+  battery and the air run down, and a dock or the surface puts them right. A boat in trouble comes up by itself and is
+  towed home for a fee.
+- **Salvage.** Small things go in the hold with the arms, heavy ones need a lift bag and shut ones the cutting torch.
+  Every base pays its own prices.
+- **Jobs** to carry, photograph, sample, mend, listen and fetch are always within what your hull will bear. Seven
+  canisters left by a lost survey boat lead from wreck to wreck, and `advice()` says what's most worth doing next.
+- **The big octopus** at the deeper wrecks comes for a light. It lets go of a boat that is dark and still.
+- **`Pilot`** takes a boat anywhere by itself, or home to a dock (`Pilot.home(sea, "reach")`).
+
 ## Railways that run
 
 `procibattle.railroad` is a train game's rules with nothing drawn: a ring of line made from a seed, points, signals and

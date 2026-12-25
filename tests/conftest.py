@@ -22,7 +22,7 @@ SECONDS = {"test_school.py::BuildTest": 173, "test_orbital.py::BuildTest": 91, "
            "test_works.py::EveryAssetTests": 18, "test_alien.py::SpeciesTests": 17, "test_megablock.py::PlanTest": 16,
            "test_modern.py::BuildingTest": 16, "test_pennant.py::SailTests": 16, "test_kits.py::CityTests": 16,
            "test_railway.py::EveryAssetTests": 16, "test_railroad.py::DutyTests": 15,
-           "test_farmland.py::TestYears": 15}
+           "test_farmland.py::TestYears": 15, "test_fathoms.py::TestSea": 10}
 USUAL = 1.3
 
 
