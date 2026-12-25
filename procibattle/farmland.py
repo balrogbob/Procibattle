@@ -167,7 +167,7 @@ FIELD = {
     "title": "Field", "side": "yard", "at": 70, "across": 30, "along": 40, "price": 0, "start": "stubble",
     "grown": None}
 VERGE = 24.0                        # from the middle of the lane to the edge of a field
-APART = 20.0                        # and from one field to the next
+APART = 17.0                        # and from one field to the next
 ACROSS, ALONG = (14, 100), (16, 110)                        # the sizes a field can be
 MOST_FIELDS, MOST_CELLS = 9, 30000
 REACH = {"yard": ((-110.0, -42.0), (47.0, 162.0)), "far": ((-110.0, 162.0),)}   # where there's room, up the lane
