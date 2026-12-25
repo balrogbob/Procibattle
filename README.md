@@ -6625,6 +6625,9 @@ print(farm.date(), farm.advice(), farm.pop_events())      # ("worked", field, jo
   `Carter` if there's a trailer on, who empties the harvester as it works and carts the grain or the bales home.
 - **The market**: prices drift, and fall when you sell a lot at once; people ask for things and pay well; the store
   waits for a better day. Cows give milk by how much hay they get. `to_dict()` and `from_dict()` keep it all.
+- **A farm to your own plan**: `Farm(3, plan)`, where `plan` has any of `PLAN`'s parts: the fields either side of the
+  lane (`FIELD`: where, how big, what they cost and what's on them), the machines in the yard, the coins, the season it
+  starts in, the crops there are, the weather and how fast the days go. `problems(plan)` says what's wrong with one.
 
 
 ## Submarines and salvage

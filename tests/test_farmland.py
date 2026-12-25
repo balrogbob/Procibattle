@@ -82,6 +82,59 @@ class TestLand(unittest.TestCase):
                 self.assertAlmostEqual(float(land.height(0, z)), 0, 6)
             self.assertGreater(len(land.props), 120)
 
+    def test_a_plan_of_your_own(self):
+        plan = {"fields": [{"title": "The Strip", "side": "yard", "at": 80, "across": 16, "along": 60},
+                           {"title": "Big Side", "side": "far", "at": 0, "across": 100, "along": 90, "price": 900,
+                            "start": "wheat", "grown": 1.0},
+                           {"title": "Low End", "side": "yard", "at": -76, "across": 40, "along": 60,
+                            "start": "grass"}],
+                "machines": ["utility", "cultivator", "planter"], "season": "autumn", "coins": 50, "herd": 3,
+                "crops": ["maize", "wheat"], "weather": "dry", "pace": 15.0}
+        self.assertEqual(farmland.problems(plan), [])
+        farm = farmland.Farm(4, plan)
+        land = farm.land
+        self.assertEqual((farm.season, farm.days, farm.coins, farm.herd), ("autumn", 0, 50, 3))
+        self.assertEqual([f.owned for f in farm.fields], [True, False, True])
+        self.assertEqual(farm.fields[1].state(), "Wheat, ripe")
+        self.assertEqual(farm.fields[2].state(), "Grass, fit to mow")
+        self.assertEqual(farm.units[farm.at].name, "utility")
+        self.assertEqual(farm.units[farm.units[farm.at].towing].name, "cultivator")
+        self.assertEqual(farm.sows(farm.find("planter")), ["maize"])
+        self.assertIn("combine", farm.offers())
+        self.assertNotIn("beet_harvester", farm.offers())
+        for f in farm.fields:                               # clear of everything, and with a way in
+            for u in np.linspace(-1, 1, 9):
+                for v in np.linspace(-1, 1, 9):
+                    self.assertEqual(land.push(*f.world(u * f.w / 2, v * f.l / 2), 1.2), (0, 0), (f.title, u, v))
+            way = 1 if f.x < 0 else -1
+            for k in range(18):
+                self.assertLess(math.hypot(*land.push(*f.world(way * (f.w / 2 + k), 0), 1.6)), 1e-6, (f.title, k))
+        hour = farm.hour
+        farm.step(0.1)
+        self.assertAlmostEqual(farm.hour - hour, 0.1 / 15)
+        farm.sell("wheat", 2.5)
+        farm.sleep()
+        again = farmland.Farm.from_dict(farm.to_dict())
+        self.assertEqual([(f.title, f.w, f.l, f.owned) for f in again.fields],
+                         [(f.title, f.w, f.l, f.owned) for f in farm.fields])
+        self.assertEqual((again.days, again.pace, again.tally["sold"]), (1, 15.0, {"wheat": 2.5}))
+
+    def test_what_is_wrong_with_a_plan(self):
+        field = {"title": "A", "side": "far", "at": 0, "across": 30, "along": 40}
+        for plan, words in (({"season": "monsoon"}, "season"), ({"machines": []}, "machines"),
+                            ({"machines": ["plough"]}, "drive"), ({"crops": ["tea"]}, "crops"),
+                            ({"crops": ["wheat"], "machines": ["classic", "planter"]}, "planter"),
+                            ({"coins": -1}, "coins"), ({"fields": []}, "fields"),
+                            ({"fields": [dict(field, price=5)]}, "yours"),
+                            ({"fields": [field, dict(field, at=100)]}, "name of its own"),
+                            ({"fields": [field, dict(field, title="B", at=50)]}, "within"),
+                            ({"fields": [dict(field, side="yard")]}, "yard"),
+                            ({"fields": [dict(field, at=160)]}, "edge"),
+                            ({"fields": [dict(field, across=300)]}, "across"),
+                            ({"fields": [dict(field, start="tarmac")]}, "start")):
+            self.assertTrue(any(words in p for p in farmland.problems(plan)), (plan, farmland.problems(plan)))
+        self.assertEqual(farmland.problems({}), [])
+
     def test_everything_on_it_can_be_built(self):
         for asset, variant in {p[:2] for p in farmland.Land(2).props}:
             self.assertIn(variant, registry.get(asset).variants, asset)
