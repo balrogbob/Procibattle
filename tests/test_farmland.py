@@ -1,8 +1,10 @@
 """The farming rules: every machine at its work, the seasons, the market, and a farm run by its hands for two years."""
 
+import base64
 import json
 import math
 import unittest
+import zlib
 
 import numpy as np
 
@@ -483,6 +485,82 @@ class TestMarket(unittest.TestCase):
         coins = back.coins
         back.step(DT)
         self.assertEqual((back.coins, back.pop_events()), (coins, []))
+
+
+class TogetherTest(unittest.TestCase):
+    def test_coming_and_going(self):
+        farm = farmland.Farm(3)
+        first = farm.units[farm.at]
+        u = farm.visit("ann")
+        self.assertTrue(u.guest and u.drives and u is not first)        # there's one tractor: she's brought her own
+        self.assertIs(farm.visit("ann"), u)
+        spare = farm.deliver("utility")
+        self.assertIs(farm.visit("ben"), spare)
+        self.assertFalse(farm.take("ben", u))
+        self.assertFalse(farm.take("ben", first))
+        self.assertFalse(farm.give_back(spare))                         # he's in it
+        self.assertFalse(farm.give_back(u))
+        plough = farm.units[first.towing]
+        farm.coins = 1000
+        self.assertFalse(farm.fetch(plough, u))                         # nor is a plough taken from behind anybody
+        farm.unhitch(first)
+        self.assertTrue(farm.fetch(plough, u))
+        kept = farm.to_dict()
+        self.assertNotIn(u.id, [q["id"] for q in kept["units"]])
+        again = farmland.Farm.from_dict(json.loads(json.dumps(kept)))
+        self.assertIsNone(again.units[plough.id].by)
+        self.assertIn(u.id, farmland.Farm.from_dict(farm.to_dict(True)).units)
+        farm.leave("ann")
+        farm.leave("ben")
+        self.assertNotIn(u.id, farm.units)
+        self.assertIsNone(plough.by)
+        self.assertIn(spare.id, farm.units)
+        self.assertEqual(farm.driven, {farm.at})
+
+    def test_two_at_once_and_a_copy_of_it(self):
+        """A visitor ploughs where they say they've driven, and a farm somewhere else is told of it."""
+        farm = rich(2)
+        far = farmland.Farm.from_dict(json.loads(json.dumps(farm.to_dict(True))))
+        farm.marks = []
+        plough = next(u for u in farm.units.values() if u.name == "plough")
+        farm.unhitch(farm.units[plough.by])
+        u = farm.visit("ann")
+        self.assertTrue(farm.fetch(plough, u))
+        f = farm.fields[0]
+        x, z = f.world(0, -f.l / 2 - 4)
+        u.x, u.z, u.yaw, u.on = x, z, f.turn, True
+        for k in range(400):
+            a = k * 0.12
+            if k % 2 == 0:                                              # (she's heard from every other moment)
+                farm.lead("ann", x + math.sin(f.turn) * a, z + math.cos(f.turn) * a, f.turn, 2.4, 0.0)
+            farm.step(DT)
+            if k % 7 == 0:
+                far.change(json.loads(json.dumps(farm.changes())))
+        far.change(farm.changes())
+        done = (f.soil == PLOUGHED).sum()
+        self.assertGreater(done, 30 * MACHINES["plough"].width * 0.7)
+        self.assertLess(done, 48 * MACHINES["plough"].width * 1.6)
+        for a, b in zip(farm.fields, far.fields):
+            for g, _ in farmland.Field.GRIDS:
+                np.testing.assert_allclose(getattr(a, g), getattr(b, g), rtol=1e-5, err_msg=f"{a.name} {g}")
+        for bad in ([[], {"moon": ""}], [[], {f.name: "AAAA"}], [["x"], {}], 7, [[], {f.name: farm.changes()}]):
+            with self.assertRaises((ValueError, KeyError, TypeError, zlib.error)):
+                far.change(bad)
+        kept = far.fields[0].to_dict()
+        n = far.fields[0].size
+        for g, raw in (("crop", b"\xc8" * n), ("soil", b"\x01" * (n + 1)), ("soil", bytes(10 ** 7)), ("lying", b"")):
+            with self.assertRaises(ValueError):
+                far.fields[0].restore(dict(kept, **{g: base64.b64encode(zlib.compress(raw)).decode()}))
+        self.assertEqual(far.fields[0].to_dict(), kept)
+
+    def test_the_day_goes_on(self):
+        farm = farmland.Farm(4)
+        farm.visit("ann")
+        farm.lead("ann", 1.0, 1.0, 0.0, 0.0, 0.0)
+        farm.marks = []
+        farm.sleep()
+        self.assertEqual(farm.days, 1)
+        self.assertTrue(farm.changes()[0])
 
 
 class TestYears(unittest.TestCase):
