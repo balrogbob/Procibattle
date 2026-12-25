@@ -6800,6 +6800,9 @@ firm.settle(m)                              # pay, stars, and the next job
   They look, search, tell each other, and wake anybody they find asleep. Nobody's round goes by the way in.
 * **The place** can be used: light switches and fuse boxes, lockers to hide in (or to put somebody in), vents, locks to
   pick, cards to lift from a belt, cameras, beams, and the desk that turns them off.
+* **By hand**: a job is a dict, and may say which `door` you come in by, the `rounds` guards go (points, or None), which
+  rooms' `lamps` are lit, which rooms the `cameras` are in, a task's `room`, and how likely `side_doors` and the `dark`
+  are. `problems(job)` says what's wrong with one. `m.to_dict()` and `m.restore(d)` keep a night in the middle.
 * `Bot(m).step(dt)` plays it, not very well: `python -m pytest tests/test_stealth.py` has it finish the first jobs.
 
 The `security/prop` asset has what goes with it: a camera, a safe, a locker, a vent, a fuse box, a light switch, a beam

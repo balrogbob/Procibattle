@@ -371,6 +371,68 @@ class DoingTest(unittest.TestCase):
         self.assertFalse(m.tasks[0].done)
 
 
+class PlanTest(unittest.TestCase):
+    """Jobs laid out by hand."""
+
+    def test_by_hand(self):
+        j = job("gallery")
+        usual = S.Mission(j)
+        s = usual.site
+        outs = [d.id for d in s.doors if d.way_out]
+        rooms = [r["id"] for r in s.usable() if not s._way(r["id"])]
+        x, z = s.middle(rooms[1])
+        other = next(k for k in outs if k != s.way_in.id)
+        own = dict(j, door=other, rounds=[None, [[x, z], [x + 1.0, z]]], cameras=[rooms[0], rooms[2]],
+                   lamps={rooms[1]: False, s.hall: False}, side_doors=0.0)
+        own["tasks"] = [dict(j["tasks"][0], room=rooms[2])]
+        self.assertEqual(S.problems(own), [])
+        m = S.Mission(own)
+        self.assertEqual(m.site.way_in.id, other)
+        self.assertEqual(m.site.side, [])
+        self.assertEqual(m.tasks[0].room, rooms[2])
+        self.assertEqual([t.room for t in m.site.of("camera")], [rooms[0], rooms[2]])
+        self.assertFalse(m.site.on[rooms[1]] or m.site.on[m.site.hall])
+        self.assertEqual(len(m.guards[1].route), 2)
+        self.assertLess(math.hypot(m.guards[1].x - x, m.guards[1].z - z), 1.5)
+        self.assertEqual(len(m.guards), 3)
+
+    def test_problems(self):
+        j = job("pub")
+        self.assertEqual([S.problems(job(q["key"])) for q in S.JOBS], [[]] * len(S.JOBS))
+        for word, change in (("no such place", {"venue": ("tavern", "moon", 1)}), ("nothing to do", {"tasks": []}),
+                             ("no such guard", {"guards": ["ogre"]}), ("guards should", {"guards": ["watch"] * 10}),
+                             ("cameras should", {"cameras": 9}), ("round should", {"rounds": [[[1, 2, 3]]]}),
+                             ("a pedestal", {"tasks": [dict(j["tasks"][0], at="moon")]})):
+            got = S.problems(dict(j, **change))
+            self.assertTrue(any(word in q for q in got), (word, got))
+
+    def test_keeping(self):
+        """A night's saved in the middle, and gone on with."""
+        import json
+        j = job("gallery")
+        m = S.Mission(j, {"coin": 3, "dart": 1})
+        t = m.tasks[0]
+        t.done, m.found, m.loot[0].done, m.spotted, m.t = True, 1, True, 1, 77.0
+        m.you.x, m.you.z = m.site.middle(t.room)
+        m._sleep(m.guards[0])
+        m.guards[1].state = "chase"
+        m._do("fuse", m.site.of("fuse")[0])
+        m.kit["coin"] = 1
+        d = json.loads(json.dumps(m.to_dict()))
+        n = S.Mission(j).restore(d)
+        self.assertEqual(json.loads(json.dumps(n.to_dict())), d)
+        self.assertTrue(n.tasks[0].done and n.loot[0].done and not n.site.on[n.site.hall])
+        self.assertEqual((n.spotted, n.t, n.kit), (1, 77.0, {"coin": 1, "dart": 1}))
+        self.assertFalse(n.guards[0].up)
+        self.assertEqual(n.guards[1].state, "pause")
+        for _ in range(60):
+            n.step(S.TICK)
+        n.retry()
+        self.assertTrue(n.tasks[0].done)
+        n.retry(start=True)
+        self.assertFalse(n.tasks[0].done)
+
+
 class AgencyTest(unittest.TestCase):
     def test_business(self):
         a = S.Agency(5)
