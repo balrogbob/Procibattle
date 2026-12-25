@@ -6689,6 +6689,11 @@ print(shift.result())                                     # stars, pay, renown a
 - **A `Line`** is a closed ring with stations and their passing loops, works with a siding, a sorting yard, level
   crossings, bridges and tunnels, over ground that makes way for it (`height(x, z)`). It's made of `Road`s joined by
   `Points`; `walk(pos, far)` follows them the way they're set, and `beside(s, off)` is a place next to the track.
+- **Plans.** `Line(seed, theme, plan)` has the parts of `railroad.PLAN` you give it: the stations, works and yard round
+  the ring, in what order and called what; whether there's a river, a hill or a gorge; how high the hills are, and the
+  speed. `duty(line, kind, **own)` can be told where to start and stop, how many coaches or wagons, which works, and how
+  the yard stands and should. `problems(theme, plan)` says what's wrong with a plan.
+- **Saving.** `Shift.to_dict()` keeps a duty that's under way, and `Shift(...).restore(d)` goes on with it.
 - **`scenery()`** says what to stand along it: stations, works, villages, telegraph poles, plants, beasts and people
   waiting on the platforms, as kit assets with places. The kit's `track` pieces take `bare=True` to go with rails of
   your own.
