@@ -333,6 +333,7 @@ class Site:
         self.n, self.name, self.kind, self.x, self.y, self.z, self.yaw = n, name, kind, x, y, z, yaw
         self.log, self.guard = log, guard
         self.known = self.seen = False          # on the chart; and been to
+        self.named = False                      # what it is was known from the start
         self.finds = []
 
     def at(self, across, along):
@@ -510,7 +511,7 @@ class Sea:
             W = WRECKS[kind]
             y = G.level(x, z, max(W.half) + 7, max(W.half) + 34)
             s = Site(n, name, kind, x, y, z, rng.uniform(0, TAU), log, guard)
-            s.known = known
+            s.known = s.named = known
             self._strew(s, rng)
             self.sites.append(s)
         self.solids = [(x + a, y - STAND, z + b, w / 2 + 0.7, d / 2 + 0.7, h + STAND, 0.0)
@@ -1245,7 +1246,7 @@ class Sea:
         """What's most worth doing next, and where: (text, (x, y, z) or None)."""
         dock = lambda b: (self.moor(b)[0] - 4, self.moor(b)[1] + 2, self.moor(b)[2])  # noqa: E731
         home = min((b for b in LIVE if -self.bases[b][1] < self.limit),
-                   key=lambda b: math.hypot(self.bases[b][0] - self.x, self.bases[b][2] - self.z))
+                   key=lambda b: math.hypot(self.bases[b][0] - self.x, self.bases[b][2] - self.z), default=self.last)
         if self.at:
             if self.at == "harrow" and len(self.harrow) < len(HARROW):
                 return "Look round Harrow Deep for anything they wrote", None
