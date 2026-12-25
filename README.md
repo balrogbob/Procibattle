@@ -6593,6 +6593,39 @@ while trip.state != "caught":
   sold, or goes to whoever wanted one; put it back and your name grows, which is what opens the other waters.
 - **`Angler`** plays it all by itself, for a demonstration or a test.
 
+## A working farm
+
+`procibattle.farmland` is a farming game's rules with nothing drawn: a farm made from a seed, fields worked a square
+metre at a time by machines you drive, crops that follow the seasons, a market, and hired hands. The
+[farm machinery](#farm-machinery) has the models.
+
+```python
+from procibattle import farmland
+farm = farmland.Farm(seed=3)
+tractor = farm.units[farm.at]                             # what you're driving, with the plough on
+tractor.on = True                                         # lower it, and go
+farm.step(1 / 30, throttle=1.0, steer=0.2)
+farm.hire(tractor, farm.fields[0])                        # or have somebody drive it up and down for you
+farm.fetch(farm.find("harrow"))                           # the next tool brought to the tractor, and hitched on
+farm.sleep()                                              # on to the morning
+print(farm.date(), farm.advice(), farm.pop_events())      # ("worked", field, job), ("full", unit), ("day", hire, milk)...
+```
+
+- **`Land`** is the ground (`height(x, z)` takes arrays), a lane, a yard with its buildings, seven fields with hedges
+  and gates, trees, and places to unload. `props` are kit assets to draw; `push(x, z, r)` keeps things out of walls.
+- **A `Field`** is a grid of cells with their soil, crop, growth, fertiliser and what lies cut on them. `can(job)` is
+  where a job is ready to be done, `state()` says it in words, and `version` goes up when anything changes.
+- **`CROPS`**: wheat, oilseed rape, maize, sunflowers, sugar beet and grass, each with its own seasons, seed, machine
+  and price. Plough and harrow (or cultivate), sow, spread fertiliser while it's young, and cut it before it sheds. Rain
+  helps it grow and stops the combine. Grass is mown, dried, baled, and grows again.
+- **`MACHINES`**: four tractors, ten things to pull behind them, three trailers and three harvesters, to buy or to hire
+  by the day. A tractor steers from its front wheels and a trailer follows on its own; a small one pulls a big tool
+  slowly.
+- **Hired hands**: `hire()` puts a `Hand` on a unit, who plans the rows still to do with room to turn between them, or a
+  `Carter` if there's a trailer on, who empties the harvester as it works and carts the grain or the bales home.
+- **The market**: prices drift, and fall when you sell a lot at once; people ask for things and pay well; the store
+  waits for a better day. Cows give milk by how much hay they get. `to_dict()` and `from_dict()` keep it all.
+
 ## Railways that run
 
 `procibattle.railroad` is a train game's rules with nothing drawn: a ring of line made from a seed, points, signals and
