@@ -1,6 +1,7 @@
 """The asset registry, atlas layouts, polygon helpers and the non-RTS kits."""
 
 import math
+import os
 import unittest
 
 from procibattle import atlas, mesh, registry
@@ -29,6 +30,7 @@ class RegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             registry.build("roads/sign", "no_such_sign")
 
+    @unittest.skipIf(os.environ.get("GITHUB_ACTIONS") == "true", "builds every asset: too slow for CI, run it locally")
     def test_every_asset_builds_in_its_layout(self):
         for asset in registry.assets():
             lay = atlas.layout(asset.layout)

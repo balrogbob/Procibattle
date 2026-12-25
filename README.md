@@ -226,7 +226,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `walkable` (titan decks), `titan` | `ship` (8x16) | titan: bridge, war_room, weapons_control, mess_hall, quarters, medbay, head, engineering (`titan`); chair: see [Inside a titan](#inside-a-titan) |
 | `cyber` | `neon` (8x16) | tower, building, sign, prop, vehicle, street, walkway, block |
 | `items` | `folk` (8x26) | melee, ranged, shield, magic, tool, resource, consumable, treasure, gear, headwear, everyday, mobility |
-| `characters` | `folk` (8x26) | fantasy, modern, western, cyber, everyday, children, elders, heroes and a plain body, in three styles and any `age`: see [People of every age](#people-of-every-age) |
+| `characters` | `folk` (8x26) | fantasy, modern, western, cyber, everyday, children, elders, heroes, farm, undersea and a plain body, in three styles and any `age`: see [People of every age](#people-of-every-age) |
 | `creatures` | `folk` (8x26) | beast, bug, flyer, slime, undead, humanoid, golem |
 | `fps` | `folk` (8x26) | gun, bow, melee, magic, tool, fists, gear (arms holding a loot weapon) |
 | `gear` | `folk` (8x26) | weapon: pistol, smg, rifle, shotgun, sniper, launcher, melee (params era, rarity, level): see [Loot weapons](#loot-weapons) |
@@ -258,6 +258,10 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `tabletop` | `tabletop` (8x8) | die (d4 to d20), chess, draughts, stone, piece, board, hex_tile, card, token, timer, table, chess_set, draughts_set: see [Cards, boards and puzzles](#cards-boards-and-puzzles) |
 | `aircraft` | `ship` (8x16) | plane (9), helicopter (5), lighter (airship, balloon), airfield: see [Aircraft and boats](#aircraft-and-boats) |
 | `boats` | `ship` (8x16) | boat (22, raft to submarine), harbour (jetty, pontoon, buoys, lighthouse, boathouse, slipway, crane, bollard): see [Aircraft and boats](#aircraft-and-boats) |
+| `farming` | `farm` (8x13) | tractor (8), harvester (5), handler (6), implement (16), trailer (8), horse (4), equipment (16), produce (10), field (15 tiles), patch (6 scenes): see [Farm machinery](#farm-machinery) |
+| `undersea` | `undersea` (8x17) | module (15), base (6), sub (8), equipment (16), vent (6), ground (6 tiles), patch (5 scenes): see [Underwater bases](#underwater-bases) |
+| `walkable` (seabase) | `seabase` (8x17) | seabase: outpost, research, mine, colony, derelict |
+| `seabase` | `seabase` (8x17) | furniture: compressor, dive_rack, garden_bed, pool_well, sample_tank, sonar_desk |
 | `cockpit` | `cockpit` (8x20) | car (9), truck (lorry, bus, digger, tank), aircraft (8), boat (5), train (3), mech (4), spacecraft (3), seat (10), control (14): see [Cockpits](#cockpits) |
 
 ```sh
@@ -2236,16 +2240,27 @@ have no attack, hit or die clips. They get wave, cheer, skip and sit instead.
   henchperson they face. The seed picks a colour scheme with its emblem. All the suits and emblems are
   invented.
 
+- **`characters/farm`** (8): farmer, driver, farm_mechanic, dairy_worker, shepherd, picker, agronomist and
+  beekeeper.
+- **`characters/undersea`** (10): diver, research_diver, helmet_diver, harvester, sub_pilot, crew, engineer,
+  marine_scientist, commander and cook. Divers have the swim, tread and swim_under clips. Their masks,
+  hoods and helmets are `items/headwear` (dive_mask, dive_hood, dive_helmet), their fins are the `fins`
+  extra, and `items/diving` has the tanks, rebreather, torch, sample case, catch bag and marker buoy.
+
 ![children and teenagers](docs/people_children.png)
 
 ![elders](docs/people_elders.png)
 
 ![heroes and villains](docs/people_heroes.png)
 
+![farm workers](docs/people_farm.png)
+
+![divers and the crew of an underwater base](docs/people_undersea.png)
+
 `figure.Look` has the new parts for figures of your own: hair (fringe, swept, curly, afro, wavy,
 braids, pigtails, dreads, cornrows, undercut, balding), skirts (`dress`, `long_skirt`, `gown`), extras
 (jacket, lapels, hoodie, puffer, dungarees, trunks, gauntlets, boot_cuffs, utility_belt, high_collar,
-necklace, lanyard, watch), `eyewear`, `mask=("domino", "hero_red")` (or cowl or full), `emblem`, `socks`,
+necklace, lanyard, watch, fins), `eyewear`, `mask=("domino", "hero_red")` (or cowl or full), `emblem`, `socks`,
 `sole`, `sandals` and `prosthetics=("arm_l",)`.
 
 **Clips.** `figure.PEOPLE_CLIPS` are talk, sit_talk, phone, read, cheer, clap, point, shrug, think,
@@ -3444,6 +3459,81 @@ python -m procibattle craft --list                    # every kind and its numbe
 python -m procibattle craft --kinds vtol,junk --sea-state 4 --wind 12   # test runs as JSON traces
 python -m procibattle kit --kits aircraft,boats --seeds 0 --formats glb
 ```
+
+### Farm machinery
+
+![tractors, harvesters and handlers](docs/farm_machines.png)
+
+The `farming` kit has its own atlas, `farm`. All makes, paint schemes and shapes are invented. Everything
+stands on y = 0 and faces +z.
+
+- **`farming/tractor`**: classic, compact, utility, loader, row_crop (dual wheels), articulated, crawler and
+  a steam traction_engine. Each has a "hitch" socket at the back and a "rider" seat.
+- **`farming/harvester`**: combine, maize_combine, forage, beet and grape. `farming/handler`: telehandler,
+  skid_steer, quad, side_by_side, high_sprayer.
+- **`farming/implement`**: plough, disc_harrow, tine_harrow, cultivator, roller, seed_drill, planter,
+  fertiliser, sprayer, mower, tedder, rake, round_baler, square_baler, bale_wrapper and bale_spike.
+  `farming/trailer` has eight trailers and `farming/horse` has a horse-drawn plough, reaper, hay rake and seed cart.
+- **`farming/equipment`** is for the yard (milking, feeding, irrigation, grain), and `farming/produce` is what
+  comes off the land.
+- **`farming/field`** is 8 m ground tiles with their rows along z. `farming/patch` puts it all together:
+  harvest, ploughing, haymaking, dairy, yard and market_garden.
+
+`farming.rig(tractor, what, seed)` hitches an implement or a trailer to a tractor. Wheels, steering and working
+parts are joints: play `drive`, `left`, `right` and the clip named in `meta["work_clip"]`.
+
+```python
+from procibattle.kits import farming
+rig = farming.rig("row_crop", "farming/implement:plough", seed=1)
+```
+
+![implements, trailers, horse-drawn gear, equipment and produce](docs/farm_gear.png)
+
+![rigs, and farms at work](docs/farm_scenes.png)
+
+### Underwater bases
+
+![modules, submarines and vents](docs/undersea_parts.png)
+
+The `undersea` kit is bases on the sea floor, seen from outside. It shares the coral, weed and fish of the
+`coast` kit, so its scenes can hold both.
+
+- **`undersea/module`**: habitat, lab, command, dome, greenhouse, moon_pool, power, storage, workshop, sphere,
+  airlock, dock, junction, tunnel and corner. Each stands on an 8 m plot with "tunnel" sockets `n`, `s`, `e`
+  and `w`, so parts snap together. `open_doors="ne"` leaves the hatch off where a tunnel joins; `dark=True` is
+  an abandoned one.
+- **`undersea/base`**: whole bases grown from those modules (outpost, research, mining, farm, colony and
+  derelict). `undersea.base_layout(variant, seed)` is the plan alone.
+- **`undersea/sub`**: bubble, deep_diver, glider, crawler, tug, scooter, rov and bell. Propellers spin, rudders
+  steer and arms reach; the "mate" socket meets the "berth" of a dock.
+- **`undersea/equipment`**: lamps, a current turbine, a vent tap, pipelines of any `length`, a drill, an ore
+  lift, kelp and oyster racks, a net pen with fish going round in it and more. `undersea/vent` has black and
+  white smokers, tubeworms, a cold seep and a whale fall.
+- **`undersea/ground`** and **`undersea/patch`**: 8 m tiles, and base_site, kelp_farm, fish_farm, vent_field
+  and mining_site scenes.
+
+![sea floor equipment](docs/undersea_gear.png)
+
+![bases, and the sea floor at work](docs/undersea_bases.png)
+
+**`walkable/seabase`** is a base to walk through (plans: `procibattle.seabaseplan`): an outpost, research base,
+mine, colony or derelict. A hub with a stair up to the command deck is joined by glass tunnels to quarters,
+laboratories, a mess, a farm, a garden, a power plant, stores and a moon pool. The windows, tunnels and glass
+roofs can be seen through, so put the sea outside. y = 0 is the floor inside and `meta["seabase"]["ground"]`
+is the sea floor under its legs. `meta["seabase"]["hatches"]` has both sides of each airlock and dock; the outer
+hatches stay shut.
+
+```python
+from procibattle import registry
+from procibattle.kits import walkable
+m = registry.build("walkable/seabase", "research", 1, hull="teal")
+m.meta["spots"]["moon_pool"]        # beside the pool, facing it
+inside = walkable.cutaway(m, 0)     # without the roofs and the command deck
+```
+
+![walkable bases, whole and cut away](docs/seabases.png)
+
+![a base's own furniture](docs/seabase_furniture.png)
 
 ### Hospitals, fire, ambulance and police stations
 

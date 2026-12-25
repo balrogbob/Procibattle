@@ -141,6 +141,8 @@ def main():
     bazaar_docs()
     works_docs()
     venues_docs()
+    farming_docs()
+    undersea_docs()
     pets_docs()
     fonts_docs()
     icons_docs()
@@ -1093,7 +1095,8 @@ def people_docs(folk):
         save(name, render.contact_sheet([render.render(m, folk, size, 25, 10, centre=(0, 0.95, 0), radius=1.08,
                                                        shadow="under") for m in who], cols))
 
-    for kit, cols in (("everyday", 12), ("children", 9), ("elders", 6), ("heroes", 8)):
+    for kit, cols in (("everyday", 12), ("children", 9), ("elders", 6), ("heroes", 8), ("farm", 8),
+                      ("undersea", 10)):
         a = registry.get(f"characters/{kit}")
         lineup([a.build(v, 0) for v in a.variants], cols, f"people_{kit}.png")
     lineup([people.build(p) for args in ((12, 0, "town"), (12, 2, "school"), (12, 0, "station", "rain"))
@@ -1784,6 +1787,72 @@ def ship_docs():
     save("ship_furniture.png", render.contact_sheet(shots, 8))
 
 
+def farming_docs():
+    """Farm machinery: every machine, implements on tractors, fields and whole farm scenes."""
+    from procibattle.kits import farming
+    atl = texgen.atlas_image(layout="farm", tile=64)
+
+    def shots(aid, size, az=35, el=20, seed=0):
+        a = registry.get(aid)
+        return [render.render(a.build(v, seed), atl, size, az, el, shadow="under")
+                for v in a.variants], list(a.variants)
+    pics, names = [], []
+    for aid in ("farming/tractor", "farming/harvester", "farming/handler"):
+        a, b = shots(aid, 220)
+        pics, names = pics + a, names + b
+    save("farm_machines.png", render.contact_sheet(pics, 6, labels=names))
+    pics, names = [], []
+    for aid in ("farming/implement", "farming/trailer", "farming/horse", "farming/equipment", "farming/produce"):
+        a, b = shots(aid, 170)
+        pics, names = pics + a, names + b
+    save("farm_gear.png", render.contact_sheet(pics, 9, labels=names))
+    rigs = [("row_crop", "implement:plough"), ("articulated", "implement:cultivator"),
+            ("utility", "implement:round_baler"), ("classic", "trailer:grain")]
+    pics = [render.render(farming.rig(t, "farming/" + w, 1), atl, 420, 60, 20, shadow="under") for t, w in rigs]
+    pics += shots("farming/patch", 420, 35, 32)[0]
+    save("farm_scenes.png", render.contact_sheet(pics, 5))
+
+
+def undersea_docs():
+    """Underwater bases: the modules, submarines and gear, whole bases, and the ones to walk through."""
+    from procibattle.kits import seabase, walkable
+    atl = texgen.atlas_image(layout="undersea", tile=64)
+
+    def shots(aid, size, az=35, el=18, only=None):
+        a = registry.get(aid)
+        names = list(only or a.variants)
+        return [render.render(a.build(v, 0), atl, size, az, el, shadow="under") for v in names], names
+    pics, names = [], []
+    for aid in ("undersea/module", "undersea/sub", "undersea/vent"):
+        a, b = shots(aid, 220)
+        pics, names = pics + a, names + b
+    save("undersea_parts.png", render.contact_sheet(pics, 6, labels=names))
+    a, b = shots("undersea/equipment", 200)
+    save("undersea_gear.png", render.contact_sheet(a, 8, labels=b))
+    pics = []
+    for aid, names in (("undersea/base", None), ("undersea/patch", ("base_site", "kelp_farm", "vent_field"))):
+        for v in names or registry.get(aid).variants:
+            m = registry.build(aid, v, 0)
+            lo, hi = m.world_mesh().bounds()
+            wide = max(hi[0] - lo[0], hi[2] - lo[2]) * 0.62
+            pics.append(render.render(m, atl, 440, 35, 28, centre=(0.0, 1.5, 0.0), radius=wide,
+                                      shadow="under"))
+    save("undersea_bases.png", render.contact_sheet(pics, 3))
+    atl = texgen.atlas_image(layout="seabase", tile=64)
+
+    def look(v, az, el, cut=None, zoom=1.0):
+        m = registry.build("walkable/seabase", v, 1)
+        sx, _, sz = m.meta["seabase"]["size"]
+        m = m if cut is None else walkable.cutaway(m, cut)
+        return render.render(m, atl, 560, az, el, centre=(0.0, 1.0, 0.0), radius=max(sx, sz) * 0.55 / zoom)
+    save("seabases.png", render.contact_sheet([
+        look("research", 30, 25), look("research", 20, 58, 0), look("outpost", 215, 24, None, 1.1),
+        look("colony", 35, 28), look("mine", 10, 58, 0), look("derelict", 40, 26)], 3))
+    save("seabase_furniture.png", render.contact_sheet(
+        [render.render(registry.build("seabase/furniture", v, 0), atl, 240, 35, 25) for v in seabase.PIECES], 6,
+        labels=list(seabase.PIECES)))
+
+
 def orbital_docs():
     """Walkable orbitals: each whole, then cut away to show its hangar and pads, in a few fleet looks."""
     from procibattle.kits import orbital, walkable
@@ -2401,6 +2470,10 @@ if __name__ == "__main__":
         bazaar_docs()
     elif sys.argv[1:] == ["works"]:
         works_docs()
+    elif sys.argv[1:] == ["farming"]:
+        farming_docs()
+    elif sys.argv[1:] == ["undersea"]:
+        undersea_docs()
     elif sys.argv[1:] == ["venues"]:
         venues_docs()
     elif sys.argv[1:] == ["pets"]:

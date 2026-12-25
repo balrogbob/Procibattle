@@ -114,6 +114,26 @@ class SceneryTests(unittest.TestCase):
             for x, z in things:
                 self.assertGreater(np.hypot(tracks[:, 0] - x, tracks[:, 1] - z).min(), 2.2, theme)
 
+    def test_farmland_beside_the_line(self):
+        for theme in R.THEMES:
+            L = R.Line(6, theme)
+            got = L.scenery(trees=400)
+            self.assertEqual(len(got["fields"]) > 3, theme in R.FARMED, theme)
+            tracks = np.concatenate([r.P[:, (0, 2)] for r in L.roads.values()])
+            for f in got["fields"]:
+                self.assertIn(f["work"], R.FARMING)
+                c, s = np.cos(f["turn"]), np.sin(f["turn"])
+                dx, dz = tracks[:, 0] - f["x"], tracks[:, 1] - f["z"]
+                on = (abs(dx * c - dz * s) < f["w"] / 2 + 4) & (abs(dx * s + dz * c) < f["l"] / 2 + 4)
+                self.assertFalse(on.any(), theme)
+                for what, x, y, z, _ in f["gear"]:
+                    self.assertTrue(L._on_field(f, x, z), what)
+                    self.assertAlmostEqual(y, L.height(x, z))
+                    kit, v = what if "/" in what[0] else ("farming/tractor", what[0])
+                    self.assertIn(v, registry.get(kit).variants)
+                for v in got["plants"].values():
+                    self.assertFalse(any(L._on_field(f, p[0], p[2]) for p in v))
+
     def test_people_wait_on_the_platforms(self):
         L = R.Line(2)
         folk = L.scenery(trees=10)["folk"]
