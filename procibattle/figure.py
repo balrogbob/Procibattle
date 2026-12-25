@@ -2142,7 +2142,7 @@ _OWN_ARMS |= set(SPORT_CLIPS) | set(PLAY_CLIPS)
 PEOPLE_CLIPS = ["talk", "sit_talk", "phone", "read", "cheer", "clap", "point", "shrug", "think", "dance", "skip"]
 HERO_CLIPS = ["hero_pose", "hover", "fly", "dash", "landing", "blast", "slam"]
 HERO_CONTACT = {"landing": 4, "blast": 6, "slam": 6}    # when the power leaves the hands, or the ground shakes
-MOVE_SPEED.update(skip=1.9, dash=11.0, fly=16.0)
+TRAVEL_SPEED = dict(MOVE_SPEED, skip=1.9, dash=11.0, fly=16.0)
 _OWN_ARMS |= (set(PEOPLE_CLIPS) - {"skip"}) | set(HERO_CLIPS)
 FIGHT_CLIPS = {"attack", "hit", "die", "cast"} | set(HERO_CLIPS)
 
@@ -2194,8 +2194,8 @@ def clips(m, kinds=BASE_CLIPS):
                 x, y, z = f.parts["hips"].offset
                 f.parts["hips"].offset = (x, y - min(0.0, f.world_mesh().bounds()[0][1]), z)
         out[kind] = {"models": models, "fps": fps, "loop": loop, "rigid": True}
-        if kind in MOVE_SPEED:
-            out[kind]["speed"] = round(MOVE_SPEED[kind] * m.meta["height"] / 1.75, 3)
+        if kind in TRAVEL_SPEED:
+            out[kind]["speed"] = round(TRAVEL_SPEED[kind] * m.meta["height"] / 1.75, 3)
         if seated and kind in ("walk", "run"):
             out[kind]["speed"] = round(_WHEEL_TURN * m.meta["wheel_radius"] * fps / len(models), 3)
         if kind in SPORT_CONTACT or kind in HERO_CONTACT:
