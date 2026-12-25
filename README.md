@@ -6935,6 +6935,7 @@ stretching one tile over each face.
 
 ```sh
 python -m unittest discover tests     # or: python -m pytest tests
+python -m pytest tests --part 2/6     # the second of six even parts, as the GitHub checks run them
 python tools/make_docs.py             # regenerate the images in docs/
 python tools/make_docs.py kits        # only the kit images
 python tools/make_docs.py towns       # only the suburbs, town, western and medieval images
