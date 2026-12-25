@@ -406,7 +406,7 @@ def test_a_company_for_one_battle():
     assert band[0].title != band[1].title
     for bad in ([], [{"cls": "wolf"}], [{"cls": ["mage"]}], [{"cls": "mage", "skills": ["blink"] * 2}],
                 [{"cls": "mage", "skills": ["guard"]}], [{"cls": "mage", "skills": ["blink", "gust", "frost"]}],
-                [{"cls": "mage"}] * 7, "mage"):
+                [{"cls": "mage"}] * 9, "mage"):
         with pytest.raises((ValueError, TypeError)):
             T.company(bad, 5)
     for level in (0, 99, 2.5, True, None):

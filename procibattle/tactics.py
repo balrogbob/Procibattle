@@ -1781,7 +1781,7 @@ def due(level):
 def company(picks, level=4, seed=0):
     """A band for one battle, as Units: picks says who, [{"cls": "mage", "skills": ["frost"]}, ...], skills being what
     they've learned (as many as due(level); any left out are chosen for them). ValueError if there's no such thing."""
-    if type(level) is not int or not 1 <= level <= 15 or not isinstance(picks, list) or not 1 <= len(picks) <= 6:
+    if type(level) is not int or not 1 <= level <= 15 or not isinstance(picks, list) or not 1 <= len(picks) <= 8:
         raise ValueError("no band like that")
     rng, out = random.Random(f"company:{seed}"), []
     names = rng.sample(FIRST, len(picks))
