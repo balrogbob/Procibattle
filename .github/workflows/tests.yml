@@ -34,4 +34,4 @@ jobs:
         run: python -m pip install --quiet numpy pytest
 
       - name: Run them
-        run: python -m pytest -q -rs --durations=0 --part ${{ matrix.part }}/6 tests
+        run: python -m pytest -q -rs --durations=10 --part ${{ matrix.part }}/6 tests
