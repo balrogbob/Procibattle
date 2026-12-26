@@ -104,7 +104,9 @@ def test_fighters_and_rams():
     c.flights = {"combat drone:bomb": 1}
     m = foe(sc, "frigate", (0.0, 3000.0, 9000.0), mode="park")
     was, n = m.hull + m.shield, c.drones["combat drone"]
-    m.wait = m.turrets = 1e9
+    for d in sc.out_drones():
+        d.hull = d.spec["hull"]
+    m.wait, m.turrets, m.drones = 1e9, 1e9, 0
     run(sc, 60, lambda: c.drones["combat drone"] < n)
     assert c.drones["combat drone"] == n - 1
     assert was - m.hull - m.shield > 2 * ds.DRONES["combat drone"]["hull"]

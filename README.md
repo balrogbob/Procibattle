@@ -4087,6 +4087,20 @@ scene.launch(); scene.recover(); scene.switch(fighter); scene.lands_on()
 u.hire_ship(u.mercenaries(p)[0])                # half an hour of a ship and her crew
 ```
 
+Nobody has to go down with a ship (`procibattle.bailing`). When a small one of yours is lost you're in a **suit**, with
+ten minutes of air, to go aboard another ship that's near, reach a harbour or be picked up; from a big one you get away in
+the **captain's yacht**, a fighter, and her crew in escape pods make for the nearest harbour, where they sign on again for
+nothing. Those you fight sometimes get out too (about one fighter in seven, hardly ever a capital ship), and the empty
+ship is yours to claim, like the odd one that's been adrift for years.
+
+```python
+scene.bail()                                    # you leave her, on purpose: she stays where she is
+m = scene.boards()                              # what you could go aboard of, or claim, from here
+scene.claim(m) if m.empty else scene.over(u.craft(m.craft))
+scene.suited, scene.air; scene.pickup()         # the harbour they bring you to
+u.old_hands(p)                                  # your people who wait there
+```
+
 ### On foot: planets, towns and stations
 
 `procibattle.outland` is the same universe on your own two feet. An `Outland` is one whole planet to walk: hills to

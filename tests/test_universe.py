@@ -249,7 +249,7 @@ def fight(sc, seconds=150):
         sc.step(1 / 30, thrust=(sway, 0.3, 1.0 if d > 900 else 0.5), turn=sc.pilot.aim(p), boost=d > 5000,
                 fire=ds.dot(ds.unit(p), s.ahead) > 0.99 and d < 2600, missile=d < 4000)
         out += sc.take()
-        if any(e[0] == "died" for e in out):
+        if any(e[0] in ("died", "bailed") for e in out):
             break
     return out
 
@@ -264,7 +264,10 @@ def test_a_fight_is_won_and_lost():
     assert "boom" in got and "died" not in got and u.you.money > money
     sc.ambush(["frigate", "frigate", "gunship"], far=3000.0)
     got = [e[0] for e in fight(sc)]
-    assert "died" in got and sc.docked and u.you.place and sc.hull > 0.5
+    assert "bailed" in got and sc.suited
+    for _ in range(65 * 10):  # (they have to be waited out)
+        sc.step(0.1)
+    assert (sc.docked or sc.pickup()) and u.you.place and sc.hull > 0.5
 
 
 def test_death_takes_the_ship():
@@ -276,10 +279,12 @@ def test_death_takes_the_ship():
     second.place, second.system = next((p.id, p.system) for p in u.places.values() if p.dock and p.system != 0
                                        and not u.hostile("you", p.owner))
     sc.hurt_you(1e9)
+    assert sc.suited and sc.pickup()
     assert u.you.ships == [second] and u.ship is second and u.you.place == second.place and u.you.money < 10000
     assert sc.docked == second.place and sc.ship.kind == "courier"
     sc.leave()
     sc.hurt_you(1e9)  # and there's none left
+    assert sc.suited and sc.pickup()
     lent = u.ship
     assert u.you.ships == [lent] and lent.kind == "scout" and lent.lent and lent.guns == (0, 0) and not lent.missiles
     assert lent.worth() == 0 and u.mend(lent) == 0
