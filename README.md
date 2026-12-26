@@ -4034,6 +4034,25 @@ ship.step(1 / 30, **pilot.fly_to(sp.bodies[1].above((0, 1, 0), 9e3)))
 - **`Pilot`** is the computer's hands: aim, hold, fly anywhere (round planets, over their bend, by the drive if it's
   far), and set down. A step takes some 40 microseconds.
 
+`procibattle.worldground` (needs numpy) is the ground such a planet has when you get there: all of it, from orbit to a
+step ahead of you, so that any place on any world can be landed on, driven or walked over.
+
+```python
+from procibattle import space, worldground
+ground = worldground.Ground(space.planet("terran", seed=4))
+d = ground.dry(space.direction(20, 30))        # somewhere on land, near there, flat enough to build on
+high = ground.flat(d, radius=60, blend=80)     # clear it
+for key in ground.select(d * (ground.R + high + 2)):   # what to draw from two metres up
+    patch = ground.arrays(key)                 # positions, normals, colours, what it's made of, the sea...
+ground.stand(ground.along(d, east_m=500))      # (height, the way up off the slope, biome, how deep the water is)
+```
+
+- Hills, crags, dunes, craters and mountain ranges, as the kind of planet calls for, down to a few metres; beaches
+  where the sea really ends, rock on steep slopes, snow on high peaks, and borders between biomes that wander.
+- Patches split as they come near, and never jump: every vertex knows where the coarser patch has it (`slide`), its
+  normal and colour there too, and `morph(size)` says between which distances to go from one to the other.
+- `details()` gives four tiling pictures (grass, sand, rock, snow) for close by.
+
 
 ### Dinosaurs and companion pets
 
