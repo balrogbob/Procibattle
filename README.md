@@ -4059,6 +4059,20 @@ scene.hulks                                     # what's left of ships, to cut u
 A guard fights within 15 km, an interceptor as far as the signal carries, and a bomber flies into its target for four
 times the hull it has left. A scout goes out of reach altogether, round the system, and comes home with what it saw.
 
+Ships sail with **crews** (`procibattle.crew`): pilots, gunners, engineers, pursers and marines, hired in harbours and
+towns, from the one seat of a fighter to a dreadnought's 500 berths and 240 bunks for marines. Each has a name, a level
+from 1 to 5, and experience that comes of doing the work; you promote those who are ready, and pay them more. A good crew
+is worth up to 40% more from every gun, shields back twice as soon, a hull that's mended under way, a handier ship and
+better prices. Wages fall due every ten minutes, and after three missed paydays they walk off.
+
+```python
+p = u.places[u.you.place]
+u.recruits(p)                                   # who's looking for work here: .name, .job, .level, .fee, .wage
+u.hire_many("gunner", 5); u.hire_many("marine", 6)
+u.ship.skill("gunner")                          # 0 to 1: how well that's done aboard
+for h in u.risers(): u.promote(h)
+```
+
 ### On foot: planets, towns and stations
 
 `procibattle.outland` is the same universe on your own two feet. An `Outland` is one whole planet to walk: hills to
@@ -4081,7 +4095,7 @@ land.build(base, dict(kind="wall", x=0, y=0, z=0, r=1))
 ```
 
 What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
-them: a station's concourse, a shop, a bar. `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
+them: a station's concourse, a shop, a bar, or your own ship with her crew at their places (`crew=ship.crew`). `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
 skiff to ride, gates, cargo pods, missiles and more. Give a `Scene` the planet's ground, and ships land on it anywhere:
 
 ```python
