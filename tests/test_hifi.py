@@ -63,6 +63,17 @@ def test_ships(kind, style):
         assert s.bays
 
 
+@pytest.mark.parametrize("style", hulls.STYLES)
+def test_drones(style):
+    for kind in hulls.DRONES:
+        s, low = hulls.make(kind, style, 1), hulls.make(kind, style, 1, 0.2)
+        a, long = s.body.arrays(), deepspace.DRONES[kind]["long"]
+        size = np.ptp(a["pos"], axis=0)
+        assert 0.8 * long < size[2] < 1.15 * long and size[0] < long and np.isfinite(a["pos"]).all()
+        assert 1000 < len(a["idx"]) // 3 < 9000 and len(low.body.arrays()["idx"]) < len(a["idx"])
+        assert s.engines and s.lights and len(s.guns) == {"cargo drone": 1, "combat drone": 2}.get(kind, 0)
+
+
 def test_ships_are_the_same_again_and_lighter_from_far():
     a, b = hulls.Ship("fighter", "cut", 5, 1.0), hulls.Ship("fighter", "cut", 5, 1.0)
     assert a.rng.random() == b.rng.random()

@@ -4006,7 +4006,7 @@ renders `descent.png`.
 ### A living universe
 
 `procibattle.universe` (standard library only) is everything that goes on whether you're there or not: systems joined by
-gates, seven peoples with likes, wars and peace of their own, stations and towns that make, eat and trade twenty-two goods,
+gates, seven peoples with likes, wars and peace of their own, stations and towns that make, eat and trade twenty-three goods,
 and well over a hundred wings of ships about their business. Two hours of it take under a second.
 
 ```python
@@ -4038,6 +4038,26 @@ seven peoples other names and tempers.
 turrets, missiles, shields, docking, gates, asteroids to mine, cargo adrift, wrecks and signals to find, ambushes, and an
 autopilot (`sc.auto = ("dock", place)`) that goes through as many gates as it needs. It steps the universe too. A battle
 of 26 ships takes about 3 ms a step. Draw it with `procibattle.hifi`: the stations are the same size and shape.
+
+Ships of a corvette's size and more carry **drones** (`procibattle.drones`, `universe.DRONES`), and so do everybody
+else's. Cargo drones have a gripper and one blaster, combat drones twin blasters and a turret that burns missiles and
+mines within 2 km, freight drones take goods to a market and back without docking, and construction drones mend and
+build. They work within 30 km of their ship, more with better drone control, and `hifi.hulls.make("combat drone")` is
+one to look at.
+
+```python
+from procibattle import drones
+c = u.ship                                      # c.bays: how many she holds
+u.buy_drone("combat drone"); u.buy_drone("cargo drone")
+drones.assign(c, "combat drone", "missiles", 1) # guard, intercept, missiles, bomb, collect, scrap, repair, scout, build
+scene.drones_out = True                         # and home again with False
+scene.out_drones()                              # those that are out, with m.drone (its job) and m.mode
+scene.trade("sell", place.id, "water", 20)      # by freight drone, from where you are
+scene.hulks                                     # what's left of ships, to cut up for scrap
+```
+
+A guard fights within 15 km, an interceptor as far as the signal carries, and a bomber flies into its target for four
+times the hull it has left. A scout goes out of reach altogether, round the system, and comes home with what it saw.
 
 ### On foot: planets, towns and stations
 

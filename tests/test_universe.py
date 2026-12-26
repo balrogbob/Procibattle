@@ -92,7 +92,7 @@ def test_supplies_and_factories():
         assert made == set(U.LINES)  # everything there is comes from somewhere
         ores = {g for p in u.places.values() if p.kind == "belt" for g in p.has}
         assert set(U.RAW) <= ores
-        assert set(U.GOODS) == set(U.RAW) | {k[5:] for k in made} | {"relics"}
+        assert set(U.GOODS) == set(U.RAW) | {k[5:] for k in made} | {"relics", "scrap"}
     takes, gives, _ = U.LINES["line_construction"]
     half, _, _ = U.LINES["line_manufacture"]
     assert all(takes[g] == 2 * half[g] for g in ("energy", *U.ORES)) and list(gives) == ["construction"]
@@ -367,7 +367,7 @@ def test_a_battle_is_quick_enough_to_draw():
         sc._mover(k, "league", ds.add(at, (i * 300 - 2000, 0, -3000)), (0, 0, 1), "L")
     t = time.perf_counter()
     fly(sc, 20, thrust=(0, 0, 0.001))
-    assert (time.perf_counter() - t) / 600 < 0.02 and len(sc.movers) < 26
+    assert (time.perf_counter() - t) / 600 < 0.02 and sum(m.host < 0 for m in sc.movers.values()) < 26
 
 
 def test_stations_are_the_shape_they_look():
