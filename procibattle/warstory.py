@@ -418,4 +418,8 @@ def build(id, level="normal"):
     """A mission as a World."""
     if id not in _MAKERS or level not in LEVELS:
         raise ValueError(f"no mission {id!r} at level {level!r}")
-    return _MAKERS[id](level)
+    w = _MAKERS[id](level)
+    w._joined()                                         # (what's been put there sees, and links up)
+    w._look()
+    w._sum()
+    return w

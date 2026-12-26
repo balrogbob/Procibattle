@@ -46,7 +46,7 @@ def test_what_there_is():
         side = w.sides[0]
         assert side.people == m["people"] and not side.ai and w.field.theme == m["theme"]
         assert w.goals and all(g["text"] and not g.get("done") for g in w.goals)
-        assert w.of(0), m["id"]
+        assert w.of(0) and all(w.lit(0, t.x, t.y) for t in w.of(0)), m["id"]
         for s in w.sides:
             for k in s.limit or ():
                 what = UNITS.get(k) or BUILDINGS.get(k) or STUDIES[k]
