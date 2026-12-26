@@ -100,7 +100,7 @@ def test_every_galaxy_has_one_not_far_off():
         assert some and min(len(u.route(0, p.system)) - 1 for p in some) <= 3
         for p in some:
             assert 3.0 <= p.has["city"]["km2"] <= 10.0 and p.room and p.works
-    assert not universe.Universe(seed=1, plan={"cities": False}).cities()
+    assert not universe.Universe(seed=1, plan={"off": ["cities"]}).cities()
 
 
 def test_old_saves_get_theirs(world):

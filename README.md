@@ -4386,6 +4386,12 @@ u.race_done(way, 0, heat.me.place, heat.me.best_lap)                # the prize
 `hifi.raceway` has the ship, the car, and all that stands along a course. `python -m pytest tests/test_raceways.py` runs
 some races.
 
+**Leaving things out**: `procibattle.features` has the list of all that a universe may have in it (`FEATURES`: cities,
+racing, mechs, cybernetics, caves, police and so on). `Universe(1, plan={"off": ["cities", "racing"]})` makes one
+without them, `u.allows("mechs")` says whether something's there, and `u.turn("caves", False)` leaves it out later on.
+`plan={"cyber": {"robots": 0.0}}` changes `cybernetics.SETTINGS`, and a world in a galaxy laid out by hand may have a
+`"city"`. `u.heard = f` has `f(kind, key, n)` called with whatever's been done.
+
 **Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,
 fire from ships. The hole's really there, with a rim, burnt ground round it and a bottom to walk about on, and it's
 kept with the save (the eighty newest or biggest of each planet). Fighting near a town, a base or a station has it
