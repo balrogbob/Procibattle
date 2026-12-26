@@ -1754,8 +1754,8 @@ class World:
         """story: a list of dict(when=..., do=[...], again=seconds or None). when, all of which must hold:
         time (seconds), flag, gone (a tag: how many, by count, default 1), inside ([x, y, r], with side, default 0),
         has ({kind: how many}, with side), ore (gathered, with side), told (the k-th of the story happened), after
-        ([k, seconds]: so long after the k-th), lost (a side, or every one of a list, has nothing left), razed (no buildings),
-        goal ([id, done]). Things put on the field with a tag keep it, for inside as well: tag, with inside.
+        ([k, seconds]: so long after the k-th), lost (a side, or every one of a list, has nothing left), razed (no
+        buildings), goal ([id, done]). Things put on the field with a tag keep it, for inside as well: tag, with inside.
         do: ["say", who, text], ["spawn", side, kind, n, x, y, order?, tag?], ["give", side, ore, gas],
         ["light", team, x, y, r, seconds], ["flag", name], ["goal", id, done], ["add", goal], ["limit", side, kinds],
         ["order", tag, order], ["win", team]."""
