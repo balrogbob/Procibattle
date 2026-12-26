@@ -396,6 +396,80 @@ class DutyTests(unittest.TestCase):
         d = R.Career.from_dict(c.to_dict())
         self.assertEqual((d.engine, d.day, d.lines), ("shunter", 6, c.lines))
 
+    def test_a_line_to_a_plan(self):
+        for n, kinds in enumerate((["station", "station", "works"], ["station"] * 6 + ["yard"],
+                                   ["works", "station", "works", "station", "yard"],
+                                   ["station", "works"] * 5)):
+            goods = iter(sorted(R.GOODS))
+            sites = [{"kind": k, "name": f"Place {i}" if i % 2 else "",
+                      **({"works": next(goods)} if k == "works" else {})} for i, k in enumerate(kinds)]
+            plan = {"title": "The Hobwick Loop", "sites": sites, "features": ["gorge"], "hills": 4 * n, "speed": 60}
+            with self.subTest(kinds=kinds):
+                self.assertEqual(R.problems("vale", plan), [])
+                L = R.Line(n, "vale", plan)
+                self.assertEqual((L.title, len(L.stations), len(L.works), bool(L.yard)),
+                                 ("The Hobwick Loop", kinds.count("station"), kinds.count("works"), "yard" in kinds))
+                named = [q["name"] for q in L.stations + L.works + [L.yard] * bool(L.yard)]
+                self.assertEqual(sum(q.startswith("Place") for q in named), len(kinds) // 2)
+                self.assertEqual(list(L.features), ["gorge"])
+                self.assertFalse(L.tunnels)
+                self.assertLessEqual(L.limit.max(), 60 * R.KMH + 1e-6)
+                L.scenery(100)
+                D = R.duty(L, "local", 1, stops=[1, 0], start=0, cars=2, hour=9.0, weather="clear")
+                self.assertEqual((D.stops, len(D.cars), D.hour, D.weather), ([1, 0], 2, 9.0, "clear"))
+                S = R.Shift(L, D)
+                work(S, limit=1500)
+                self.assertTrue(S.over and not S.failed, S.failed)
+                self.assertEqual([c["station"] for c in S.calls], [1, 0])
+
+    def test_goods_and_a_yard_as_told(self):
+        sites = [{"kind": "station"}, {"kind": "works", "works": "mine"}, {"kind": "station"}, {"kind": "yard"},
+                 {"kind": "works", "works": "harbour", "name": "Port Marl"}]
+        L = R.Line(4, "canyon", {"sites": sites})
+        for fetch, leave, count in ((0, 1, 1), (1, 0, 99)):
+            D = R.duty(L, "goods", 2, fetch=fetch, leave=leave, wagons=count)
+            self.assertEqual(len(D.wagons), min(count, R.most_wagons(L, fetch, leave)))
+            self.assertIn("Port Marl", D.text)
+            S = R.Shift(L, D, traffic=0)
+            work(S, limit=2000)
+            self.assertTrue(S.over and not S.failed, (S.failed, S.stage))
+        D = R.duty(L, "sort", sides=[[2, 1], [3], []], want=[1, 2, 3])
+        self.assertEqual((D.sides, D.want, len(D.wagons)), (((2, 1), (3,), ()), [1, 2, 3], 3))
+        S = R.Shift(L, D)
+        work(S, limit=1500)
+        self.assertTrue(S.over and S.sorted())
+        with self.assertRaises(ValueError):
+            R.duty(R.Line(1, "vale", {"sites": sites[:3]}), "sort")
+
+    def test_what_is_wrong_with_a_plan(self):
+        st, works = {"kind": "station"}, {"kind": "works", "works": "farm"}
+        for plan, word in (({"sites": [st, works, works]}, "two stations"), ({"sites": [st, st]}, "3 to"),
+                           ({"sites": [st, st, {"kind": "works"}]}, "works should"), ({"hills": 90}, "hills"),
+                           ({"sites": [st, st, {"kind": "yard"}, {"kind": "yard"}]}, "one yard"),
+                           ({"sites": [dict(st, name="A"), dict(st, name="A"), works]}, "same name"),
+                           ({"features": ["volcano"]}, "features"), ({"sites": [st, st, {"kind": "moon"}]}, "site"),
+                           ({"wings": 2}, "only")):
+            self.assertTrue(any(word in q for q in R.problems("vale", plan)), (plan, R.problems("vale", plan)))
+        self.assertEqual(R.problems("vale", {}), [])
+        self.assertTrue(R.problems("moon", {}))
+
+    def test_a_shift_goes_on_from_where_it_was_kept(self):
+        import json
+        for kind, first in (("local", 90), ("goods", 330), ("sort", 60)):
+            with self.subTest(kind=kind):
+                L = R.Line(3)
+                S = R.Shift(L, R.duty(L, kind, 1), traffic=1)
+                D = R.Driver(S)
+                while S.t < first:
+                    S.step(0.05, **D.play(0.05))
+                kept = json.loads(json.dumps(S.to_dict()))
+                L = R.Line(L.seed, L.theme)
+                T = R.Shift(L, R.duty(L, kind, 1), traffic=1).restore(kept)
+                self.assertEqual((T.t, T.stage, T.you.pos, len(T.rakes)), (S.t, S.stage, S.you.pos, len(S.rakes)))
+                self.assertEqual(json.loads(json.dumps(T.to_dict())), kept)
+                work(T, limit=1500)
+                self.assertTrue(T.over and not T.failed, (T.failed, T.stage))
+
     def test_train_sounds(self):
         for n in foley.TRAIN_SOUNDS:
             x = sfx.make(n)

@@ -154,6 +154,7 @@ def main():
     heritage_docs()
     pennant_docs()
     arcade_docs()
+    warfront_docs()
     leisure_docs()
     food_docs()
     gapfill_docs()
@@ -783,6 +784,25 @@ def arcade_docs():
     stages = [render.render(registry.build("shmup/stage", v, 1, length=64.0), arc, 300, 0, 60)
               for v in ("ocean", "forest", "city", "space")]
     save("shmup_stages.png", grid(stages, 4, 0))
+
+
+def warfront_docs():
+    from procibattle import warart, warfield
+    front = texgen.atlas_image(layout="front", tile=64)
+    save("warfront_atlas.png", grid([texgen.atlas_image(layout="front", tile=64, team=t)
+                                      for t in ("blue", "red")], 2, 8))
+
+    def shots(aid, px, **params):
+        a = registry.get(aid)
+        return [render.render(a.build(v, 1, **params), front, px, 330, 50, shadow="under") for v in a.variants]
+    save("warfront_units.png", render.contact_sheet(shots("warfront/unit", 170), 10))
+    save("warfront_buildings.png", render.contact_sheet(shots("warfront/building", 190), 9))
+    rest = [m for k in (0, 1, 2) for m in shots("warfront/site", 170, stage=k)] \
+        + shots("warfront/wreck", 170, size=2.0) + shots("warfront/node", 170) + shots("warfront/doodad", 170)
+    save("warfront_rest.png", render.contact_sheet(rest, 9))
+    maps = [warart.battlefield(warfield.generate(k + 3, 2, 56, t), 8)[:372, :, :3]
+            for k, t in enumerate(("rust", "glacier", "verdant", "ash", "deck"))]
+    save("warfront_fields.png", grid(maps, 3, 4))
 
 
 def leisure_docs():

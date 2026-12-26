@@ -288,3 +288,66 @@ def test_a_career():
     again = F.Career.from_dict(json.loads(json.dumps(c.to_dict())))
     assert again.to_dict() == c.to_dict()
     assert {F.weather_for(4, d) for d in range(30)} == set(F.WEATHERS)
+
+
+POND = {"title": "Dog Kennel Pond", "stock": {"koi": 2, "carp": 1}, "fish": 9, "weeds": [[6, 2, 3]], "lilies": [],
+        "snags": [], "holes": [[-5, 4, 6]], "stands": [{"name": "The step", "kind": "bank", "at": [8, 0]},
+                                                      {"name": "The plank", "kind": "dock", "at": [-4, -12]},
+                                                      {"name": "The tub", "kind": "boat", "at": [2, 4]}],
+        "legend": {"name": "Duchess", "species": "koi", "weight": 14.0, "hours": [5, 9]}}
+
+
+def test_a_water_of_your_own():
+    assert F.problems("pond", POND) == []
+    w = F.Water("pond", 3, POND)
+    assert (w.title, w.stock, w.weeds, w.lilies, w.holes) == ("Dog Kennel Pond", {"koi": 2, "carp": 1}, [(6, 2, 3)], [],
+                                                            [(-5, 4, 6)])
+    bank, dock, boat = w.stands
+    assert abs(float(w.inside(bank["x"], bank["z"]))) < 1.2 and w.depth(dock["x"], dock["z"]) > 0.2
+    assert abs(dock["z"] + 12) < 1.6 and (boat["x"], boat["z"]) == (2, 4)
+    o = F.Outing(w, hour=6.0)
+    assert len(o.fish) == 9 and {f.species for f in o.fish} <= {"koi", "carp"}
+    o.step(0.1)
+    assert o.legend.name == "Duchess" and o.legend in o.fish
+    assert F.Outing(F.Water("pond", 3, {"legend": False})).legend is None
+    ice = F.Water("ice", 2, {"stands": [{"name": "Here", "kind": "hole", "at": [3, 4]}]})
+    assert ice.stands[0]["hole"] == (3, 4)
+    pier = F.Water("sea", 2, {"stands": [{"name": "Pier", "kind": "dock", "at": [10, -60]}]}).stands[0]
+    assert pier["kind"] == "fishing_pier" and pier["length"] >= 14
+
+
+def test_a_plan_as_usual_changes_nothing():
+    for kind in F.WATERS:
+        a, b = F.Water(kind, 5), F.Water(kind, 5, {})
+        assert (a.H == b.H).all() and a.stands == b.stands and a.plants == b.plants and a.weeds == b.weeds
+
+
+def test_what_is_wrong_with_a_plan():
+    for kind, plan, words in (
+            ("bath", {}, "water"), ("pond", {"stock": {}}, "stock"), ("pond", {"stock": {"haddock": 1}}, "stock"),
+            ("pond", {"stock": {"tuna": 1}}, "shallow for a tuna"), ("pond", {"fish": 0}, "fish"),
+            ("lake", {"deep": 90}, "deep"), ("pond", {"weeds": [[90, 0, 2]]}, "weeds"),
+            ("pond", {"holes": [[0, 0, 90]]}, "holes"), ("river", {"stands": []}, "places"),
+            ("river", {"stands": [{"name": "A", "kind": "hole", "at": [0, 0]}]}, "A: here"),
+            ("pond", {"legend": {"name": "B", "species": "carp", "weight": 0}}, "weight"),
+            ("pond", {"legend": {"name": "B", "species": "carp", "weight": 9, "hours": [9, 5]}}, "hours")):
+        got = F.problems(kind, plan)
+        assert any(words in p for p in got), (kind, plan, got)
+
+
+def test_a_contest_and_a_tally_are_kept():
+    m = F.Contest("pond", 3, seconds=100, rivals=2, stock={"koi": 1})
+    assert {s for got in m.rivals.values() for _, s, _ in got} <= {"koi"}
+    m.step(50)
+    m.mine.append(2.5)
+    again = F.Contest.from_dict(json.loads(json.dumps(m.to_dict())))
+    assert again.board() == m.board() and again.left == 50
+    c = F.Career(4, stock=["koi"])
+    assert {a["species"] for a in c.asked} == {"koi"}
+    fish = F.Fish("carp", 5.0, 0, 0, random.Random(1))
+    one = F.Catch(fish, "pond", "corn", 7.0)
+    c.note(one)
+    c.keep(one)
+    c.release(one)
+    assert (c.tally["fish"], c.tally["kg"], c.tally["back"]) == (1, 5.0, 1) and c.tally["coins"] == one.value
+    assert F.Career.from_dict(json.loads(json.dumps(c.to_dict()))).tally == c.tally

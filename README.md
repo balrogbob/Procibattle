@@ -28,7 +28,7 @@ royalty-free. See [License](#license).
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
 | [Bitmap fonts](#bitmap-fonts) | `fonts` | typefaces for game UI in six styles (pixel, bold pixel, rounded, square, serif, slab) at any size, with italic, outline, shadow and gradient; BMFont .fnt, PNG and JSON | numpy |
 | [Icon sets](#icon-sets) | `icons` | 92 UI icons (items, stats, map markers, menu buttons) drawn from shapes at any size, in flat, outline, glyph and badge styles; PNG sheets and JSON | numpy |
-| [Sound effects](#sound-effects) | `sfx`, `foley` | 148 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, pets, sports, jingles and ambient loops | numpy |
+| [Sound effects](#sound-effects) | `sfx`, `foley` | 150 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, pets, sports, jingles and ambient loops | numpy |
 | [Made-up voices](#made-up-voices) | `voices` | invented languages spoken by synthesized voices: ten kinds of speaker, six language styles, moods, intonation from punctuation, typewriter timing and lip flaps, talk blips, and laughs, sighs, gasps and other wordless sounds | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory`, `sprites2d` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts; `sprites2d`: their 2D sheets, a row per state | stdlib (icons: numpy) |
@@ -215,6 +215,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `carnival` | `pennant` (8x16) | ride (6), stall (8), tent (4), prop (10), ground (5), patch (3): see [Age of sail and carnival](#age-of-sail-and-carnival) |
 | `towerdefence` | `arcade` (8x16), creeps on `folk` | tower (8, at 3 levels), creep (8), tile (11), prop (8), projectile (8), map (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
 | `shmup` | `arcade` (8x16) | ship (4), enemy (8), boss (4), bullet (7), pickup (7), backdrop (6), stage (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
+| `warfront` | `front` (8x8) | unit (30), building (27), site (3, by `size` and `stage`), wreck (6), node (3), doodad (5): see [Real-time strategy](#real-time-strategy) |
 | `fishing` | `leisure` (8x16) | fish (8), tackle (12), boat (4), place (8), plant (6), ground (8), patch (4): see [Fishing and golf](#fishing-and-golf) |
 | `golf` | `leisure` (8x16) | hole (6), minigolf (13), gear (14), vehicle (3), building (5): see [Fishing and golf](#fishing-and-golf) |
 | `food` | `pantry` (8x16) | produce (22), bakery (11), meal (14, `cooked` raw/cooked/burnt), drink (10), kitchen (12): see [Food](#food) |
@@ -4002,6 +4003,572 @@ renders `descent.png`.
 
 ![the landing kit: rock formations, alien plants and outpost buildings](docs/landing_kit.png)
 
+### A living universe
+
+`procibattle.universe` (standard library only) is everything that goes on whether you're there or not: systems joined by
+gates, seven peoples with likes, wars and peace of their own, stations and towns that make, eat and trade twenty-three goods,
+and well over a hundred wings of ships about their business. Two hours of it take under a second.
+
+```python
+from procibattle import universe
+u = universe.Universe(seed=7)              # docked at your home port, with a shuttle and a little money
+u.step(1 / 30)
+here = u.places[u.you.place]
+u.buy("water", 10); u.markets(); u.deal(here, 30)   # trade: prices follow what's in store
+job = u.board(here)[0]; u.accept(job)      # deliver, carry, supply, hunt, patrol, scan, marked raiders
+u.for_sale(here); u.fit(u.ship, "guns")    # ships from shuttle to carrier, and what's fitted to them
+ship = u.buy_ship("miner"); u.order(ship, "mine")   # your own ships trade, mine, guard or come along
+u.standing("league"), u.at_war("league", "engine"), u.news[-3:]
+saved = u.to_dict(); u = universe.Universe.from_dict(saved)
+```
+
+What things are made of: ores (iron, copper, nickel, space rock, silicon), ice and gas are mined; energy modules are made
+of sunlight; and factory stations turn energy and ores into manufacturing supplies, which every other good is made of,
+and construction supplies (twice as much of each), which ships, stations and repairs take. A factory has up to four
+lines (`universe.LINES`), and something somewhere makes everything. `u.short(yard, "cruiser")` says what a yard still
+needs to build one, `universe.build_cost("cruiser")` what it takes, and `u.patch(ship)` mends one from her own hold.
+
+A universe can also begin as you say. `Universe(seed, plan={...})` takes your ships, money and goods, what each people
+think of you, who's at war, and the systems themselves, laid out by hand as far as you care to: a galaxy may be one
+world with one town on it. `universe.PLAN` has it all, `problems(plan)` says what's wrong with one in words, `layout(u)`
+gives the systems of a universe there is, to start changing from, and `adjust({"league": {"name": "..."}})` gives the
+seven peoples other names and tempers.
+
+`procibattle.skirmish` is what's close by: a `Scene` makes the wings near you into real ships with pilots, and does guns,
+turrets, missiles, shields, docking, gates, asteroids to mine, cargo adrift, wrecks and signals to find, ambushes, and an
+autopilot (`sc.auto = ("dock", place)`) that goes through as many gates as it needs. It steps the universe too. A battle
+of 26 ships takes about 3 ms a step. Draw it with `procibattle.hifi`: the stations are the same size and shape.
+
+Ships of a corvette's size and more carry **drones** (`procibattle.drones`, `universe.DRONES`), and so do everybody
+else's. Cargo drones have a gripper and one blaster, combat drones twin blasters and a turret that burns missiles and
+mines within 2 km, freight drones take goods to a market and back without docking, and construction drones mend and
+build. They work within 30 km of their ship, more with better drone control, and `hifi.hulls.make("combat drone")` is
+one to look at.
+
+```python
+from procibattle import drones
+c = u.ship                                      # c.bays: how many she holds
+u.buy_drone("combat drone"); u.buy_drone("cargo drone")
+drones.assign(c, "combat drone", "missiles", 1) # guard, intercept, missiles, bomb, collect, scrap, repair, scout, build
+scene.drones_out = True                         # and home again with False
+scene.out_drones()                              # those that are out, with m.drone (its job) and m.mode
+scene.trade("sell", place.id, "water", 20)      # by freight drone, from where you are
+scene.hulks                                     # what's left of ships, to cut up for scrap
+```
+
+A guard fights within 15 km, an interceptor as far as the signal carries, and a bomber flies into its target for four
+times the hull it has left. A scout goes out of reach altogether, round the system, and comes home with what it saw.
+
+Ships sail with **crews** (`procibattle.crew`): pilots, gunners, engineers, pursers and marines, hired in harbours and
+towns, from the one seat of a fighter to a dreadnought's 500 berths and 240 bunks for marines. Each has a name, a level
+from 1 to 5, and experience that comes of doing the work; you promote those who are ready, and pay them more. A good crew
+is worth up to 40% more from every gun, shields back twice as soon, a hull that's mended under way, a handier ship and
+better prices. Wages fall due every ten minutes, and after three missed paydays they walk off.
+
+```python
+p = u.places[u.you.place]
+u.recruits(p)                                   # who's looking for work here: .name, .job, .level, .fee, .wage
+u.hire_many("gunner", 5); u.hire_many("marine", 6)
+u.ship.skill("gunner")                          # 0 to 1: how well that's done aboard
+for h in u.risers(): u.promote(h)
+```
+
+Your other ships come along in up to six **wings** (`procibattle.fleets`), each in a formation of its own: wedge, line,
+column, wall, ring or loose. A ship on her autopilot knows the simple orders (follow, hold, dock, attack that) and shoots
+back; one with a pilot aboard protects you, intercepts, screens you from fighters or from missiles, hunts, scouts the
+system or explores new ones, and is better at it the better the pilot. Carriers take small ships aboard, launch them and
+have them back, yours and everybody else's, and you can fly one of them yourself and land again. Ports have mercenaries.
+
+```python
+u.put(ship, 2); u.form(2, "wall")
+scene.command("screen", 2); scene.command("attack", None, scene.target); scene.command("dock", ship)
+u.stow(fighter, carrier)                        # in harbour, or beside her; 12 to a carrier, 30 to a supercarrier
+scene.launch(); scene.recover(); scene.switch(fighter); scene.lands_on()
+u.hire_ship(u.mercenaries(p)[0])                # half an hour of a ship and her crew
+```
+
+Nobody has to go down with a ship (`procibattle.bailing`). When a small one of yours is lost you're in a **suit**, with
+ten minutes of air, to go aboard another ship that's near, reach a harbour or be picked up; from a big one you get away in
+the **captain's yacht**, a fighter, and her crew in escape pods make for the nearest harbour, where they sign on again for
+nothing. Those you fight sometimes get out too (about one fighter in seven, hardly ever a capital ship), and the empty
+ship is yours to claim, like the odd one that's been adrift for years.
+
+```python
+scene.bail()                                    # you leave her, on purpose: she stays where she is
+m = scene.boards()                              # what you could go aboard of, or claim, from here
+scene.claim(m) if m.empty else scene.over(u.craft(m.craft))
+scene.suited, scene.air; scene.pickup()         # the harbour they bring you to
+u.old_hands(p)                                  # your people who wait there
+```
+
+Big ships and stations are taken by **marines** (`procibattle.boarding`). Bring her shields down, put her engines out
+(`scene.low` aims for them, and holds fire once they've stopped) and send the pods before the shields come back. They cut
+in, the sooner the more her hull has suffered, and then somebody falls every three seconds: heads times skill against
+heads times skill and five for being at home, three shots in four hitting at level 1, and as many hits to kill as levels.
+You hear how it goes over the radio. A station is fought as a mover (`scene.besiege(place)`), shoots back, and once taken
+is yours, stores, works, dues and all.
+
+```python
+scene.boardable(mover)                          # why not yet, "" when they can go, None when there's nothing to take
+scene.board(mover); scene.raid; scene.recall_marines()
+u.seize(place); place.owner == "you"
+```
+
+Some of those who are killed get a call for help out first. From outside there's muffled firing to be heard, and the ship
+shudders when something goes off in her (`("din", id, what)` among the scene's events).
+
+You can go **with them** (`procibattle.storming`): fly a pod across yourself, get hold of her hull at no more than 70 m/s,
+hang on while it cuts through, and fight on foot with nine at your side and the rest on the other decks. A pod that's
+shot down leaves you in your suit, with the usual chances. Fall aboard, and that's the end: nobody in there will carry you
+to a harbour, and a game should throw its save away.
+
+There's one ship made to board stations from inside: the **Marauder**, medium-sized, with a cockpit, quarters and bunks
+for thirty marines, for sale in one port of the galaxy. She docks wherever they aren't your enemies, and it goes straight
+to the fight: down the ramp, find whoever commands, and the rest give up when they fall. Their people are your enemies
+from that moment (half of what there is to lose, and never better than hostile).
+
+```python
+scene.go_along(mover); scene.auto = ("pod", mover.id)       # ("storm", id) among the events: the door's open
+fight = scene.go_in(interior, "league")                     # storming.Melee: walk, shoot, step, over ("won", "lost")
+scene.take_helm(); scene.go_home()                          # ("slain", whose) among the events: it's over for good
+u.marauder_at(); scene.may_storm(); scene.storm_within(interior, at)      # docked, in the Marauder
+```
+
+**Construction ships** (the `constructor` class) build stations out of what's in their holds (`procibattle.founding`):
+construction supplies, manufacturing supplies and energy modules, over some minutes, quicker with engineers and
+construction drones aboard. A station shot to pieces is a ruin, which can be built up again for less. Every people has a
+construction ship, sees to its ruins, and builds in systems it has taken. Construction ships also build small and medium
+ships and drones aboard, carriers small ships and drones, other capitals drones, and cargo ships a drone an hour.
+
+```python
+scene.may_build("factory"); scene.build("factory", "Lantern Works", ["food", "energy"])      # place.kind == "site"
+u.ruin(place); scene.rebuild(place); scene.make(u.ship, "corvette"); u.may_make(u.ship, "combat drone")
+hulls.make("constructor"); stations.ruin("port"); stations.site("yard", stage=2)             # their models
+```
+
+**Designs and research** (`procibattle.designing`): you can build what you've a design for. A few come with you; others
+are bought at yards, or learnt by taking a captured ship to pieces at a yard of your own, which then builds them out of
+supplies. A hull of your own is a kind like any other: its shape, wings, engines, paint and what's fitted are all in its
+name, so it saves, flies, is priced and is drawn (`hifi/drawn.py`) as the built-in classes are. Research makes every
+ship of yours a little better, for know-how (from scans, finds, ships taken apart and stations of yours) and money.
+
+```python
+u.buy_plans("corvette"); u.take_apart(captured); u.lay_down(yard, "corvette")        # a yard of your own
+kind = designing.code("frigate", {"fore": 14, "wings": 2, "engine": 13, "hold": 7}, "Long Night")
+u.unsound(kind, "aumbrel"); u.keep(kind, "aumbrel"); hulls.make(kind, "aumbrel")     # "" if it can be built
+u.cost_of("engine"); u.begin("engine"); u.you.tech                                   # {"engine": 1} in a while
+```
+
+**A people of your own** (`procibattle.realm`): once you've a station you can give your people a name, colours and a way
+of building. A system is theirs when you've a station there and its old people have none left; its towns come with it and
+pay taxes, and grow fond of you or, taxed too hard or hungry, leave for the nearest people. Traders, miners, patrols and
+builders come by themselves, fleets if you pay for them, from a shipyard at your capital. Whoever lost a system to you is
+at war with you, and comes to take it back when nothing of yours is there to stop them; stations you hold in somebody
+else's system are wanted back too. Peace is bought, or offered when they've had enough; allies join your wars.
+
+```python
+u.declare("Tern Hollow", (0.4, 0.8, 1.0), "cut")                     # u.may_declare() says why not, "" if you can
+u.annex(system.id); u.set_capital(system.id); u.realm["tax"] = 2     # u.may_annex(i) as well
+u.realm["fleets"] = 2; u.aim(system.id); u.accounts()                # {"taxes": ..., "patrols": ..., "fleets": ...}
+u.start_war("engine"); u.peace_price("engine"); u.make_peace("engine"); u.ally("league")
+```
+
+**Everything that's yours** (`procibattle.holdings`), from one end of the galaxy to the other: a tree of stations with the
+ships that belong to them, wings under whoever leads them, ships aboard others under those, to filter and sort. Orders
+reach a ship wherever she is, and each has a habit: what she does when there's nothing else, or when you leave her. People
+go between ships and stations by **pod**, new hands from any harbour you know too, and so do you: from anything bigger
+than an interceptor, or from a harbour, to any ship of yours. Pods are too quick to be shot at and always arrive.
+Construction ships build what's ordered from afar, one thing after another: stations, and beside other places **survey
+satellites** (they tell you all that goes on in a system), **minefields** and **defence platforms**. Engineers posted at a
+yard make it quicker, and marines throw out whoever comes to take a station back.
+
+```python
+u.holdings(system=None, kind="war", text="tide", sort="far")         # [Own]: .what, .it, .under, .hit
+u.send(c, place.id, "trade"); u.order_wing(1, "follow"); c.habit = "patrol"; u.doing(c)
+u.transfer(c.crew[:3], c, yard); u.hire_from(port, hand, c); u.coming()
+u.commission("platform", system.id, by=place.id); u.set_lines(factory, ["food", "energy"])
+scene.change(c)                                                      # you go yourself: seconds taken, or None
+afield.make("satellite"), afield.make("mine"), afield.make("platform")       # their models
+```
+
+**Underground** (`procibattle.underground`): there are caves on every planet with ground to stand on, seven to ten rooms
+of real rock with ore, crates and creatures in them, the richest furthest in. The cutter digs: pits in the ground
+outside, and any wall inside. A pit five metres deep opens on diggings of your own, that go wherever you cut. All of it's
+kept with the save. `Cave` works by itself too, for a mine in any game: a floor to walk on and meshes to draw.
+
+```python
+land.go_under(land.caves_near()[0]); land.cave.rooms; land.come_up()
+c = Cave(seed=3); c.dig((60.0, 24.0, 12.0), 1.4); c.floor(60.0, 24.0, 12.0)
+for k in c.stale: mesh[k] = c.arrays(k)                              # only what has changed
+```
+
+**Creatures of your own** (`procibattle.taming`): walk, don't run, and hold what one likes (each build likes something
+else); it comes to look, and fed often enough it's yours. Up to six, three with you: they follow you into caves and on to
+other planets, go for whatever goes for you, creep off when beaten and come back well, and the big ones carry you.
+
+```python
+land.likes(m.species); land.feed(m); land.pets                       # [{"name": ..., "order": "follow", ...}]
+land.tell(pet, "stay"); land.free(pet); land.mount                   # "follow", "stay" or "rest" (aboard)
+```
+
+**Mechs** (`procibattle.mechs`): each people has a light one (quick and thin, a shoulder and an arm to put weapons on, and
+jets that lift it to the edge of the air for as long as the capacitor lasts), a heavy one (slow, very hard to kill, four
+mounts, ships' own guns on its shoulders; it can't jump, but it can be dropped from orbit with you inside), a tank and a
+big slow unarmed builder that puts up ramparts, gun towers, drills, mech bays and shield domes. What each people's good at
+shows: tracks, four legs, wings to glide on, shields in place of guns, hides that hide it. Towns and camps have them,
+fronts between peoples at war are fought with them, and one that's empty can be driven off. Power armour goes over the
+suit. `hifi.mechs` has the models: bones, a walk, weapons to hang on them, and a seat inside.
+
+```python
+m = u.buy_mech("heavy", "league"); u.arm(m, "shoulder.l", "naval gun"); u.stow_mech(m, ship)
+land.drop(m, way); land.climb(m); land.step(dt, move=(0, 1), fire=True, dig=True, jump=True); land.blow()
+land.raise_work("dome"); land.order_mech(m, "follow"); land.buy_armour()
+model = hifi.mechs.make("light", "aumbrel"); model.pose(phase, stride=1.0, spread=1.0)
+```
+
+**Mechs as big as ships** (`procibattle.colossus`): each people builds a colossus, a quarter of a kilometre tall, that
+fights in space with its guns and its fists, and a bearer, a long open frame that carries one in its arms. A colossus
+can be let fall on a planet with you inside, but it never comes back up: its own weight breaks it in ten to twenty
+minutes. Great fleets bring them, and now and then one's been dropped on somebody else's battle.
+
+```python
+c = u._craft("colossus", "grown", "Old Oak"); u.stow(c, bearer); u.clamped_on(bearer)
+q = u.set_foot(c); land.drop(q, way); q["ends"]                      # when it gives way
+scene.in_reach(); scene.swings; colossus.hold_of("bearer")           # who a fist would reach; where it's carried
+```
+
+**Genome Corp** (`procibattle.genome`): nobody knows what became of them. Three mechs of theirs are left, and each
+galaxy has one of the three (its seed says which), in a vault that takes some finding: ruins, old stones and wrecks
+tell of it a line at a time. It can't be bought, copied, sold or destroyed. Beaten, it loses its arms, legs and weapons
+and lies there; left alone for a day of the game's (an hour of yours) it's whole again. The light one flies for good.
+The heavy one has shields, long leaps, and a great beam, once a day, that ends any ship it hits in the sky. The third,
+the Chimera, is a ship as well: she flies, lands, walks and takes off again, with shoulders that aim themselves (at
+hostiles, your target or missiles), a cannon in her arm and a clamp on her back for a small ship.
+
+```python
+u.vault_lines(); u.vault_known(); u.vault_at()                       # what's been learnt, and where that is
+land.walk_on(u.ship); land.walk_off(); u.turrets = "missiles"        # the Chimera, on the ground
+genome.back_in(u, q)                                                 # seconds till it's whole
+```
+
+**Their ships** (`procibattle.genomeships`): they built one of each class that fights, twelve in all, and two of them are
+left in any one galaxy (its seed says which two, and where). They drift with their lights off a long way from anywhere,
+with something still guarding them; the same ruins, stones and wrecks tell of them, and people in bars. The scout, the
+interceptor and the fighter are **suits**: a cockpit, two beams that fire ahead, engines, and four long arms that close
+round a ship of the same class, whose guns, thrusters and shields it then has the use of. The others have four docks for
+small ships outside, on arms, besides any hangar. Like the mechs they can't be bought, copied, sold or destroyed.
+
+And **a car** (`procibattle.spacecar`, kind `"spacecar"`), one in every galaxy, found the same way: small enough for any
+hangar, with a jump drive, heavy shields and one laser in its nose. Landed, it drives: it hovers over ground and water
+alike, turns where you look, and held up it climbs till it's a ship again.
+
+```python
+u.strays()                                                           # [(kind, system, body, place, number)]: not found yet
+u.genome_clue(r); u.stray_lines(i)                                   # what somebody knows; all you've been told
+c = u.claim("fighter!genome", "aumbrel"); u.stow(fighter, c)         # its arms round a fighter
+u.rider(c); u.clamped_on(c); genomeships.hold_of(c.kind, i)          # what's in them; where that is
+land.walk_on(u.claim("spacecar", "aumbrel"))                         # their car, where it stands: you're driving
+```
+
+And **a station** (`procibattle.arcology`, kind `"genome"`), one adrift in every galaxy. A construction ship can put it
+right: it then does three quarters of what it was made for, and never moves again. Or a yard of yours can take it apart to
+learn how it's made, which costs a good deal more, and then you can build new ones. It's a core with a hangar, docks
+outside for one large ship, four medium and eight small, room inside for a hundred more, a mall, and an apartment that's
+yours to furnish (`procibattle.homes`). The rest is modules that you put together on a grid, four decks up and four down:
+walkways, halls, gardens and homes to walk through; turbolifts; and factories in three looks, solar panels, water, turrets
+that shoot straighter with somebody in them, shields, a shipyard, skunkworks whose drones study other peoples' capital
+ships, barracks that throw boarders out, and a whitehole drive that takes the whole station to another system.
+
+```python
+u.karyon(); u.salvage(constructor, u.karyon())                       # found, and put right
+u.may_unravel(ruin) or u.unravel(ruin)                               # or studied; then u.found(constructor, "genome")
+u.may_raise(p, "factory", (4, 0, 0), turn=3) or u.raise_module(p, "factory", (4, 0, 0), turn=3, look=1)
+u.turns_for(p, "turret", (3, 0, 1)); u.docks(p); u.lift_stops(p); u.man(p, module, True)
+u.may_leap(p, system) or u.leap(p, system)                           # seconds to go: p.has["leap"]
+homes.put(p.has["home"], arcology.home_rooms(), "sofa", (12.0, -180.0), 90)      # hifi.arcology's rooms
+hifi.arcology.deck(1, level=0, rows=p.has["modules"], home=p.has["home"])       # an Interior to walk about in
+hifi.arcology.module("drive"); hifi.furnish.make("sofa", homes.COLOURS["Teal"])  # models
+```
+
+**Ships that work for a living** (`procibattle.workships`) come in every size, and each people has the ones it cares about:
+`WORKS` gives a people's miner, freighter and salvager. The League mines with strip miners 760 m long; the Courts make do
+with wreckers. A **salvager** has a dock open to space beneath her that takes a wreck, or a ship nobody's in, of her own
+size or smaller: it's cut up for more than drones would get out of it, or rebuilt, as good a ship as she was but for a
+fifth of everything (`Craft.worn`). She alone carries salvage drones. The peoples do it too: a lost warship is fetched and
+sent out again. A **pocket carrier** takes four small ships about in open clamps. Every system that's somebody's has a
+police one, with three fighters and a clamp to spare, or a pirate's ship in it: her captain may sell it to you, or have
+you up for asking.
+
+```python
+workships.kind_of("league", "mine")                                 # "strip miner"
+x = sc.salvage(); sc.may_take(x) or sc.take_in(x)                   # into the dock with it
+u.dock_lacks(c) or u.dock_work(c, "rebuild")                        # or "scrap"
+sc.command("salvage", c)                                            # one of yours does it by herself
+m = sc.police(); m and sc.bribe(m, 1.6)                             # the ship, or "" and you're wanted
+u.wanted("league"); u.fine("league"); sc.settle("league")
+```
+
+**Radar** (`procibattle.radar`): `sc.contacts()` is everything a ship's radar has, nearest first, and whose side it's on:
+`"foe"`, `"ally"`, `"neutral"`, `"yours"`, or `"object"` for what can't hurt anybody (wrecks, cargo, traders,
+stations that aren't an enemy's). By itself it sees 20 km, further with a better scanner; holding a scan (`scan=True` in
+`sc.step`, four seconds) sends out a ping, and for a minute it shows all there is within 250 km.
+
+**A colossus that stays** (`procibattle.strongholds`): one that's come down never leaves again, but before it gives way, or
+afterwards, it can be made into a base. It kneels, and there's a dock by it for a ship of medium size, pads for two small
+ones, two shops, a bar, and works that build tanks, builders, light mechs and small ships. It's a place of yours like any
+other, and what broke lies where it fell until something's made of it.
+
+```python
+land.may_settle() or land.settle_giant()                            # why not, or the Place; it takes supplies, from any hold
+u.may_make_there(p, "tank") or u.make_there(p, "tank")              # or "fighter", or any small design of yours
+land.berths(p); land.free_berth(p, "M")                             # which ships of yours stand where
+```
+
+**Cyber cities** (`procibattle.cybercity`, and `citylife`, `citycars`, `citywork`, `citytales`, `emporium`,
+`lodgings`): some
+planets have a city of three to ten square kilometres, one block after another, with streets that are really there. Cars
+drive on the right and stop for people, others fly over them. Shops, bars, hospitals, police stations, offices and
+megabuildings, with a lift to fourteen floors, are gone into; parks have trees from Earth and ponds. Gangs hold corners,
+the police mind what they see, and those who die wake in a hospital. There's work over the counters, and people worth
+knowing, whose stories go on from one favour to the next until they're friends who do something for you. Flats and houses
+are let and sold, and furnished. A shop hands you small things; ships' parts and other large ones are at the nearest
+space port twelve hours later. Ports and yards sell the same at once. A ship that flies into a tower is thrown back.
+
+```python
+p = u.cities()[0]; c = cybercity.plan(p.seed, p.has["city"]["km2"]) # its blocks, doors, streets: c.way(a, b), c.free(x, z)
+land.city.inn(land.p); land.go_to(land.city.way(x, z))              # where you are in its streets, in metres
+j = land.board(land.desk(door))[0]; land.accept(j); land.job_leg(j) # what to do next, where, and how long there is
+land.contacts(); land.talk_to("doctor")                             # who you know, and what they want of you
+q = u.lodging(p, door, level=6); u.rent_home(q) or u.buy_home(q)    # "" or why not
+u.purchase(("fit", "engine"), p); u.parcels                         # sent on to a port
+land.crime(0.4); land.heat; land.pay_fine()
+```
+
+`python -m pytest tests/test_cybercity.py` plays all of it through. `hifi.city`, `hifi.cityrooms` and `hifi.traffic` are how
+it looks, near and from far off.
+
+**Cybernetics and robots** (`procibattle.cybernetics`, `robots`, `automata`): eight places in a body for parts, whose
+strength, rarity and extras are rolled as guns' are. Cyber cities' clinics fit them, and so does a back alley surgeon on
+one or two stations of a galaxy, cheaper and with worse luck. A full conversion leaves only the brain: 200 more health, no
+need of air or a suit, and power armour still goes on over it; but only metal mends one and it runs on energy. Crew can
+be robots, cyborgs or borgs, and one in a hundred of the marines you meet is: a cyborg counts for ten of them and a borg
+for twenty. When a boarding goes badly your marines call, and you can join them. Some robots have minds of their own:
+paid and treated well they never turn on you, but otherwise one may take over a ship's systems, and has to be found.
+In small places at the galaxy's edge there's sometimes one wearing a dead person's face.
+
+```python
+from procibattle import cybernetics
+u.surgeon(p); u.implants(p); u.implant(p, part)                     # "clinic", "alley" or ""; "well" or "badly"
+u.convert(p); cybernetics.body(u)                                   # what all of it comes to
+u.refit(p, ship, hand, "cyborg"); u.bonus(ship)                     # a crew's bodies, and tempers
+scene.may_join(); scene.join_raid()                                 # go over to marines who are losing
+scene.may_face(); fight = scene.face(interior, deck)                # after a robot that's loose aboard
+scene.watch(deck, dt); fight = scene.unmask(interior, deck)         # somebody on a station who isn't
+```
+
+`you.more["cyber"]` has the settings: `trade`, a conversion's price, can be turned off.
+
+**Racing** (`procibattle.raceways`): one machine for everybody, in sixteen paint jobs, and no weapons. In space the
+courses are tubes of forcefield, kilometres long, bored through asteroids (`"reef"`) or strung close round the star
+(`"flare"`); on planets they're pipes with antigrav on the inside, all the way round (`"pipe"`), or roads for cars
+(`"circuit"`). Rings and strips fill a boost, and so does following somebody closely. Fifteen others race you, better
+ones in each of three leagues.
+
+```python
+from procibattle import raceways
+for way in u.raceways(p): u.race_entry(way, league=0)               # what's raced from a place; pays the fee
+course = raceways.Course(way["kind"], way["seed"])                  # on a planet it's given the ground: high(x, z)
+heat = raceways.Heat(course, league=0, paint=5, name="You")
+heat.step(1 / 60, steer=0.2, lift=0.0, throttle=1.0, brake=0.0, boost=False, hop=False); heat.take()
+u.race_done(way, 0, heat.me.place, heat.me.best_lap)                # the prize
+```
+
+`hifi.raceway` has the ship, the car, and all that stands along a course. `python -m pytest tests/test_raceways.py` runs
+some races.
+
+**The hollow world** (`procibattle.hollow`): one planet in each galaxy was built. Bring 300 t of energy modules and 60 t
+of circuits to the ring over its pole and it opens: there's a system inside, `System.inside`, with land all the way round
+its wall and a small sun in the middle, and room for twenty-four stations. Bases go up on its ground out of a ship's hold,
+a Genome station inside takes the whole world along when it leaps, and stores enough make a lance of the well, which
+destroys any ship, station or town in the system it's in, but for cyber cities. A week later (seven hours of play) the
+grey come for it, in waves of ships that nobody else can hurt. Lose all that's yours there and they've a world with a
+lance, and go on to everybody else's.
+
+```python
+u.hollow["state"], u.hollow_clue()                                  # "asleep"; what people tell you about it
+if not u.may_waken(): u.waken()                                     # you're at u.well(), with what it takes
+inside = u.systems[u.within_id]; u.raise_base(u.ship, way)          # way: a direction of the planet's own axes
+u.arm_lance(); u.fire(u.lance_targets()[0][0]); u.greys(); u.beaten()
+```
+
+`plan={"hollow": {"grace": 2.0, "waves": 5}}` changes `hollow.SETTINGS`, and `hifi.hollows` has the well, the lance and
+the grey's two ships. `python -m pytest tests/test_hollow.py` plays it all through.
+
+**The Prometheus** (`procibattle.prometheus`): the prize for beating the grey, and there's one of her. A frigate that
+handles like something half her size, with heavy shields and quick light guns meant for fighters, flak among them. Ships
+stand on her open deck (one medium, two small) or are beamed into a pocket of nowhere, which holds 200 small ships, or 20
+medium ones, or a mix. She makes a combat drone an hour out of nothing, keeps sixteen and flies eight. A Genome station
+with a `"gate"` module sends ships into her pocket from wherever it is, and has them back. She can't be sold, or lost: she's
+laid up for a day.
+
+```python
+c = u.prometheus()                                                   # the Craft, or None
+u.pocket(c), u.on_pads(c), u.to_pad(o), u.to_pocket(o)               # (11, 200); who's on her deck; from one to the other
+scene.beamable(), scene.beam_in(m), scene.beam_out(o)                # what's near enough; "" or what's in the way
+scene.take_gun("starboard")                                          # behind her flak
+u.beam(place, o), u.beam_back(place, o)                              # by a station's gate
+```
+
+`hifi.flagship` has her, with sixteen rooms and corridors to walk about in: a bar with the stars in front of it, an observation room,
+baths, a fighter shop, a room for robots to charge in, two guns, her deck, and quarters to furnish. `plan={"off":
+["prometheus"]}` leaves her out. `python -m pytest tests/test_prometheus.py` tries all of it.
+
+**Leaving things out**: `procibattle.features` has the list of all that a universe may have in it (`FEATURES`: cities,
+racing, mechs, cybernetics, caves, police and so on). `Universe(1, plan={"off": ["cities", "racing"]})` makes one
+without them, `u.allows("mechs")` says whether something's there, and `u.turn("caves", False)` leaves it out later on.
+`plan={"cyber": {"robots": 0.0}}` changes `cybernetics.SETTINGS`, and a world in a galaxy laid out by hand may have a
+`"city"`. `u.heard = f` has `f(kind, key, n)` called with whatever's been done.
+
+**Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,
+fire from ships. The hole's really there, with a rim, burnt ground round it and a bottom to walk about on, and it's
+kept with the save (the eighty newest or biggest of each planet). Fighting near a town, a base or a station has it
+built and mended slowly for hours of the game's, and a town that's hit makes less till it's put right.
+
+```python
+land.crater(way, wide=12.0, deep=3.0); land.burst(place, damage=900, wide=18.0, side="you", by=0)
+land.fought(place); land.peace(place); u.trouble(town); u.peace(town)    # 0 to 1: how bad, and how fast things mend
+```
+
+**Fire from orbit** (`procibattle.barrage`): ships over a planet fire on it. Yours do where you point, or at will at
+whatever's hostile near you, and they aren't careful: shells don't know who you are. So do those of whoever's against you.
+
+```python
+land.overhead = barrage.over(scene, land.body); land.call_fire(p)    # "" or why not
+land.fire_at_will(True); land.danger(p)                              # shells coming down near p
+```
+
+**Prototypes** (`procibattle.prototypes`): of every class, each people has one ship there's no other of. She's three times
+as good as the rest of her class, or as good as the middling ship of the next size up, whichever is less, and can do
+something no other of her class can: a turret to man yourself, a veil, a jump drive, a lance, a dome, a drone hive,
+landing gear on a dreadnought, a hangar on a cruiser, a dock that mends capital ships on a carrier's side. No two of a
+class have the same gift. Now and then a people tries one out, with an escort; a yard that trusts you may sell you one;
+and one that's lost is a long while (an hour) in the building again. The Reavers have one too: Old Hunger, a
+colony in a hollowed asteroid that jumps from system to system, and raids go out from wherever she is.
+
+```python
+prototypes.PROTOTYPES["cruiser!league"]                              # {"name": "Small Mercies", "gift": "hangar", ...}
+u.grant("fighter!league"); u.missing("cut"); u.colony()              # yours; those nobody has now; the Reavers' own
+scene.use(); scene.gift_wait(); scene.in_use(); scene.jumps()        # what she can do, and where a jump would reach
+hulls.make("carrier!league", "league")                               # hifi/strange.py draws them
+```
+
+### On foot: planets, towns and stations
+
+`procibattle.outland` is the same universe on your own two feet. An `Outland` is one whole planet to walk: hills to
+climb with a small jet pack, five to seven kinds of creature (some shy, some not), ore, crystal and trees to cut, storms,
+and a landmark every kilometre or so: camps, ruins with their wardens, wrecks, standing stones, bones, nests, lost
+travellers and homesteads. Towns and homesteads have errands. You could spend a whole game on one planet.
+
+```python
+from procibattle import outland, universe
+u = universe.Universe(seed=7)
+town = next(p for p in u.spots() if p.kind == "town")
+land = outland.Outland(u, town.body, at=town)
+land.step(1 / 60, move=(0, 1), run=True)       # and look, jump, fire, dig, scan
+land.mobs, land.nodes, land.things, land.sites # what's about, with places in metres from the planet's middle
+land.use(land.near())                          # a crate, a relic, a tablet, somebody lost, a door...
+job = land.board(town)[0]; land.accept(job)    # clear a camp, gather, hunt, find, carry
+outland.craft(u, "medkit"); outland.upgrade(u, "jet"); outland.buy(u, "cell", 40)
+base = land.found("Lowfield")                  # a base: floors, walls, roofs, stairs, extractors, turrets, a landing pad
+land.build(base, dict(kind="wall", x=0, y=0, z=0, r=1))
+```
+
+What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
+them: a station's concourse, a shop, a bar, or your own ship with her crew at their places (`crew=ship.crew`). `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
+skiff to ride, gates, cargo pods, missiles and more. Give a `Scene` the planet's ground, and ships land on it anywhere:
+
+```python
+scene.ground = lambda body, way: (land.high(way), land.slope(way))
+scene.auto = ("land", town.id)                 # or fly down yourself; scene.landed, or scene.docked at a town
+scene.rest(600)                                # time goes by while you sleep
+```
+
+### Deep space: flying it, and planets that grow
+
+`procibattle.deepspace` (standard library only) flies ships with six degrees of freedom and real momentum, through a
+space where worlds are a short way apart and still the right size when you get there.
+
+```python
+from procibattle import deepspace as ds
+home = ds.Body("Tessaly", true=6.3e6, gravity=9.8, air=9000.0, day=2400)
+sp = ds.Space([home, ds.Body("Oon", at=(9e7, 0, 2e7), true=1.8e6, gravity=1.6)])
+ship = ds.Ship("courier", sp, at=home.above((0, 1, 0), 400e3))
+ship.step(1 / 30, thrust=(0, 0, 1), turn=(0.2, 0, 0))   # or boost=True, stride=True; ship.assist = False
+home.sight(ship.at)                                      # how to draw the planet from here
+pilot = ds.Pilot(ship)
+ship.step(1 / 30, **pilot.fly_to(sp.bodies[1].above((0, 1, 0), 9e3)))
+```
+
+- **Planets grow as you come closer, and nobody sees it.** On the system's map a planet is a ball a dozen times too
+  small. What's seen of a ball depends only on how high you are over how big it is, so one smooth function of your
+  height (`Body.seen`) takes it from the map's size to its true one between 30 000 km and 4 km up: its place and the
+  angle it fills never jump, and it looms at most 1.42 times as quickly as a ball that stays as it is. On the ground
+  it's thousands of kilometres round, and walking or flying round it takes as long as it should.
+- **Momentum.** 17 classes from an interceptor to a dreadnought (`CLASSES`), each with its mass, thrusters in every
+  direction, and how quickly it turns. Flight assist works the same thrusters to give the speed asked for; without it a
+  ship keeps going, and turning, as it was.
+- **The stride drive** carries a ship between worlds without touching its momentum: a few seconds to start, up to
+  thousands of km/s, and slower the nearer it is to a planet, so that it arrives by itself. Planet to moon is a minute.
+- **Planets** pull, have air that drags and heats, and turn: what's near the ground goes round with them, so days
+  pass there. `Ship.touch` lands it or says how hard it hit.
+- **`Pilot`** is the computer's hands: aim, hold, fly anywhere (round planets, over their bend, by the drive if it's
+  far), and set down. A step takes some 40 microseconds.
+
+`procibattle.worldground` (needs numpy) is the ground such a planet has when you get there: all of it, from orbit to a
+step ahead of you, so that any place on any world can be landed on, driven or walked over.
+
+```python
+from procibattle import space, worldground
+ground = worldground.Ground(space.planet("terran", seed=4))
+d = ground.dry(space.direction(20, 30))        # somewhere on land, near there, flat enough to build on
+high = ground.flat(d, radius=60, blend=80)     # clear it
+for key in ground.select(d * (ground.R + high + 2)):   # what to draw from two metres up
+    patch = ground.arrays(key)                 # positions, normals, colours, what it's made of, the sea...
+ground.stand(ground.along(d, east_m=500))      # (height, the way up off the slope, biome, how deep the water is)
+```
+
+- Hills, crags, dunes, craters and mountain ranges, as the kind of planet calls for, down to a few metres; beaches
+  where the sea really ends, rock on steep slopes, snow on high peaks, and borders between biomes that wander.
+- Patches split as they come near, and never jump: every vertex knows where the coarser patch has it (`slide`), its
+  normal and colour there too, and `morph(size)` says between which distances to go from one to the other.
+- `details()` gives four tiling pictures (grass, sand, rock, snow) for close by.
+
+`procibattle.hifi` (needs numpy) is the high-detail art for games on a PC: tens to hundreds of thousands of triangles a
+model, with bevelled edges and real materials (colour, height, roughness, metal) in one texture array. Every maker
+takes a `detail` from 0 to 1 for smaller computers and for what's far off.
+
+```python
+from procibattle.hifi import habitat, hulls, people, stations, wild
+ship = hulls.make("corvette", "league", seed=2)          # 17 classes, interceptor to dreadnought, in six styles
+port = stations.make("port", "aumbrel", seed=1)          # outpost, refinery, port, yard, citadel, factory
+halls = port.inside()                                    # its market, bar, offices...: walls, lamps, where to walk
+town = habitat.town("grown", seed=5, size=3)             # a settlement to land beside, its buildings open
+deck = habitat.aboard(ship)                              # cockpit, bunks, hold and engine room
+who = people.make("human", "engineer", seed=7)           # six peoples, eight roles, 14 clips
+beast = wild.creature(seed=3, climate="ice")             # seven body plans; also wild.plant and wild.rock
+arrays = ship.body.arrays()                              # positions, normals, texture places, colours, materials
+```
+
+- The styles (league, aumbrel, grown, cut, engine, patched) go right through: a people's ships, stations, houses,
+  furniture and tools are made the same way.
+- Ships know where their engines, guns, turrets, airlocks, hangars and landing pads are; stations' hangars open ahead,
+  with the way to the halls at the back.
+- `rooms.Interior` puts rooms side by side with doors between, furnishes them by kind, and says where one can stand
+  (`floor`, `move`), how to get somewhere (`way`), and who belongs where (`spots`: counters, seats, consoles, beds).
+- People do for first person too: `who.within(pose, pitch)` leaves the head off and turns what's over the waist with the
+  eyes, and `who.reach(pose, "r", matrix)` puts a hand where it's wanted (on a gun), elbow and all.
+
+
 ### Dinosaurs and companion pets
 
 Two kits on the `alien` atlas, which gained 22 tiles for them: dinosaur hides (mottled, striped,
@@ -5871,6 +6438,7 @@ Seven more are for racing games:
 | pets | `bark` (pitch it up for a small dog's yap), `whine`, `meow`, `purr`, `chirp`, `squawk` |
 | sports | `ball_bounce`, `ball_kick`, `bat_crack`, `racket_hit`, `puck_hit`, `whistle` (a referee's), `net_swish`, `weights_clank` |
 | trains | `chuff`, `steam_whistle`, `diesel_horn`, `rail_joint`, `coupling`, `rail_squeal`, `steam_hiss`, `crossing_bell`, `shovel_coal` |
+| far futures | `laser`, `plasma_bolt`, `ray` (a beam held), `energy_blade`, `arc_weld`, `acid_spit`, `splatter`, `warp_in`, `burrow` |
 | platformers | `jump`, `stomp` (landing on a foe), `bump` (a head on a block), `spring`, `gem` |
 | table games | `card_flip`, `card_slide`, `shuffle`, `piece_tap` (a piece set on a board), `dice_roll`, `chips`, `match_chime` |
 | jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
@@ -6592,6 +7160,86 @@ while trip.state != "caught":
 - **`Career`** keeps coins, renown, tackle, the journal of records and what people have asked for. Keep a fish and it's
   sold, or goes to whoever wanted one; put it back and your name grows, which is what opens the other waters.
 - **`Angler`** plays it all by itself, for a demonstration or a test.
+- **A water to your own plan**: `Water("pond", 3, plan)`, where `plan` has any of `PLAN`'s parts: what lives there and
+  how much of it, how deep it is, the weeds, lilies, snags and holes, the places to fish from, and the great fish.
+  `problems(kind, plan)` says what's wrong with one.
+
+## A working farm
+
+`procibattle.farmland` is a farming game's rules with nothing drawn: a farm made from a seed, fields worked a square
+metre at a time by machines you drive, crops that follow the seasons, a market, and hired hands. The
+[farm machinery](#farm-machinery) has the models.
+
+```python
+from procibattle import farmland
+farm = farmland.Farm(seed=3)
+tractor = farm.units[farm.at]                             # what you're driving, with the plough on
+tractor.on = True                                         # lower it, and go
+farm.step(1 / 30, throttle=1.0, steer=0.2)
+farm.hire(tractor, farm.fields[0])                        # or have somebody drive it up and down for you
+farm.fetch(farm.find("harrow"))                           # the next tool brought to the tractor, and hitched on
+farm.sleep()                                              # on to the morning
+print(farm.date(), farm.advice(), farm.pop_events())      # ("worked", field, job), ("full", unit), ("day", hire, milk)...
+```
+
+- **`Land`** is the ground (`height(x, z)` takes arrays), a lane, a yard with its buildings, seven fields with hedges
+  and gates, trees, and places to unload. `props` are kit assets to draw; `push(x, z, r)` keeps things out of walls.
+- **A `Field`** is a grid of cells with their soil, crop, growth, fertiliser and what lies cut on them. `can(job)` is
+  where a job is ready to be done, `state()` says it in words, and `version` goes up when anything changes.
+- **`CROPS`**: wheat, oilseed rape, maize, sunflowers, sugar beet and grass, each with its own seasons, seed, machine
+  and price. Plough and harrow (or cultivate), sow, spread fertiliser while it's young, and cut it before it sheds. Rain
+  helps it grow and stops the combine. Grass is mown, dried, baled, and grows again.
+- **`MACHINES`**: four tractors, ten things to pull behind them, three trailers and three harvesters, to buy or to hire
+  by the day. A tractor steers from its front wheels and a trailer follows on its own; a small one pulls a big tool
+  slowly.
+- **Hired hands**: `hire()` puts a `Hand` on a unit, who plans the rows still to do with room to turn between them, or a
+  `Carter` if there's a trailer on, who empties the harvester as it works and carts the grain or the bales home.
+- **The market**: prices drift, and fall when you sell a lot at once; people ask for things and pay well; the store
+  waits for a better day. Cows give milk by how much hay they get. `to_dict()` and `from_dict()` keep it all.
+- **Several people at once**: `visit("ann")` finds somebody a machine (or they bring a tractor of their own),
+  `lead("ann", x, z, yaw, v, steer)` says where they've driven, working as they go, and `leave("ann")` sends them home.
+  `changes()` and `change()` keep a copy of the farm somewhere else up to date, a few cells at a time.
+- **A farm to your own plan**: `Farm(3, plan)`, where `plan` has any of `PLAN`'s parts: the fields either side of the
+  lane (`FIELD`: where, how big, what they cost and what's on them), the machines in the yard, the coins, the season it
+  starts in, the crops there are, the weather and how fast the days go. `problems(plan)` says what's wrong with one.
+
+
+## Submarines and salvage
+
+`procibattle.fathoms` is a submarine game's rules with nothing drawn: a sea made from a seed, from a sunny shelf down to
+a trench, with wrecks to strip, animals to photograph, jobs to do and bases to dock at. The
+[underwater kits](#underwater-bases) and `walkable/seabase` have the models.
+
+```python
+from procibattle import fathoms
+sea = fathoms.Sea(seed=3)                              # docked at Tillet Reach, in the smallest boat
+sea.undock()
+sea.step(1 / 30, throttle=1.0, steer=0.2, rise=-0.5)   # steer: 1 is hard right; rise: -1 is straight down
+sea.ping()                                             # sonar: what's about goes on the chart
+sea.step(1 / 30, work=True)                            # the arms, on whatever sea.reach() says is in reach
+sea.snap()                                             # a photograph of the animal ahead
+if sea.berth():                                        # slow, and close to a dock
+    sea.dock()
+    sea.sell()
+for e in sea.pop_events():                             # ("took", find), ("log", n), ("creak", metres)...
+    print(sea.advice(), e)
+```
+
+- **The sea** is 1,280 metres each way (`ground.at(x, z)` is its floor). `sites` are eleven wrecks with their `finds`,
+  `bases` four bases with level ground under them, `vents` hot springs that push a boat up, `wild` what lies about by
+  itself, and `shoals` the 22 kinds of animal, whose places (`animals(shoal)`) are a sum of the time and need no stepping.
+- **`BOATS`** are four, each with its speed, arms, hold and the depth it was built for. Below that the hull suffers. The
+  battery and the air run down, and a dock or the surface puts them right. A boat in trouble comes up by itself and is
+  towed home for a fee.
+- **Salvage.** Small things go in the hold with the arms, heavy ones need a lift bag and shut ones the cutting torch.
+  Every base pays its own prices.
+- **Jobs** to carry, photograph, sample, mend, listen and fetch are always within what your hull will bear. Seven
+  canisters left by a lost survey boat lead from wreck to wreck, and `advice()` says what's most worth doing next.
+- **The big octopus** at the deeper wrecks comes for a light. It lets go of a boat that is dark and still.
+- **`Pilot`** takes a boat anywhere by itself, or home to a dock (`Pilot.home(sea, "reach")`).
+- **A sea to your own plan**: `Sea(3, plan)`, where `plan` has any of `PLAN`'s parts: the wrecks (`WRECK`: what they
+  are, where they lie, what's written in a canister there), where the bases are, the boats and gear you begin with, the
+  coins, the hour and the sorts of job there are. `problems(plan)` says what's wrong with one.
 
 ## Railways that run
 
@@ -6612,6 +7260,11 @@ print(shift.result())                                     # stars, pay, renown a
 - **A `Line`** is a closed ring with stations and their passing loops, works with a siding, a sorting yard, level
   crossings, bridges and tunnels, over ground that makes way for it (`height(x, z)`). It's made of `Road`s joined by
   `Points`; `walk(pos, far)` follows them the way they're set, and `beside(s, off)` is a place next to the track.
+- **Plans.** `Line(seed, theme, plan)` has the parts of `railroad.PLAN` you give it: the stations, works and yard round
+  the ring, in what order and called what; whether there's a river, a hill or a gorge; how high the hills are, and the
+  speed. `duty(line, kind, **own)` can be told where to start and stop, how many coaches or wagons, which works, and how
+  the yard stands and should. `problems(theme, plan)` says what's wrong with a plan.
+- **Saving.** `Shift.to_dict()` keeps a duty that's under way, and `Shift(...).restore(d)` goes on with it.
 - **`scenery()`** says what to stand along it: stations, works, villages, telegraph poles, plants, beasts and people
   waiting on the platforms, as kit assets with places. The kit's `track` pieces take `bare=True` to go with rails of
   your own.
@@ -6690,7 +7343,58 @@ band.settle(b)                              # pay, experience, wounds, and the n
 * A mission can say more: `"foes"` names who's there, in the order of `field.posts` (a kind, or a dict with its `level`,
   `title` and `boss`), `"waves"` who comes later (`[[3, ["wolf", "wolf"]], ...]`), and `"limit"` how many rounds there
   are. `b.join("wolf", cell)` brings somebody in mid-fight, on either side.
+* Two bands can fight each other: `Battle(mission, company(picks, level), field=Field.even(theme, seed),
+  rivals=company(others, level, 1))`. `Field.even` makes ground that's as good from either end, `company` a band for
+  one battle from `[{"cls": "mage", "skills": ["blink"]}, ...]`, and `b.side` says whose turn it is; each ends its own
+  with `b.end_turn()`, and nobody calls `foe_step`.
 * `Bot(b).turn()` plays your side. `b.to_dict()` saves a fight in the middle, `band.to_dict()` the band.
+
+## Real-time strategy
+
+`procibattle.warfront` is a futuristic real-time strategy game's rules with nothing drawn: ore and gas, bases, armies
+of three peoples that work differently, sight and high ground, and an opponent that plays by the same rules.
+
+```python
+from procibattle import warfield, warfront
+field = warfield.generate(seed=3, players=2, size=72, theme="rust")     # the same for everybody, every place reachable
+w = warfront.World(field, [dict(people="compact"), dict(people="skarn", ai="normal")], seed=3)
+base = w.of(0, "command")[0]
+w.make(0, base.id, "rigger")                # "" if it's under way, else why not: "Not enough ore"
+w.order(0, ids, ["attack", 40, 30])         # move, attack, patrol, hold, stop, follow, kill, gather, mend, trick
+w.order(0, ids, ["build", "barracks", 20.5, 18.5], queue=True)          # after what they're at already
+w.study(0, armoury.id, "surge")
+w.step()                                    # a tenth of a second
+for e in w.pop_events(): ...                # shot, burst, dead, built, made, learnt, trick, say...: to show and to hear
+```
+
+* **The peoples** (`warkinds`): the Meridian Compact builds by hand, mends its machines and gets most of a building's
+  price back; the skarn heal by themselves, run on the mat round their hearts and burrow; the lattice has shields, sows
+  buildings that finish themselves, and brings new units out at any beacon that's linked. `UNITS`, `BUILDINGS`,
+  `STUDIES` and `TRICKS` hold every number.
+* **Battlefields** (`warfield`): 2 to 4 players, 56 to 144 cells across, in `THEMES` rust, glacier, verdant, ash and
+  deck. Three heights are joined by ramps; from below you can't see up, and a shot uphill does three quarters.
+  `field.text()` and `warfield.parse` turn one into rows of text and back for hand-made maps, and `field.problems()`
+  says what's wrong with it. `warfield.Brush(warfield.blank(72), mirror=2)` draws one: `ground`, `road` (with ramps where
+  they're needed), `base`, `deposit`, `bar` (pools and rocks) and `lift`, done on every side at once so that it stays fair.
+* **Your own numbers**: `warkinds.adjust({"trooper": {"title": "Guard", "hp": 60, "dmg": 8}})` changes units and
+  buildings for the battles after it, and `adjust()` puts them back.
+* **Opponents** (`warmind.LEVELS`): easy, normal, hard and brutal. Any side can have one, and sides can share a `team`.
+* **Missions**: `story=[dict(when=dict(time=60), do=[["spawn", 1, "nipper", 6, 30, 20, ["attack", 12, 12], "wave"]])]`
+  with `goals` to show, set off by time, place, losses, buildings, stores or flags.
+  `warstory` has nine ready to play, three for each people: `warstory.build("boots", "normal")` gives the world, and
+  `warstory.MISSIONS` their names, briefings and hints.
+* **Pictures** (`warart`, from the `warfront` kit): `sheet("trooper", team="red")` draws every clip of a unit or a
+  building sixteen ways round, seen from the south at 52 degrees, and says where each frame is and which pixel stands
+  on the ground. `ground("rust")` gives textures that tile for the three heights, the cliffs and the pools, `mat()`
+  what grows round a skarn heart, `icon(kind)` a picture for a button, and `battlefield(field)` a map's card.
+  `place(x, y, height)` turns a cell into pixels. `export(folder)` writes the lot as PNG and JSON.
+* **Playing together**: the same commands on the same steps give the same battle on every machine, so only commands
+  need sending. `w.mark()` is a number to compare; `w.to_dict()` and `warfront.restore(d)` save one in the middle.
+
+![the units of the three peoples](docs/warfront_units.png)
+![their buildings](docs/warfront_buildings.png)
+![building sites, wrecks, ore and obstacles](docs/warfront_rest.png)
+![battlefields](docs/warfront_fields.png)
 
 ## Stealth
 
@@ -6718,6 +7422,9 @@ firm.settle(m)                              # pay, stars, and the next job
   They look, search, tell each other, and wake anybody they find asleep. Nobody's round goes by the way in.
 * **The place** can be used: light switches and fuse boxes, lockers to hide in (or to put somebody in), vents, locks to
   pick, cards to lift from a belt, cameras, beams, and the desk that turns them off.
+* **By hand**: a job is a dict, and may say which `door` you come in by, the `rounds` guards go (points, or None), which
+  rooms' `lamps` are lit, which rooms the `cameras` are in, a task's `room`, and how likely `side_doors` and the `dark`
+  are. `problems(job)` says what's wrong with one. `m.to_dict()` and `m.restore(d)` keep a night in the middle.
 * `Bot(m).step(dt)` plays it, not very well: `python -m pytest tests/test_stealth.py` has it finish the first jobs.
 
 The `security/prop` asset has what goes with it: a camera, a safe, a locker, a vent, a fuse box, a light switch, a beam
