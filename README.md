@@ -215,6 +215,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `carnival` | `pennant` (8x16) | ride (6), stall (8), tent (4), prop (10), ground (5), patch (3): see [Age of sail and carnival](#age-of-sail-and-carnival) |
 | `towerdefence` | `arcade` (8x16), creeps on `folk` | tower (8, at 3 levels), creep (8), tile (11), prop (8), projectile (8), map (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
 | `shmup` | `arcade` (8x16) | ship (4), enemy (8), boss (4), bullet (7), pickup (7), backdrop (6), stage (4): see [Tower defence and shoot-em-up](#tower-defence-and-shoot-em-up) |
+| `warfront` | `front` (8x8) | unit (30), building (27), site (3, by `size` and `stage`), wreck (6), node (3), doodad (5): see [Real-time strategy](#real-time-strategy) |
 | `fishing` | `leisure` (8x16) | fish (8), tackle (12), boat (4), place (8), plant (6), ground (8), patch (4): see [Fishing and golf](#fishing-and-golf) |
 | `golf` | `leisure` (8x16) | hole (6), minigolf (13), gear (14), vehicle (3), building (5): see [Fishing and golf](#fishing-and-golf) |
 | `food` | `pantry` (8x16) | produce (22), bakery (11), meal (14, `cooked` raw/cooked/burnt), drink (10), kitchen (12): see [Food](#food) |
@@ -6810,8 +6811,18 @@ for e in w.pop_events(): ...                # shot, burst, dead, built, made, le
 * **Opponents** (`warmind.LEVELS`): easy, normal, hard and brutal. Any side can have one, and sides can share a `team`.
 * **Missions**: `story=[dict(when=dict(time=60), do=[["spawn", 1, "nipper", 6, 30, 20, ["attack", 12, 12], "wave"]])]`
   with `goals` to show, set off by time, place, losses, buildings, stores or flags.
+* **Pictures** (`warart`, from the `warfront` kit): `sheet("trooper", team="red")` draws every clip of a unit or a
+  building sixteen ways round, seen from the south at 52 degrees, and says where each frame is and which pixel stands
+  on the ground. `ground("rust")` gives textures that tile for the three heights, the cliffs and the pools, `mat()`
+  what grows round a skarn heart, `icon(kind)` a picture for a button, and `battlefield(field)` a map's card.
+  `place(x, y, height)` turns a cell into pixels. `export(folder)` writes the lot as PNG and JSON.
 * **Playing together**: the same commands on the same steps give the same battle on every machine, so only commands
   need sending. `w.mark()` is a number to compare; `w.to_dict()` and `warfront.restore(d)` save one in the middle.
+
+![the units of the three peoples](docs/warfront_units.png)
+![their buildings](docs/warfront_buildings.png)
+![building sites, wrecks, ore and obstacles](docs/warfront_rest.png)
+![battlefields](docs/warfront_fields.png)
 
 ## Stealth
 
