@@ -4173,6 +4173,24 @@ u.realm["fleets"] = 2; u.aim(system.id); u.accounts()                # {"taxes":
 u.start_war("engine"); u.peace_price("engine"); u.make_peace("engine"); u.ally("league")
 ```
 
+**Everything that's yours** (`procibattle.holdings`), from one end of the galaxy to the other: a tree of stations with the
+ships that belong to them, wings under whoever leads them, ships aboard others under those, to filter and sort. Orders
+reach a ship wherever she is, and each has a habit: what she does when there's nothing else, or when you leave her. People
+go between ships and stations by **pod**, new hands from any harbour you know too, and so do you: from anything bigger
+than an interceptor, or from a harbour, to any ship of yours. Pods are too quick to be shot at and always arrive.
+Construction ships build what's ordered from afar, one thing after another: stations, and beside other places **survey
+satellites** (they tell you all that goes on in a system), **minefields** and **defence platforms**. Engineers posted at a
+yard make it quicker, and marines throw out whoever comes to take a station back.
+
+```python
+u.holdings(system=None, kind="war", text="tide", sort="far")         # [Own]: .what, .it, .under, .hit
+u.send(c, place.id, "trade"); u.order_wing(1, "follow"); c.habit = "patrol"; u.doing(c)
+u.transfer(c.crew[:3], c, yard); u.hire_from(port, hand, c); u.coming()
+u.commission("platform", system.id, by=place.id); u.set_lines(factory, ["food", "energy"])
+scene.change(c)                                                      # you go yourself: seconds taken, or None
+afield.make("satellite"), afield.make("mine"), afield.make("platform")       # their models
+```
+
 **Underground** (`procibattle.underground`): there are caves on every planet with ground to stand on, seven to ten rooms
 of real rock with ore, crates and creatures in them, the richest furthest in. The cutter digs: pits in the ground
 outside, and any wall inside. A pit five metres deep opens on diggings of your own, that go wherever you cut. All of it's
