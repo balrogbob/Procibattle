@@ -8,7 +8,7 @@ import pytest
 
 from procibattle import warfield as F
 from procibattle import warfront as W
-from procibattle.warkinds import BUILDINGS, FACTIONS, ROLES, STUDIES, TRICKS, UNITS
+from procibattle.warkinds import BUILDINGS, FACTIONS, ROLES, STUDIES, TRICKS, UNITS, adjust, wrong
 
 
 def flat(n=56):
@@ -564,3 +564,71 @@ def test_quick_enough():
     t = time.process_time()
     run(w, 20)
     assert time.process_time() - t < 6.0
+
+
+def test_drawn():
+    """A field drawn by hand: fair on both sides, playable, and the same after a trip through text."""
+    f = F.blank(64, "ash")
+    b = F.Brush(f, 2)
+    b.ground(14, 14, 11, 2)
+    assert b.base(14, 14) and not b.base(16, 14)
+    assert f.problems()[0] == "start 2 can't be reached"             # (it's on a cliff, with no way down)
+    b.road([(14, 14), (20, 32), (32, 32)], 2.5)
+    assert f.problems() == []
+    b.bar(44, 22, 4, "pool")
+    assert b.deposit(30, 44, "vent") and not b.deposit(31, 44, "ore")
+    assert b.base(46, 14, False, 6, rich=True) and len(f.sites) == 4
+    n = f.n
+    assert all(f.h[y][x] == f.h[n - 1 - y][n - 1 - x] for y in range(n) for x in range(n))
+    assert all(f.wall[y][x] == f.wall[n - 1 - y][n - 1 - x] for y in range(n) for x in range(n))
+    assert F.parse(json.loads(json.dumps(f.to_dict()))).text() == f.text()
+    assert b.lift(46, 14) and len(f.sites) == 2 and not b.lift(46, 14)
+    w = W.World(f, [dict(people="compact"), dict(people="skarn", ai="easy")])
+    for _ in range(100):
+        w.step()
+    assert w.sides[1].tally["ore"] >= 0 and not w.over
+    four = F.Brush(F.blank(80, "rust"), 4)
+    assert four.base(14, 14) and len(four.f.starts) == 4 and four.f.players == 4
+    with pytest.raises(ValueError):
+        F.Brush(f, 3)
+    with pytest.raises(ValueError):
+        b.bar(20, 20, 2, "custard")
+
+
+def test_changed_kinds():
+    """A game's own changes to what there is, and back again."""
+    was = {k: dict(v) for k, v in W.KINDS.items()}
+    try:
+        adjust({"trooper": {"hp": 99, "dmg": 20, "title": "Guard"}, "depot": {"ore": 60}})
+        t, gun = UNITS["trooper"], was["trooper"]["weapon"]
+        assert (t["hp"], t["weapon"]["dmg"], t["title"]) == (99, 20, "Guard")
+        assert t["weapon"]["range"] == gun["range"] and BUILDINGS["depot"]["ore"] == 60
+        adjust({"rigger": {"speed": 4}})
+        assert UNITS["trooper"] == was["trooper"] and UNITS["rigger"]["speed"] == 4
+        for bad in ({"depot": {"dmg": 3}}, {"cow": {}}, {"rigger": {"hp": 0}}, {"rigger": {"unit": 0}},
+                    {"depot": {"speed": 2}}, {"rigger": {"title": " "}}):
+            assert wrong(bad)
+            with pytest.raises(ValueError):
+                adjust(bad)
+        assert UNITS["rigger"]["speed"] == 4                        # (what's wrong changes nothing)
+    finally:
+        adjust()
+    assert W.KINDS == was
+
+
+def test_story_of_several():
+    """A story's step for when a whole team's gone, not just one of it."""
+    w = W.World(F.blank(56), [dict(people="compact", team=0), dict(people="compact", team=0),
+                              dict(people="skarn", team=1)], bases=False, last=False,
+                story=[dict(when={"lost": [0, 1]}, do=[["win", 1]])])
+    a, b = w.add(0, "trooper", 20, 20), w.add(1, "trooper", 24, 20)
+    for _ in range(12):
+        w.step()
+    del w.things[a.id]
+    for _ in range(12):
+        w.step()
+    assert not w.over
+    del w.things[b.id]
+    for _ in range(12):
+        w.step()
+    assert w.over and w.won == 1

@@ -6808,7 +6808,10 @@ for e in w.pop_events(): ...                # shot, burst, dead, built, made, le
 * **Battlefields** (`warfield`): 2 to 4 players, 56 to 144 cells across, in `THEMES` rust, glacier, verdant, ash and
   deck. Three heights are joined by ramps; from below you can't see up, and a shot uphill does three quarters.
   `field.text()` and `warfield.parse` turn one into rows of text and back for hand-made maps, and `field.problems()`
-  says what's wrong with it.
+  says what's wrong with it. `warfield.Brush(warfield.blank(72), mirror=2)` draws one: `ground`, `road` (with ramps where
+  they're needed), `base`, `deposit`, `bar` (pools and rocks) and `lift`, done on every side at once so that it stays fair.
+* **Your own numbers**: `warkinds.adjust({"trooper": {"title": "Guard", "hp": 60, "dmg": 8}})` changes units and
+  buildings for the battles after it, and `adjust()` puts them back.
 * **Opponents** (`warmind.LEVELS`): easy, normal, hard and brutal. Any side can have one, and sides can share a `team`.
 * **Missions**: `story=[dict(when=dict(time=60), do=[["spawn", 1, "nipper", 6, 30, 20, ["attack", 12, 12], "wave"]])]`
   with `goals` to show, set off by time, place, losses, buildings, stores or flags.
