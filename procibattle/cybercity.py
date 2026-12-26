@@ -45,6 +45,14 @@ SHOPS = {  # what a door leads to: (which of habitat.OPEN's rooms, words for its
 }
 
 
+STOPS = (  # a megabuilding's floors, by its lift: name, how far up, what's there
+    ("Lobby", 0.0, "lobby"), ("Market hall", 0.06, "market"), ("Food hall", 0.10, "food"),
+    ("Workshops", 0.16, "works"), ("Clinic", 0.22, "clinic"), ("Police post", 0.26, "police"),
+    ("Homes, low floors", 0.34, "homes"), ("Homes, middle floors", 0.46, "homes"), ("Offices", 0.54, "office"),
+    ("The gardens", 0.62, "garden"), ("Homes, high floors", 0.72, "homes"), ("Homes, top floors", 0.84, "homes"),
+    ("Sky bar", 0.93, "skybar"), ("Roof", 1.0, "roof"))
+
+
 def is_one(p):
     """Whether a Place is a city of this kind."""
     return p is not None and p.kind == "town" and "city" in p.has
@@ -514,6 +522,27 @@ class City:
         """Where a place in a Cell's Block (x, z) is in the city."""
         x, z = _turned(q[0], q[1], c.turn)
         return c.at[0] + x, c.at[1] + z
+
+    def main_door(self, door):
+        """The one a building goes by, if it has several: the same for them all."""
+        return next(q for q in self.by_cell[door.cell] if q.what == "mega") if door.what == "mega" else door
+
+    def building(self, door):
+        """(which of its block's parts a door is in, that Part)."""
+        c = self.cells[door.cell]
+        b = block(c.kind, c.var)
+        _, x, z, _ = b.doors[self.by_cell[door.cell].index(door)]
+        i = min(range(len(b.parts)), key=lambda i: math.hypot(
+            max(0.0, abs(x - b.parts[i].x) - b.parts[i].w / 2), max(0.0, abs(z - b.parts[i].z) - b.parts[i].d / 2)) +
+            b.parts[i].y)
+        return i, b.parts[i]
+
+    def high(self, door, level=0):
+        """How far up what's behind it is (metres): a flat's on some floor or other, a megabuilding's by its lift."""
+        top = self.building(door)[1].h
+        if door.what == "mega":
+            return round(STOPS[level][1] * top, 1)
+        return 3.0 * (2 + door.index * 5 % max(1, int(top / 3.0) - 3)) if door.what == "home" else 0.0
 
     def crossing(self, x, z):
         """(i, j) of the nearest of the lines' crossings."""

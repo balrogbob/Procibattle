@@ -798,12 +798,13 @@ def _lamp(s, x, z):
 
 
 # ------------------------------------------------------------------------------------------------- whole cells
-def block(kind, var=0, detail=1.0):
-    """A Built (see the module doc)."""
+def block(kind, var=0, detail=1.0, without=None):
+    """A Built (see the module doc). without: which of its parts to leave out, as the one you're in."""
     b, s = rules.block(kind, var), Built(kind, var, detail)
     _ground(s, b)
-    for q in b.parts:
-        PARTS[q.kind](s, q, rng_for("hifi-city", kind, var, q.seed))
+    for i, q in enumerate(b.parts):
+        if i != without:
+            PARTS[q.kind](s, q, rng_for("hifi-city", kind, var, q.seed))
     for x, z, w, d in b.ponds:
         _pond(s, x, z, w, d)
     for i, (x, z, size) in enumerate(b.trees):
@@ -812,7 +813,8 @@ def block(kind, var=0, detail=1.0):
                      place((x, KERB, z), i * 67.0, size=size))
     if detail > 0.4:
         for what, x, z, yaw in b.doors:
-            _entrance(s, what, x, z, yaw)
+            if without is None:
+                _entrance(s, what, x, z, yaw)
         for q in b.benches:
             _bench(s, *q)
         for x, z in b.lamps:

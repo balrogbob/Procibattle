@@ -439,3 +439,62 @@ def test_a_thumper_bursts(land):
     land.u.you.pack["cell"] = 100
     seen = run(land, 4, lambda e: any(q[0] == "boom" for q in e), fire=True)
     assert any(q[0] == "boom" for q in seen)
+
+
+# ------------------------------------------------------------------------------------------------- homes
+def test_a_flat_is_rented_bought_and_left(land):
+    from procibattle import homes
+    from procibattle.hifi import cityrooms
+    u, p, c = land.u, land.city.p, land.city.c
+    door = next(q for q in c.doors if q.what == "home")
+    q = u.lodging(p, door)
+    assert q.home is None and 100 < q.rent < q.price / 50 and u.lodging(p, next(
+        d for d in c.doors if d.what == "bar")) is None
+    was = u.you.money
+    assert u.rent_home(q) == "" and u.you.money == was - q.rent
+    assert homes.settle(q.home, cityrooms.home_rooms("home"), cityrooms.home_clear("home")) and q.home["things"]
+    u = universe.Universe.from_dict(json.loads(json.dumps(u.to_dict())))
+    q = u.lodgings()[0]
+    assert q.home["things"] and not q.owned
+    was = u.you.money
+    u.step(3700.0)
+    u.step(6.0)
+    assert u.you.money <= was - q.rent + 1
+    assert u.buy_home(q) == "" and u.lodgings()[0].owned
+    assert u.leave_home(q) > q.price * 0.7 and not u.lodgings()
+
+
+def test_nobody_lives_for_nothing(land):
+    u, p, c = land.u, land.city.p, land.city.c
+    door = [q for q in c.doors if q.what == "mega"][1]
+    assert u.lodging(p, door, 1) is None
+    q = u.lodging(p, door, 6)
+    assert u.lodging(p, c.main_door(door), 6).key == q.key
+    assert u.rent_home(q) == ""
+    for _ in range(6):
+        u.you.money = 0.0
+        u.time += 3600.0
+        u._lodgings_step()
+    assert not u.lodgings() and any("put out" in n[1] for n in u.news)
+
+
+@pytest.mark.parametrize("what", list(cybercity.SHOPS))
+def test_rooms_behind_a_door(what):
+    from procibattle.hifi import cityrooms
+    for level in range(len(cybercity.STOPS) - 1) if what == "mega" else (0, ):
+        inn = cityrooms.inside(what, "patched", 2, 0.2, level)
+        names = [r.name for r in inn.rooms]
+        assert len(names) == len(set(names)) or names.count("out") == 1
+        a = inn.room_of("lift" if what == "mega" else "out")
+        big = max((r for r in inn.rooms if r.kind != "bay"), key=lambda r: r.size[0] * r.size[1])
+        x0, z0 = next((x, z) for x, z in _about(a) if inn.floor(x, z, 0.35) is not None)
+        x1, z1 = next((x, z) for x, z in _about(big) if inn.floor(x, z, 0.35) is not None)
+        assert inn.way((x0, z0), (x1, z1))
+        rooms = cityrooms.home_rooms(what, level)
+        assert (rooms is not None) == cityrooms.homely(what, level)
+
+
+def _about(r):
+    n = 9
+    for i in sorted(range(n * n), key=lambda i: abs(i % n - 4) + abs(i // n - 4)):
+        yield r.x0 + (i % n + 0.5) / n * r.size[0], r.z0 + (i // n + 0.5) / n * r.size[1]
