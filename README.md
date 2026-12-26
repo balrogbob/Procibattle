@@ -4027,6 +4027,37 @@ turrets, missiles, shields, docking, gates, asteroids to mine, cargo adrift, wre
 autopilot (`sc.auto = ("dock", place)`) that goes through as many gates as it needs. It steps the universe too. A battle
 of 26 ships takes about 3 ms a step. Draw it with `procibattle.hifi`: the stations are the same size and shape.
 
+### On foot: planets, towns and stations
+
+`procibattle.outland` is the same universe on your own two feet. An `Outland` is one whole planet to walk: hills to
+climb with a small jet pack, five to seven kinds of creature (some shy, some not), ore, crystal and trees to cut, storms,
+and a landmark every kilometre or so: camps, ruins with their wardens, wrecks, standing stones, bones, nests, lost
+travellers and homesteads. Towns and homesteads have errands. You could spend a whole game on one planet.
+
+```python
+from procibattle import outland, universe
+u = universe.Universe(seed=7)
+town = next(p for p in u.spots() if p.kind == "town")
+land = outland.Outland(u, town.body, at=town)
+land.step(1 / 60, move=(0, 1), run=True)       # and look, jump, fire, dig, scan
+land.mobs, land.nodes, land.things, land.sites # what's about, with places in metres from the planet's middle
+land.use(land.near())                          # a crate, a relic, a tablet, somebody lost, a door...
+job = land.board(town)[0]; land.accept(job)    # clear a camp, gather, hunt, find, carry
+outland.craft(u, "medkit"); outland.upgrade(u, "jet"); outland.buy(u, "cell", 40)
+base = land.found("Lowfield")                  # a base: floors, walls, roofs, stairs, extractors, turrets, a landing pad
+land.build(base, dict(kind="wall", x=0, y=0, z=0, r=1))
+```
+
+What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
+them: a station's concourse, a shop, a bar. `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
+skiff to ride, gates, cargo pods, missiles and more. Give a `Scene` the planet's ground, and ships land on it anywhere:
+
+```python
+scene.ground = lambda body, way: (land.high(way), land.slope(way))
+scene.auto = ("land", town.id)                 # or fly down yourself; scene.landed, or scene.docked at a town
+scene.rest(600)                                # time goes by while you sleep
+```
+
 ### Deep space: flying it, and planets that grow
 
 `procibattle.deepspace` (standard library only) flies ships with six degrees of freedom and real momentum, through a
