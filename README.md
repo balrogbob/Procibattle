@@ -4368,6 +4368,24 @@ scene.watch(deck, dt); fight = scene.unmask(interior, deck)         # somebody o
 
 `you.more["cyber"]` has the settings: `trade`, a conversion's price, can be turned off.
 
+**Racing** (`procibattle.raceways`): one machine for everybody, in sixteen paint jobs, and no weapons. In space the
+courses are tubes of forcefield, kilometres long, bored through asteroids (`"reef"`) or strung close round the star
+(`"flare"`); on planets they're pipes with antigrav on the inside, all the way round (`"pipe"`), or roads for cars
+(`"circuit"`). Rings and strips fill a boost, and so does following somebody closely. Fifteen others race you, better
+ones in each of three leagues.
+
+```python
+from procibattle import raceways
+for way in u.raceways(p): u.race_entry(way, league=0)               # what's raced from a place; pays the fee
+course = raceways.Course(way["kind"], way["seed"])                  # on a planet it's given the ground: high(x, z)
+heat = raceways.Heat(course, league=0, paint=5, name="You")
+heat.step(1 / 60, steer=0.2, lift=0.0, throttle=1.0, brake=0.0, boost=False, hop=False); heat.take()
+u.race_done(way, 0, heat.me.place, heat.me.best_lap)                # the prize
+```
+
+`hifi.raceway` has the ship, the car, and all that stands along a course. `python -m pytest tests/test_raceways.py` runs
+some races.
+
 **Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,
 fire from ships. The hole's really there, with a rim, burnt ground round it and a bottom to walk about on, and it's
 kept with the save (the eighty newest or biggest of each planet). Fighting near a town, a base or a station has it
