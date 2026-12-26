@@ -4258,11 +4258,16 @@ interceptor and the fighter are **suits**: a cockpit, two beams that fire ahead,
 round a ship of the same class, whose guns, thrusters and shields it then has the use of. The others have four docks for
 small ships outside, on arms, besides any hangar. Like the mechs they can't be bought, copied, sold or destroyed.
 
+And **a car** (`procibattle.spacecar`, kind `"spacecar"`), one in every galaxy, found the same way: small enough for any
+hangar, with a jump drive, heavy shields and one laser in its nose. Landed, it drives: it hovers over ground and water
+alike, turns where you look, and held up it climbs till it's a ship again.
+
 ```python
 u.strays()                                                           # [(kind, system, body, place, number)]: not found yet
 u.genome_clue(r); u.stray_lines(i)                                   # what somebody knows; all you've been told
 c = u.claim("fighter!genome", "aumbrel"); u.stow(fighter, c)         # its arms round a fighter
 u.rider(c); u.clamped_on(c); genomeships.hold_of(c.kind, i)          # what's in them; where that is
+land.walk_on(u.claim("spacecar", "aumbrel"))                         # their car, where it stands: you're driving
 ```
 
 **Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,

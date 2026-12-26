@@ -35,9 +35,10 @@ def test_two_in_each_galaxy():
     for seed in range(12):
         u = universe.Universe(seed)
         got = u.strays()
-        assert len(got) == 2 and got[0][0] != got[1][0] and got == universe.Universe(seed).strays()
+        assert len(got) == 3 and got[0][0] != got[1][0] and got[2][0] == G.CAR and got == universe.Universe(seed).strays()
         assert u.vault_at()[1] not in {s for _, s, *_ in got} and all(s for _, s, *_ in got)
-        seen |= {k for k, *_ in got}
+        assert all(G.is_one(k) for k, *_ in got[:2])
+        seen |= {k for k, *_ in got[:2]}
     assert len(seen) > 6
     u.you.more["genome"] = {"on": False}
     assert u.strays() == [] and u.genome_clue(random.Random(1)) == ""
@@ -45,9 +46,9 @@ def test_two_in_each_galaxy():
 
 def test_clues():
     u, r = universe.Universe(3), random.Random(2)
-    told = [u.genome_clue(r) for _ in range(12)]
-    assert all(told) and len(set(told)) == 12 and u.genome_clue(r) == "" and u.vault_known() == 4
-    assert [len(u.stray_lines(i)) for i in (0, 1)] == [4, 4]
+    told = [u.genome_clue(r) for _ in range(16)]
+    assert all(told) and len(set(told)) == 16 and u.genome_clue(r) == "" and u.vault_known() == 4
+    assert [len(u.stray_lines(i)) for i in (0, 1, 2)] == [4, 4, 4]
     kind, system, body, at, i = u.strays()[0]
     f = next(f for f in skirmish.finds(u, system) if f.kind == "genome")
     assert f.key in u.you.more["signals"] and f.at == at
@@ -70,7 +71,7 @@ def test_found_and_claimed():
         assert m.empty and len(guards) == len(G.GUARDS[m.spec["size"]]) and all(sc._foe(g) for g in guards)
         assert f"genome-{i}" not in u.you.found
     c = sc.claim(m, anywhere=True)
-    assert c.kind == kind and c.name == G.NAMES[ds.base(kind)] and len(u.strays()) == 1
+    assert c.kind == kind and c.name == G.NAMES[ds.base(kind)] and len(u.strays()) == 2
     assert not [f for f in skirmish.finds(u, system) if f.key == f"genome-{i}"]
 
 
@@ -181,3 +182,90 @@ def test_models():
             near = (abs(p[:, 0] - x) < 1.3) & (abs(p[:, 1] - y) < 1.3) & (abs(p[:, 2] - z) < 7.0)
             assert not near.any(), k
             assert abs(x) - 6 > 0 and (np.linalg.norm(p - (x, y, z), axis=1) < 9.0).any()  # (but its arm's there)
+
+
+def test_an_old_save_gets_a_car():
+    u = universe.Universe(6)
+    u._strays()
+    whole = [list(q) for q in u.you.more["strays"]]
+    u.you.more["strays"] = [list(q) for q in whole[:2]]
+    u.you.more["strays"][0][0] = ""
+    got = u.strays()
+    assert [q[4] for q in got] == [1, 2] and got[1][0] == G.CAR and list(u.you.more["strays"][2]) == whole[2]
+
+
+def drive():
+    from procibattle import outland, spacecar
+    u = universe.Universe(3)
+    town = next(p for p in u.places.values() if p.kind == "town")
+    c = u.claim(G.CAR, G.STYLE)
+    u.you.system = c.system = town.system
+    u.you.ship, u.you.place, c.place = c.id, "", ""
+    land = outland.Outland(u, town.body, town.way)
+    land.go_to(land.put_flat(land.up, 900.0, 400.0))
+    u.you.more["ship_way"] = [town.system, town.body, *map(float, land.up)]
+    return u, land, c, spacecar
+
+
+def test_the_car_in_space():
+    u, sc, _, _ = start(hold=None)
+    c = u.claim(G.CAR, G.STYLE)
+    assert c.name == "Exon" and genome.is_ship(c.kind) and prototypes.has(c.kind, "jump")
+    c.place = ""
+    u.you.ship = c.id
+    b = u.system.bodies[0]
+    sc.enter(u.you.system, at=ds.add(b["at"], (0.0, 9.0e7, 0.0)))
+    sc.events.clear()
+    sc.step(0.05, fire=True)
+    kinds = [e[0] for e in sc.events]
+    assert kinds.count("beams") == 1 and "fire" not in kinds and not sc.shots
+    was, some = u.you.system, sc.jumps()
+    assert sc.gift_wait() == 0.0 and some and sc.use(some[0]) == ""
+    for _ in range(600):
+        sc.step(0.05)
+    assert u.you.system == some[0] != was and sc.gift_wait() > 0
+    host = u._craft("carrier", "league", "Home")
+    assert u.fits(c, host)
+
+
+def test_the_car_on_the_ground():
+    u, land, c, spacecar = drive()
+    q = land.walk_on(c)
+    assert q["kind"] == "car" and land.mech is q and q not in [m for m, *_ in u.machines()]
+    for _ in range(300):
+        land.step(1 / 30, move=(0.0, 1.0), run=True)
+        off = ds.size(land.p) - land.R - land._under_car(land.up)
+        assert -0.01 < off < 9.0
+    assert land.mech is q and land.speed > 12
+    for _ in range(200):
+        land.step(1 / 30)
+    assert land.speed < 1.0 and land.on
+    land.events.clear()
+    land.step(1 / 30, fire=True)
+    assert any(e[0] == "beam" and e[3] == "lance" for e in land.events)
+    # up, and it's a ship
+    land.events.clear()
+    for _ in range(300):
+        land.step(1 / 30, jump=True)
+        if any(e[0] == "lifts" for e in land.events):
+            break
+    assert any(e[0] == "lifts" for e in land.events)
+    got, high = land.walk_off()
+    assert got is c and high > spacecar.TAKE_OFF - 1 and land.mech is None and not u.mechs
+
+
+def test_the_car_over_water():
+    u, land, c, spacecar = drive()
+    land.sea, land.high = True, lambda d: -40.0
+    land.walk_on(c)
+    land.p = ds.mul(land.up, land.R + 0.5)
+    for _ in range(90):
+        land.step(1 / 30, move=(0.0, 1.0))
+    assert 0.1 < ds.size(land.p) - land.R < 1.2 and land.speed > 10
+
+
+def test_the_car_cant_be_destroyed():
+    u, land, c, _ = drive()
+    q = land.walk_on(c)
+    land.hurt(1.0e7, "a shell")
+    assert land.mech is None and c in u.you.ships and genome.laid(c) and u.ship is not c and q not in u.mechs
