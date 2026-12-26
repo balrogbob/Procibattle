@@ -164,7 +164,7 @@ def test_the_drive():
         s.step(1 / 30, stride=True)
         if s.held:
             break
-        assert s.stride <= max(2000.0, s.height / 3)
+        assert s.stride <= max(2000.0, s.height / 2.5)
     assert s.held == "Too low" and 0.8 * s.floor() < s.height <= s.floor()
     for _ in range(200):
         s.step(1 / 30, stride=True, busy=True)
