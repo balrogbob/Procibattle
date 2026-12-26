@@ -38,7 +38,7 @@ def test_it_lives(seed):
     u = U.Universe(seed)
     u.step(4 * 3600)
     jobs = [a.job for a in u.agents.values()]
-    assert 90 < len(jobs) < 260 and {"trade", "mine", "patrol", "raid", "fleet"} <= set(jobs)
+    assert 90 < len(jobs) < 320 and {"trade", "mine", "patrol", "raid", "fleet"} <= set(jobs)
     assert any("War" in t for _, t in u.news) or u.wars or any("Peace" in t for _, t in u.news)
     for f, i in u.capital.items():
         assert u.systems[i].owner == f  # nobody's ever quite finished

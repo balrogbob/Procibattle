@@ -4386,6 +4386,43 @@ u.race_done(way, 0, heat.me.place, heat.me.best_lap)                # the prize
 `hifi.raceway` has the ship, the car, and all that stands along a course. `python -m pytest tests/test_raceways.py` runs
 some races.
 
+**The hollow world** (`procibattle.hollow`): one planet in each galaxy was built. Bring 300 t of energy modules and 60 t
+of circuits to the ring over its pole and it opens: there's a system inside, `System.inside`, with land all the way round
+its wall and a small sun in the middle, and room for twenty-four stations. Bases go up on its ground out of a ship's hold,
+a Genome station inside takes the whole world along when it leaps, and stores enough make a lance of the well, which
+destroys any ship, station or town in the system it's in, but for cyber cities. A week later (seven hours of play) the
+grey come for it, in waves of ships that nobody else can hurt. Lose all that's yours there and they've a world with a
+lance, and go on to everybody else's.
+
+```python
+u.hollow["state"], u.hollow_clue()                                  # "asleep"; what people tell you about it
+if not u.may_waken(): u.waken()                                     # you're at u.well(), with what it takes
+inside = u.systems[u.within_id]; u.raise_base(u.ship, way)          # way: a direction of the planet's own axes
+u.arm_lance(); u.fire(u.lance_targets()[0][0]); u.greys(); u.beaten()
+```
+
+`plan={"hollow": {"grace": 2.0, "waves": 5}}` changes `hollow.SETTINGS`, and `hifi.hollows` has the well, the lance and
+the grey's two ships. `python -m pytest tests/test_hollow.py` plays it all through.
+
+**The Prometheus** (`procibattle.prometheus`): the prize for beating the grey, and there's one of her. A frigate that
+handles like something half her size, with heavy shields and quick light guns meant for fighters, flak among them. Ships
+stand on her open deck (one medium, two small) or are beamed into a pocket of nowhere, which holds 200 small ships, or 20
+medium ones, or a mix. She makes a combat drone an hour out of nothing, keeps sixteen and flies eight. A Genome station
+with a `"gate"` module sends ships into her pocket from wherever it is, and has them back. She can't be sold, or lost: she's
+laid up for a day.
+
+```python
+c = u.prometheus()                                                   # the Craft, or None
+u.pocket(c), u.on_pads(c), u.to_pad(o), u.to_pocket(o)               # (11, 200); who's on her deck; from one to the other
+scene.beamable(), scene.beam_in(m), scene.beam_out(o)                # what's near enough; "" or what's in the way
+scene.take_gun("starboard")                                          # behind her flak
+u.beam(place, o), u.beam_back(place, o)                              # by a station's gate
+```
+
+`hifi.flagship` has her, with sixteen rooms and corridors to walk about in: a bar with the stars in front of it, an observation room,
+baths, a fighter shop, a room for robots to charge in, two guns, her deck, and quarters to furnish. `plan={"off":
+["prometheus"]}` leaves her out. `python -m pytest tests/test_prometheus.py` tries all of it.
+
 **Leaving things out**: `procibattle.features` has the list of all that a universe may have in it (`FEATURES`: cities,
 racing, mechs, cybernetics, caves, police and so on). `Universe(1, plan={"off": ["cities", "racing"]})` makes one
 without them, `u.allows("mechs")` says whether something's there, and `u.turn("caves", False)` leaves it out later on.

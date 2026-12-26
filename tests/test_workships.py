@@ -92,7 +92,7 @@ def test_lost_warships_come_back():
     assert [e[1] for e in u._wrecks("league")] == ["corvette", "fighter"]
     for _ in range(400):
         u.step(10)
-        back = [a for a in u.agents.values() if a.plan.get("worn")]
+        back = [a for a in u.agents.values() if a.plan.get("worn") and a.faction == "league"]  # (others lose some too)
         if back:
             break
     assert back and back[0].kind in ("corvette", "fighter") and back[0].job == "patrol" and back[0].faction == "league"
