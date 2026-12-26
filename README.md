@@ -4139,6 +4139,20 @@ u.unsound(kind, "aumbrel"); u.keep(kind, "aumbrel"); hulls.make(kind, "aumbrel")
 u.cost_of("engine"); u.begin("engine"); u.you.tech                                   # {"engine": 1} in a while
 ```
 
+**A people of your own** (`procibattle.realm`): once you've a station you can give your people a name, colours and a way
+of building. A system is theirs when you've a station there and its old people have none left; its towns come with it and
+pay taxes, and grow fond of you or, taxed too hard or hungry, leave for the nearest people. Traders, miners, patrols and
+builders come by themselves, fleets if you pay for them, from a shipyard at your capital. Whoever lost a system to you is
+at war with you, and comes to take it back when nothing of yours is there to stop them; stations you hold in somebody
+else's system are wanted back too. Peace is bought, or offered when they've had enough; allies join your wars.
+
+```python
+u.declare("Tern Hollow", (0.4, 0.8, 1.0), "cut")                     # u.may_declare() says why not, "" if you can
+u.annex(system.id); u.set_capital(system.id); u.realm["tax"] = 2     # u.may_annex(i) as well
+u.realm["fleets"] = 2; u.aim(system.id); u.accounts()                # {"taxes": ..., "patrols": ..., "fleets": ...}
+u.start_war("engine"); u.peace_price("engine"); u.make_peace("engine"); u.ally("league")
+```
+
 **Prototypes** (`procibattle.prototypes`): of every class, each people has one ship there's no other of. She's three times
 as good as the rest of her class, or as good as the middling ship of the next size up, whichever is less, and can do
 something no other of her class can: a turret to man yourself, a veil, a jump drive, a lance, a dome, a drone hive,

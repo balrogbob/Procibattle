@@ -59,7 +59,8 @@ def test_three_times_or_the_next_size_up():
         for what in ("hull", "shield"):
             if kind != P.COLONY:
                 over = sorted(ds.CLASSES[o][what] for o in size if size[o] == up)
-                want = min(3 * was[what], (over[(len(over) - 1) // 2] + over[len(over) // 2]) / 2) if up else 3 * was[what]
+                middle = (over[(len(over) - 1) // 2] + over[len(over) // 2]) / 2 if up else math.inf
+                want = min(3 * was[what], middle)
                 assert s[what] == round(max(was[what], want))
         assert SHIPS[kind][0] >= SHIPS[k][0] and SHIPS[kind][1] == 4 * SHIPS[k][1]
         assert 1.0 <= P.hurts(kind) <= 3.0
@@ -73,7 +74,7 @@ def test_what_they_carry():
     u = Universe(1, size=6)
     c = u.grant("cruiser!league")
     assert u.hangar(c) == (0, 4) and c.bays >= 20 and c.name == "Small Mercies"
-    f = [u.grant(k) for k in ("fighter!league", "scout!league", "bomber!league", "interceptor!league", "shuttle!league")]
+    f = [u.grant(k + "!league") for k in ("fighter", "scout", "bomber", "interceptor", "shuttle")]
     assert [u.stow(o, c) for o in f] == [True] * 4 + [False]
     dock = u.grant("carrier!league")
     big = [u.grant(k) for k in ("frigate!league", "destroyer!league", "hauler!league")]
