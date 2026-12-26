@@ -1165,16 +1165,20 @@ class Universe:
         self._wait(a, 45.0)
         a.hull = min(1.0, a.hull + 0.15)
 
+    def _lurks(self, system):
+        """Where there's somebody to be robbed: belts and gates, or anywhere there is if there's neither."""
+        return self.spots(system, "belt", "gate") or self.spots(system) or list(self.places.values())
+
     def _job_raid(self, a):
         r = self.rng
         prey = [b for b in self.agents.values() if b.system == a.system and b.job in ("trade", "mine", "courier")]
         if prey and r.random() < 0.65:
             b = r.choice(prey)
             self._send(a, b.to or b.here)
-        elif r.random() < 0.12:
-            self._send(a, r.choice(self.spots(r.choice(self.systems[a.system].gates), "belt", "gate")).id)
+        elif r.random() < 0.12:  # (a galaxy of one system has nowhere else to go)
+            self._send(a, r.choice(self._lurks(r.choice(self.systems[a.system].gates or [a.system]))).id)
         else:
-            self._send(a, r.choice(self.spots(a.system, "belt", "gate")).id)
+            self._send(a, r.choice(self._lurks(a.system)).id)
         self._wait(a, 60.0)
 
     def _job_mark(self, a):
@@ -1194,16 +1198,16 @@ class Universe:
             if goals:
                 goals.sort(key=lambda s: len(self.route(a.system, s.id) or range(99)))
                 s = goals[0]
-                spot = next((p for p in self.spots(s.id) if p.dock), None) or self.spots(s.id, "gate")[0]
+                spot = next((p for p in self.spots(s.id) if p.dock), None) or self._lurks(s.id)[0]
                 if a.here != spot.id:
                     self._send(a, spot.id)
                     return self._wait(a, 20.0)
                 return self._wait(a, 40.0)
         home = self.capital.get(a.faction, a.system)
         if a.system != home:
-            self._send(a, self.spots(home, "yard", "citadel", "port")[0].id)
+            self._send(a, (self.spots(home, "yard", "citadel", "port") or self.spots(home))[0].id)
         else:
-            self._send(a, self.rng.choice([p for p in self.spots(home) if p.kind != "belt"]).id)
+            self._send(a, self.rng.choice([p for p in self.spots(home) if p.kind != "belt"] or self._lurks(home)).id)
         self._wait(a, 120.0)
 
     # ------------------------------------------------------------------ fights nobody's there to see
@@ -1631,8 +1635,8 @@ class Universe:
             j, goal=dict(j["goal"],
                          key=list(j["goal"]["key"]) if isinstance(j["goal"]["key"], list) else j["goal"]["key"]))
         if j["kind"] == "mark":
-            spots = self.spots(self.places[j["from"]].system, "belt") or self.spots(self.places[j["from"]].system,
-                                                                                    "gate")
+            home = self.places[j["from"]].system
+            spots = self.spots(home, "belt") or self._lurks(home)
             a = self._new("mark", "reavers", j["wing"],
                           self.rng.choice(spots).id, name=j["goal"]["key"], plan={"home": -1})
             j["agent"] = a.id

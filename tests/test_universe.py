@@ -353,3 +353,20 @@ def test_peoples_by_other_names():
     finally:
         U.adjust()
     assert U.FACTIONS["league"]["name"] == "Halden League"
+
+
+def test_a_galaxy_of_one_system_goes_on():
+    """With no gates, no belts and hardly a harbour there's nowhere for a raid to lurk but the towns."""
+    for seed in range(12):
+        lone = dict(U.SYSTEM, name="Alone", owner=["", "league", "engine"][seed % 3], danger=1.0, belts=[],
+                    worlds=[dict(U.WORLD, towns=["Here", "There"][:1 + seed % 2])], stations=[])
+        u = U.Universe(seed, plan={"systems": [lone], "ships": ["fighter"], "danger": 3.0})
+        town = next(p for p in u.places.values() if p.kind == "town")
+        for k in range(900):
+            u.step(4.0)
+            if k % 150 == 0:
+                for j in list(u.board(town))[:3]:
+                    u.accept(j)
+                while u.you.jobs:
+                    u.drop(u.you.jobs[0], "Lost")
+        assert u.time > 3600 and u.system.name == "Alone"
