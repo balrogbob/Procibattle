@@ -4073,6 +4073,20 @@ u.ship.skill("gunner")                          # 0 to 1: how well that's done a
 for h in u.risers(): u.promote(h)
 ```
 
+Your other ships come along in up to six **wings** (`procibattle.fleets`), each in a formation of its own: wedge, line,
+column, wall, ring or loose. A ship on her autopilot knows the simple orders (follow, hold, dock, attack that) and shoots
+back; one with a pilot aboard protects you, intercepts, screens you from fighters or from missiles, hunts, scouts the
+system or explores new ones, and is better at it the better the pilot. Carriers take small ships aboard, launch them and
+have them back, yours and everybody else's, and you can fly one of them yourself and land again. Ports have mercenaries.
+
+```python
+u.put(ship, 2); u.form(2, "wall")
+scene.command("screen", 2); scene.command("attack", None, scene.target); scene.command("dock", ship)
+u.stow(fighter, carrier)                        # in harbour, or beside her; 12 to a carrier, 30 to a supercarrier
+scene.launch(); scene.recover(); scene.switch(fighter); scene.lands_on()
+u.hire_ship(u.mercenaries(p)[0])                # half an hour of a ship and her crew
+```
+
 ### On foot: planets, towns and stations
 
 `procibattle.outland` is the same universe on your own two feet. An `Outland` is one whole planet to walk: hills to

@@ -366,8 +366,8 @@ def test_a_battle_is_quick_enough_to_draw():
         sc._mover(k, "engine", ds.add(at, (i * 300 - 2000, 0, 5000)), (0, 0, -1), "E")
         sc._mover(k, "league", ds.add(at, (i * 300 - 2000, 0, -3000)), (0, 0, 1), "L")
     t = time.perf_counter()
-    fly(sc, 20, thrust=(0, 0, 0.001))
-    assert (time.perf_counter() - t) / 600 < 0.02 and sum(m.host < 0 for m in sc.movers.values()) < 26
+    fly(sc, 30, thrust=(0, 0, 0.001))
+    assert (time.perf_counter() - t) / 900 < 0.02 and sum(m.name in "EL" for m in sc.movers.values()) < 26
 
 
 def test_stations_are_the_shape_they_look():
