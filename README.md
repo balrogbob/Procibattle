@@ -4270,6 +4270,26 @@ u.rider(c); u.clamped_on(c); genomeships.hold_of(c.kind, i)          # what's in
 land.walk_on(u.claim("spacecar", "aumbrel"))                         # their car, where it stands: you're driving
 ```
 
+And **a station** (`procibattle.arcology`, kind `"genome"`), one adrift in every galaxy. A construction ship can put it
+right: it then does three quarters of what it was made for, and never moves again. Or a yard of yours can take it apart to
+learn how it's made, which costs a good deal more, and then you can build new ones. It's a core with a hangar, docks
+outside for one large ship, four medium and eight small, room inside for a hundred more, a mall, and an apartment that's
+yours to furnish (`procibattle.homes`). The rest is modules that you put together on a grid, four decks up and four down:
+walkways, halls, gardens and homes to walk through; turbolifts; and factories in three looks, solar panels, water, turrets
+that shoot straighter with somebody in them, shields, a shipyard, skunkworks whose drones study other peoples' capital
+ships, barracks that throw boarders out, and a whitehole drive that takes the whole station to another system.
+
+```python
+u.karyon(); u.salvage(constructor, u.karyon())                       # found, and put right
+u.may_unravel(ruin) or u.unravel(ruin)                               # or studied; then u.found(constructor, "genome")
+u.may_raise(p, "factory", (4, 0, 0), turn=3) or u.raise_module(p, "factory", (4, 0, 0), turn=3, look=1)
+u.turns_for(p, "turret", (3, 0, 1)); u.docks(p); u.lift_stops(p); u.man(p, module, True)
+u.may_leap(p, system) or u.leap(p, system)                           # seconds to go: p.has["leap"]
+homes.put(p.has["home"], arcology.home_rooms(), "sofa", (12.0, -180.0), 90)      # hifi.arcology's rooms
+hifi.arcology.deck(1, level=0, rows=p.has["modules"], home=p.has["home"])       # an Interior to walk about in
+hifi.arcology.module("drive"); hifi.furnish.make("sofa", homes.COLOURS["Teal"])  # models
+```
+
 **Ships that work for a living** (`procibattle.workships`) come in every size, and each people has the ones it cares about:
 `WORKS` gives a people's miner, freighter and salvager. The League mines with strip miners 760 m long; the Courts make do
 with wreckers. A **salvager** has a dock open to space beneath her that takes a wreck, or a ship nobody's in, of her own

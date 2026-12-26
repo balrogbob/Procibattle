@@ -35,7 +35,7 @@ def test_two_in_each_galaxy():
     for seed in range(12):
         u = universe.Universe(seed)
         got = u.strays()
-        assert len(got) == 3 and got[0][0] != got[1][0] and got[2][0] == G.CAR
+        assert len(got) == 4 and got[0][0] != got[1][0] and got[2][0] == G.CAR
         assert got == universe.Universe(seed).strays()
         assert u.vault_at()[1] not in {s for _, s, *_ in got} and all(s for _, s, *_ in got)
         assert all(G.is_one(k) for k, *_ in got[:2])
@@ -47,9 +47,9 @@ def test_two_in_each_galaxy():
 
 def test_clues():
     u, r = universe.Universe(3), random.Random(2)
-    told = [u.genome_clue(r) for _ in range(16)]
-    assert all(told) and len(set(told)) == 16 and u.genome_clue(r) == "" and u.vault_known() == 4
-    assert [len(u.stray_lines(i)) for i in (0, 1, 2)] == [4, 4, 4]
+    told = [u.genome_clue(r) for _ in range(20)]
+    assert all(told) and len(set(told)) == 20 and u.genome_clue(r) == "" and u.vault_known() == 4
+    assert [len(u.stray_lines(i)) for i in range(4)] == [4] * 4
     kind, system, body, at, i = u.strays()[0]
     f = next(f for f in skirmish.finds(u, system) if f.kind == "genome")
     assert f.key in u.you.more["signals"] and f.at == at
@@ -72,7 +72,7 @@ def test_found_and_claimed():
         assert m.empty and len(guards) == len(G.GUARDS[m.spec["size"]]) and all(sc._foe(g) for g in guards)
         assert f"genome-{i}" not in u.you.found
     c = sc.claim(m, anywhere=True)
-    assert c.kind == kind and c.name == G.NAMES[ds.base(kind)] and len(u.strays()) == 2
+    assert c.kind == kind and c.name == G.NAMES[ds.base(kind)] and len(u.strays()) == 3
     assert not [f for f in skirmish.finds(u, system) if f.key == f"genome-{i}"]
 
 
@@ -192,7 +192,9 @@ def test_an_old_save_gets_a_car():
     u.you.more["strays"] = [list(q) for q in whole[:2]]
     u.you.more["strays"][0][0] = ""
     got = u.strays()
-    assert [q[4] for q in got] == [1, 2] and got[1][0] == G.CAR and list(u.you.more["strays"][2]) == whole[2]
+    assert [q[4] for q in got] == [1, 2, 3] and got[1][0] == G.CAR and list(u.you.more["strays"][2]) == whole[2]
+    u.you.more["strays"] = [list(q) for q in whole[:3]]  # (and, later, a station)
+    assert [list(q) for q in u._strays()][3][:3] == whole[3][:3] and u.strays()[-1][0] == "genome"
 
 
 def drive():
