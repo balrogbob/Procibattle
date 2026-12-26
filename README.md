@@ -4003,6 +4003,38 @@ renders `descent.png`.
 
 ![the landing kit: rock formations, alien plants and outpost buildings](docs/landing_kit.png)
 
+### Deep space: flying it, and planets that grow
+
+`procibattle.deepspace` (standard library only) flies ships with six degrees of freedom and real momentum, through a
+space where worlds are a short way apart and still the right size when you get there.
+
+```python
+from procibattle import deepspace as ds
+home = ds.Body("Tessaly", true=6.3e6, gravity=9.8, air=9000.0, day=2400)
+sp = ds.Space([home, ds.Body("Oon", at=(9e7, 0, 2e7), true=1.8e6, gravity=1.6)])
+ship = ds.Ship("courier", sp, at=home.above((0, 1, 0), 400e3))
+ship.step(1 / 30, thrust=(0, 0, 1), turn=(0.2, 0, 0))   # or boost=True, stride=True; ship.assist = False
+home.sight(ship.at)                                      # how to draw the planet from here
+pilot = ds.Pilot(ship)
+ship.step(1 / 30, **pilot.fly_to(sp.bodies[1].above((0, 1, 0), 9e3)))
+```
+
+- **Planets grow as you come closer, and nobody sees it.** On the system's map a planet is a ball a dozen times too
+  small. What's seen of a ball depends only on how high you are over how big it is, so one smooth function of your
+  height (`Body.seen`) takes it from the map's size to its true one between 30 000 km and 4 km up: its place and the
+  angle it fills never jump, and it looms at most 1.42 times as quickly as a ball that stays as it is. On the ground
+  it's thousands of kilometres round, and walking or flying round it takes as long as it should.
+- **Momentum.** 17 classes from an interceptor to a dreadnought (`CLASSES`), each with its mass, thrusters in every
+  direction, and how quickly it turns. Flight assist works the same thrusters to give the speed asked for; without it a
+  ship keeps going, and turning, as it was.
+- **The stride drive** carries a ship between worlds without touching its momentum: a few seconds to start, up to
+  thousands of km/s, and slower the nearer it is to a planet, so that it arrives by itself. Planet to moon is a minute.
+- **Planets** pull, have air that drags and heats, and turn: what's near the ground goes round with them, so days
+  pass there. `Ship.touch` lands it or says how hard it hit.
+- **`Pilot`** is the computer's hands: aim, hold, fly anywhere (round planets, over their bend, by the drive if it's
+  far), and set down. A step takes some 40 microseconds.
+
+
 ### Dinosaurs and companion pets
 
 Two kits on the `alien` atlas, which gained 22 tiles for them: dinosaur hides (mottled, striped,
