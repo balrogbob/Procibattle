@@ -1,0 +1,279 @@
+"""The living universe, and what happens round your ship in it."""
+import json
+import math
+
+import pytest
+
+from procibattle import deepspace as ds
+from procibattle import skirmish as K
+from procibattle import universe as U
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5, 6])
+def test_every_universe_is_whole(seed):
+    u = U.Universe(seed)
+    for s in u.systems:
+        assert u.route(0, s.id), s.name
+        assert s.bodies and all(u.gate(s.id, g).to == g for g in s.gates)
+        for g in s.gates:
+            assert s.id in u.systems[g].gates
+        bodies = s.space().bodies
+        for a in bodies:
+            assert all(ds.size(ds.sub(a.at, b.at)) > (a.small + b.small) * 1.5 for b in bodies if b is not a)
+        for p in u.spots(s.id):
+            if p.dock:  # clear of planets, and not in anything's air
+                assert min(b.up(p.at)[1] for b in bodies) > 5e5
+            if p.kind == "town":
+                assert abs(bodies[p.body + 1].up(p.at)[1]) < 1.0
+    home = u.system
+    kinds = {p.kind for p in u.spots()}
+    assert {"port", "yard", "outpost", "refinery", "town", "belt", "gate"} <= kinds and home.owner == "league"
+    assert set(u.capital) == set(U.PEOPLES)
+    names = [p.name for p in u.places.values() if p.kind != "gate"]
+    assert len(set(names)) == len(names)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_it_lives(seed):
+    u = U.Universe(seed)
+    u.step(4 * 3600)
+    jobs = [a.job for a in u.agents.values()]
+    assert 90 < len(jobs) < 260 and {"trade", "mine", "patrol", "raid", "fleet"} <= set(jobs)
+    assert any("War" in t for _, t in u.news) or u.wars or any("Peace" in t for _, t in u.news)
+    for f, i in u.capital.items():
+        assert u.systems[i].owner == f  # nobody's ever quite finished
+    for g in U.GOODS:
+        full = [p.fill(g) for p in u.places.values() if g in p.room]
+        assert full and max(full) > 0.15, g
+        assert all(0 <= p.stock[g] <= p.room[g] + 1e-6 for p in u.places.values() if g in p.room)
+
+
+def test_saved_and_back():
+    u = U.Universe(3)
+    u.accept(u.board(u.places[u.you.place])[0])
+    u.step(500)
+    d = json.loads(json.dumps(u.to_dict()))
+    v = U.Universe.from_dict(d)
+    assert json.dumps(v.to_dict()) == json.dumps(d)
+    v.step(500)
+    assert v.time == u.time + 500 and v.ship.place == u.ship.place
+
+
+def test_trade():
+    u = U.Universe(2)
+    p = u.places[u.you.place]
+    g = max(p.stock, key=p.stock.get)
+    before, money = p.price(g), u.you.money
+    n = u.buy(g, 20)
+    assert 0 < n <= 20 and u.you.money < money and p.price(g) > before and u.ship.cargo[g] == n
+    u.sell(g, n)
+    assert g not in u.ship.cargo and 0.8 * money < u.you.money < money
+    assert u.buy(g, 1e9) <= u.ship.room and u.buy("nonsense", 4) == 0
+    assert any(u.deal(q, 30) for q in u.markets(0))
+
+
+def test_jobs():
+    u, seen = U.Universe(5), set()
+    for p in u.markets(0, 9):
+        for turn in range(4):
+            u.time += 600
+            for j in u.board(p):
+                seen.add(j["kind"])
+                assert j["pay"] > 200 and j["title"] and j["text"] and j["goal"]["n"] >= 1
+    assert {"deliver", "carry", "supply", "hunt", "patrol", "scan", "mark"} <= seen
+    p = u.places[u.you.place]
+    job = u.add_job("Say hello", "Next door.", "deliver", ("visit", "0.1", 1), 100)
+    money = u.you.money
+    u.docked("0.1")
+    assert job not in u.you.jobs and u.you.money == money + 100
+    u.docked(p.id)
+    bring = u.add_job("Food", "Please.", "supply", ("bring", f"{p.id}:food", 5), 500, good="food")
+    u.gain("food", 3)
+    assert u.deliver(bring) == 3 and bring in u.you.jobs
+    u.gain("food", 9)
+    assert u.deliver(bring) == 2 and bring not in u.you.jobs and u.ship.cargo["food"] == 7
+    late = u.add_job("Quick", "", "carry", ("visit", "9.9", 1), 1, until=u.time + 5)
+    u.step(10)
+    assert late not in u.you.jobs
+    mark = dict(id="m", kind="mark", owner="league", title="", text="", pay=9.0, like=0.1, back=False, until=0.0,
+                wing=["gunship"], goal=u._goal("mark", "Vorn"), **{"from": p.id})
+    assert u.accept(mark) == ""
+    a = u.agents[u.you.jobs[-1]["agent"]]
+    assert a.name == "Vorn" and u.shot("reavers", "gunship", a)[0]["title"] == ""
+
+
+def test_what_they_think_of_you():
+    u = U.Universe(1)
+    assert u.standing("league") == "Known" and u.hostile("you", "reavers") and not u.hostile("you", "league")
+    for _ in range(12):
+        u.shot("league", "corvette")
+    assert u.hostile("you", "league") and not u.for_sale(u.places[u.you.place]) and u.you.likes["engine"] > -0.2
+
+
+def test_ships_and_works():
+    u = U.Universe(4)
+    assert u.buy_ship("freighter") is None  # not with what you start with
+    u.you.money = 9e6
+    c, f = u.buy_ship("freighter"), u.buy_ship("fighter")
+    assert u.fit(f, "guns") and f.step("guns") == 1 and u.fitting(f, "guns") > u.fitting(f, "scanner")
+    assert u.order(c, "trade") and not u.order(u.ship, "trade") and u.order(f, "follow") and u.followers() == [f]
+    u.step(2 * 3600)
+    assert c not in u.you.ships or c.earned > 10000
+    assert u.take(f) and u.ship is f and f.order != "trade"
+    u.liked("league", 0.6)
+    kind = u.works_for_sale(u.places[u.you.place])[0][0]
+    assert u.buy_work(kind) and u.places[u.you.place].works[-1][2] == "you"
+    old = u.you.ships[0]
+    assert u.sell_ship(old) > 0 and old not in u.you.ships
+
+
+# ---------------------------------------------------------------------------------- round your ship
+def fly(sc, seconds, dt=1 / 30, **more):
+    out = []
+    for _ in range(int(seconds / dt)):
+        sc.step(dt, **more)
+        out += sc.take()
+        if not sc.auto and not more:
+            break
+    return out
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_the_autopilot_goes_anywhere_and_docks(seed):
+    u = U.Universe(seed)
+    sc = K.Scene(u)
+    assert sc.docked == u.you.place
+    for q in [p for p in u.spots(0) if p.dock][1:3]:
+        sc.leave()
+        assert not sc.docked and not u.you.place
+        sc.auto = ("dock", q.id)
+        fly(sc, 600)
+        assert sc.docked == q.id == u.you.place and sc.hull == 1.0
+    q = next(p for g in u.system.gates for p in u.spots(g) if p.dock)
+    sc.leave()
+    sc.auto = ("dock", q.id)
+    got = fly(sc, 1500)
+    assert ("jump", q.system) in got and u.you.place == q.id and u.you.system == q.system
+
+
+def open_space(u):
+    sc = K.Scene(u)
+    sc.leave()
+    sc.ship.at = ds.add(sc.ship.at, (0.0, 9e6, 0.0))
+    sc.ship.sense()
+    sc.movers.clear()
+    return sc
+
+
+def fight(sc, seconds=150):
+    out = []
+    for _ in range(int(seconds * 30)):
+        t = sc.movers.get(sc.target) or sc.movers.get(sc.closest() or -1)
+        if t is None:
+            break
+        sc.target = t.id
+        p, s = sc.lead(t, 1900.0), sc.ship
+        d = ds.size(p)
+        sway = math.sin(sc.u.time * 1.1) * 0.5
+        sc.step(1 / 30, thrust=(sway, 0.3, 1.0 if d > 900 else 0.5), turn=sc.pilot.aim(p), boost=d > 5000,
+                fire=ds.dot(ds.unit(p), s.ahead) > 0.99 and d < 2600, missile=d < 4000)
+        out += sc.take()
+        if any(e[0] == "died" for e in out):
+            break
+    return out
+
+
+def test_a_fight_is_won_and_lost():
+    u = U.Universe(2)
+    u.ship.kind = "fighter"
+    sc = open_space(u)
+    sc.ambush(["interceptor"])
+    money = u.you.money
+    got = [e[0] for e in fight(sc)]
+    assert "boom" in got and "died" not in got and u.you.money > money
+    sc.ambush(["frigate", "frigate", "gunship"], far=3000.0)
+    got = [e[0] for e in fight(sc)]
+    assert "died" in got and sc.docked and u.you.place and sc.hull > 0.5
+
+
+def test_shooting_friends():
+    sc = open_space(U.Universe(1))
+    m = sc._mover("freighter", "league", sc.space.move(sc.ship.at, (0, 0, 600)), None, "Patience")
+    friend = sc._mover("corvette", "league", sc.space.move(sc.ship.at, (400, 0, 600)), None, "Watch")
+    before = sc.u.you.likes["league"]
+    sc.hurt(m, 10)
+    assert not friend.angry and sc.u.you.likes["league"] < before
+    sc.u.time += 9
+    sc.hurt(m, 10)
+    assert friend.angry
+    fly(sc, 2, thrust=(0, 0, 0.3))
+    assert friend.mode == "fight" and friend.quarry == 0
+
+
+def test_your_own_ships_come_along_and_fight():
+    u = U.Universe(3)
+    u.you.money = 1e7
+    for _ in range(3):
+        u.order(u.buy_ship("fighter"), "follow")
+    sc = open_space(u)
+    sc._follow()
+    wing = [m for m in sc.movers.values() if m.craft]
+    assert len(wing) == 3
+    fly(sc, 8, thrust=(0, 0, 1))
+    assert all(ds.size(sc.rel(m.ship.at)) < 1500 for m in wing)
+    foe = sc.ambush(["interceptor"], far=3000.0)[0]
+    fly(sc, 90, thrust=(0, 0, 0.1))
+    assert foe.id not in sc.movers
+
+
+def test_mining_and_cargo_adrift():
+    u = U.Universe(4)
+    sc = K.Scene(u)
+    sc.leave()
+    belt = next(p for p in u.spots(None, "belt") if p.body < 0)
+    sc.ship.at = ds.add(belt.at, (0.0, 0.0, 15000.0))
+    fly(sc, 1, thrust=(0, 0, 0.01))
+    assert len(sc.rocks) > 20 and {r.good for r in sc.rocks} <= set(U.GOODS)
+    r = max(sc.rocks, key=lambda r: r.size)
+    sc.ship.at = sc.space.move(r.at, (0.0, 0.0, -r.size * 0.5 - 300))
+    sc.ship.q, sc.ship.vel = ds.facing((0.0, 0.0, 1.0)), K.ZERO
+    got = fly(sc, 20, beam=True)
+    assert u.ship.cargo.get(r.good, 0) > 1 and any(e[0] == "mined" for e in got)
+    sc.drop(sc.space.move(sc.ship.at, (0, 200, 0)), (0, 0, 0), "relics", 2)
+    got = fly(sc, 12, thrust=(0, 0, 0.001))
+    assert any(e[0] == "got" and e[1] == "relics" for e in got) and not sc.pods
+
+
+def test_what_there_is_to_find():
+    u = U.Universe(4)
+    sc = K.Scene(u)
+    sc.leave()
+    assert 4 <= len(sc.finds) <= 7 and [f.at for f in K.finds(u, 0)] == [f.at for f in sc.finds]
+    f = sc.finds[0]
+    sc.ship.at = ds.add(f.at, (0.0, 0.0, 700.0))
+    got = fly(sc, 2, scan=True, thrust=(0, 0, 0.001))
+    assert any(e[0] == "found" for e in got) and f.done and f.key in u.you.found
+    assert next(x for x in K.finds(u, 0) if x.key == f.key).done
+
+
+def test_a_battle_is_quick_enough_to_draw():
+    import time
+    u = U.Universe(4)
+    sc = open_space(u)
+    u.wars.append("engine|league")
+    at = sc.ship.at
+    for i, k in enumerate(["cruiser", "destroyer", "carrier"] + ["fighter"] * 10):
+        sc._mover(k, "engine", ds.add(at, (i * 300 - 2000, 0, 5000)), (0, 0, -1), "E")
+        sc._mover(k, "league", ds.add(at, (i * 300 - 2000, 0, -3000)), (0, 0, 1), "L")
+    t = time.perf_counter()
+    fly(sc, 20, thrust=(0, 0, 0.001))
+    assert (time.perf_counter() - t) / 600 < 0.02 and len(sc.movers) < 26
+
+
+def test_stations_are_the_shape_they_look():
+    stations = pytest.importorskip("procibattle.hifi.stations")
+    for kind in K.PORTS:
+        s, (long, bay) = stations.make(kind, "league", 1, 0.2), K.PORTS[kind]
+        assert s.long == long and s.bay == bay
+        assert abs(s.bays[0].mouth[2] - K.SHAPES[kind]["mouth"]) < 0.01
+        assert abs(s.bays[0].pads[0][1] - K.SHAPES[kind]["pads"][0][3]) < 0.01

@@ -4003,6 +4003,30 @@ renders `descent.png`.
 
 ![the landing kit: rock formations, alien plants and outpost buildings](docs/landing_kit.png)
 
+### A living universe
+
+`procibattle.universe` (standard library only) is everything that goes on whether you're there or not: systems joined by
+gates, seven peoples with likes, wars and peace of their own, stations and towns that make, eat and trade sixteen goods,
+and well over a hundred wings of ships about their business. Two hours of it take under a second.
+
+```python
+from procibattle import universe
+u = universe.Universe(seed=7)              # docked at your home port, with a shuttle and a little money
+u.step(1 / 30)
+here = u.places[u.you.place]
+u.buy("water", 10); u.markets(); u.deal(here, 30)   # trade: prices follow what's in store
+job = u.board(here)[0]; u.accept(job)      # deliver, carry, supply, hunt, patrol, scan, marked raiders
+u.for_sale(here); u.fit(u.ship, "guns")    # ships from shuttle to carrier, and what's fitted to them
+ship = u.buy_ship("miner"); u.order(ship, "mine")   # your own ships trade, mine, guard or come along
+u.standing("league"), u.at_war("league", "engine"), u.news[-3:]
+saved = u.to_dict(); u = universe.Universe.from_dict(saved)
+```
+
+`procibattle.skirmish` is what's close by: a `Scene` makes the wings near you into real ships with pilots, and does guns,
+turrets, missiles, shields, docking, gates, asteroids to mine, cargo adrift, wrecks and signals to find, ambushes, and an
+autopilot (`sc.auto = ("dock", place)`) that goes through as many gates as it needs. It steps the universe too. A battle
+of 26 ships takes about 3 ms a step. Draw it with `procibattle.hifi`: the stations are the same size and shape.
+
 ### Deep space: flying it, and planets that grow
 
 `procibattle.deepspace` (standard library only) flies ships with six degrees of freedom and real momentum, through a
