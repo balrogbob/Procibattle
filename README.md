@@ -4101,6 +4101,19 @@ scene.suited, scene.air; scene.pickup()         # the harbour they bring you to
 u.old_hands(p)                                  # your people who wait there
 ```
 
+Big ships and stations are taken by **marines** (`procibattle.boarding`). Bring her shields down, put her engines out
+(`scene.low` aims for them, and holds fire once they've stopped) and send the pods before the shields come back. They cut
+in, the sooner the more her hull has suffered, and then somebody falls every three seconds: heads times skill against
+heads times skill and five for being at home, three shots in four hitting at level 1, and as many hits to kill as levels.
+You hear how it goes over the radio. A station is fought as a mover (`scene.besiege(place)`), shoots back, and once taken
+is yours, stores, works, dues and all.
+
+```python
+scene.boardable(mover)                          # why not yet, "" when they can go, None when there's nothing to take
+scene.board(mover); scene.raid; scene.recall_marines()
+u.seize(place); place.owner == "you"
+```
+
 ### On foot: planets, towns and stations
 
 `procibattle.outland` is the same universe on your own two feet. An `Outland` is one whole planet to walk: hills to
