@@ -277,3 +277,79 @@ def test_stations_are_the_shape_they_look():
         assert s.long == long and s.bay == bay
         assert abs(s.bays[0].mouth[2] - K.SHAPES[kind]["mouth"]) < 0.01
         assert abs(s.bays[0].pads[0][1] - K.SHAPES[kind]["pads"][0][3]) < 0.01
+
+
+SMALL = [dict(name="Tallow", at=[0, 0], owner="league", worlds=[dict(name="Wick", kind="tundra", moons=["ice"],
+                                                                     towns=["Snuffer", ""])], stations=[], belts=[]),
+         dict(name="Farthing", at=[1, 0], owner="cut", star="orange", danger=0.7,
+              worlds=[dict(kind="gas_giant"), dict(name="Ha", kind="crystal")],
+              stations=[dict(name="The Till", kind="yard", world=1)], belts=["silica"])]
+
+
+def test_a_universe_to_a_plan():
+    plan = dict(systems=SMALL, links=[[0, 1]], money=250, ships=["scout", "miner"], ship="Bent Penny", fit={"hold": 2},
+                cargo={"food": 3}, pack={"ore": 4}, likes={"cut": -0.6}, wars=[["league", "cut"]], politics=False)
+    assert U.problems(plan) == []
+    u = U.Universe(3, plan=plan)
+    a, b = u.systems
+    assert [a.name, b.name, b.star, b.danger] == ["Tallow", "Farthing", "orange", 0.7]
+    assert a.gates == [1] and b.gates == [0] and [x["name"] for x in a.bodies] == ["Wick", "Wick a"]
+    here = u.places[u.you.place]
+    assert here.kind == "town" and here.name == "Snuffer" and here.body == 0      # (no station to begin at)
+    assert [p.name for p in u.spots(1) if p.dock] == ["The Till"] and u.spots(1)[0].body == 1
+    assert u.you.money == 250 and [c.kind for c in u.you.ships] == ["scout", "miner"] and u.ship.name == "Bent Penny"
+    assert u.ship.cargo == {"food": 3.0} and u.ship.step("hold") == 2 and u.you.pack == {"ore": 4}
+    assert u.hostile("you", "cut") and u.at_war("league", "cut")
+    for _ in range(60):
+        u.step(60.0)
+    assert u.wars == ["cut|league"]                                               # (nobody's to make peace)
+    v = U.Universe.from_dict(json.loads(json.dumps(u.to_dict())))
+    v.step(600.0)
+    assert v.politics is False and v.wars == u.wars
+
+
+def test_one_world_is_enough():
+    plan = dict(systems=[dict(name="Lone", worlds=[dict(kind="jungle", towns=["Only"])], stations=[], belts=[])])
+    assert U.problems(plan) == []
+    u = U.Universe(8, plan=plan)
+    for _ in range(40):
+        u.step(120.0)
+        u.board(u.places[u.you.place])
+    assert len(u.places) == 1 and u.systems[0].space().near((0.0, 0.0, 0.0))
+
+
+def test_a_plan_of_a_universe_as_it_is():
+    u = U.Universe(5)
+    systems, links = U.layout(u)
+    plan = dict(systems=systems, links=links)
+    assert U.problems(plan) == []
+    v = U.Universe(5, plan=json.loads(json.dumps(plan)))
+    assert [s.name for s in v.systems] == [s.name for s in u.systems]
+    assert [s.gates for s in v.systems] == [sorted(s.gates) for s in u.systems]
+    assert [[b["kind"] for b in s.bodies] for s in v.systems] == [[b["kind"] for b in s.bodies] for s in u.systems]
+    names = [{p.name for p in w.places.values() if p.dock} for w in (u, v)]
+    assert names[0] == names[1] and v.capital == u.capital
+
+
+@pytest.mark.parametrize("change, words", [
+    (dict(ships=[]), "need a ship"), (dict(ships=["raft"]), "a ship should be"), (dict(fit={"hold": 9}), "hold should"),
+    (dict(cargo={"ore": 900}), "room for the cargo"), (dict(wars=[["cut", "cut"]]), "between two"),
+    (dict(likes={"nobody": 1}), "a people"), (dict(systems=[]), "1 to 40"),
+    (dict(links=[]), "no gates lead to Farthing"),
+    (dict(links=[[0, 5]]), "isn't there"), (dict(systems=[dict(SMALL[0], worlds=[])], links=[]), "1 to 7 worlds"),
+    (dict(systems=[dict(SMALL[0], worlds=[dict(kind="ice")])], links=[]), "nowhere to begin"),
+    (dict(systems=[dict(SMALL[0], worlds=[dict(kind="gas_giant", towns=["x"])])], links=[]), "on a giant"),
+    (dict(systems=[dict(SMALL[0], stations=[dict(world=4)])], links=[]), "goes round a world")])
+def test_what_is_wrong_with_a_plan(change, words):
+    got = U.problems({**dict(systems=SMALL, links=[[0, 1]]), **change})
+    assert any(words in q for q in got), got
+
+
+def test_peoples_by_other_names():
+    try:
+        U.adjust({"league": {"name": "The Tin League", "warlike": 0.1, "style": "cut"}})
+        f = U.FACTIONS["league"]
+        assert f["name"] == "The Tin League" and f["warlike"] == 0.1 and f["style"] == "league"
+    finally:
+        U.adjust()
+    assert U.FACTIONS["league"]["name"] == "Halden League"

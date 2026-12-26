@@ -4022,6 +4022,12 @@ u.standing("league"), u.at_war("league", "engine"), u.news[-3:]
 saved = u.to_dict(); u = universe.Universe.from_dict(saved)
 ```
 
+A universe can also begin as you say. `Universe(seed, plan={...})` takes your ships, money and goods, what each people
+think of you, who's at war, and the systems themselves, laid out by hand as far as you care to: a galaxy may be one
+world with one town on it. `universe.PLAN` has it all, `problems(plan)` says what's wrong with one in words, `layout(u)`
+gives the systems of a universe there is, to start changing from, and `adjust({"league": {"name": "..."}})` gives the
+seven peoples other names and tempers.
+
 `procibattle.skirmish` is what's close by: a `Scene` makes the wings near you into real ships with pilots, and does guns,
 turrets, missiles, shields, docking, gates, asteroids to mine, cargo adrift, wrecks and signals to find, ambushes, and an
 autopilot (`sc.auto = ("dock", place)`) that goes through as many gates as it needs. It steps the universe too. A battle
