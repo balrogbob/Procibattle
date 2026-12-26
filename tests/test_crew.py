@@ -11,7 +11,7 @@ def rich(seed=4, kind="corvette"):
 
 
 def test_every_class_has_work_for_its_berths():
-    assert set(crew.BERTHS) == set(U.SHIPS)
+    assert set(crew.BERTHS) == {*U.SHIPS, *U.SHIPS.only}
     for kind, (n, bunks) in crew.BERTHS.items():
         w = crew.wanted(kind)
         assert sum(w.values()) == n + bunks and min(w.values()) >= 0 and w["pilot"] >= 1

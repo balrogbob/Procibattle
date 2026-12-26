@@ -253,3 +253,23 @@ def test_tools_and_mistakes():
                   lambda: habitat.make("windmill"), lambda: rooms.tool("spoon")):
         with pytest.raises(ValueError):
             wrong()
+
+
+def test_your_own_body():
+    who = people.make("human", "pilot", 1, 0.3)
+    for clip in ("idle", "walk"):
+        pose = who.pose(clip, 0.4)
+        goal = geo.place((-0.2, who.eye[1] - 0.3, 0.4))
+        who.within(pose, -0.3)
+        assert np.allclose(pose[people.AT["head"], :, :3], 0)  # no head
+        was = pose[people.AT["foot.l"]].copy()
+        who.reach(pose, "r", goal)
+        assert np.allclose(who.hand(pose, "r"), goal, atol=1e-5) and np.allclose(pose[people.AT["foot.l"]], was)
+        # the arm stays in one piece, each bone as long as it was
+        for a, b in (("arm.r", "fore.r"), ("fore.r", "hand.r")):
+            i = people.AT[a]
+            end = pose[i, :, :3] @ who.joints[people.AT[b]] + pose[i, :, 3]
+            assert np.allclose(end, who.joint(pose, b), atol=1e-4)
+            assert np.allclose(pose[i, :, :3] @ pose[i, :, :3].T, np.eye(3), atol=1e-6)
+        who.reach(pose, "l", geo.place((3.0, 1.0, 3.0)))  # (too far: as near as it gets)
+        assert np.isfinite(pose).all() and np.linalg.norm(who.hand(pose, "l")[:3, 3]) < 2.2

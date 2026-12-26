@@ -28,7 +28,7 @@ royalty-free. See [License](#license).
 | [UI](#ui-and-hud) | `ui` | panels, bars, rings, markers, cursors, icons, font, portraits | numpy |
 | [Bitmap fonts](#bitmap-fonts) | `fonts` | typefaces for game UI in six styles (pixel, bold pixel, rounded, square, serif, slab) at any size, with italic, outline, shadow and gradient; BMFont .fnt, PNG and JSON | numpy |
 | [Icon sets](#icon-sets) | `icons` | 92 UI icons (items, stats, map markers, menu buttons) drawn from shapes at any size, in flat, outline, glyph and badge styles; PNG sheets and JSON | numpy |
-| [Sound effects](#sound-effects) | `sfx`, `foley` | 148 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, pets, sports, jingles and ambient loops | numpy |
+| [Sound effects](#sound-effects) | `sfx`, `foley` | 150 synthesized sounds: weapons, engines (cars, planes, helicopters, boats, outboards), the sea, UI, voices, melee, footsteps, doors, magic, shields, creatures, work, farm animals, pets, sports, jingles and ambient loops | numpy |
 | [Made-up voices](#made-up-voices) | `voices` | invented languages spoken by synthesized voices: ten kinds of speaker, six language styles, moods, intonation from punctuation, typewriter timing and lip flaps, talk blips, and laughs, sighs, gasps and other wordless sounds | numpy |
 | [Music](#music) | `music` | adaptive calm/tension/battle loops, fantasy moods (village, tavern, dungeon, exploration), stingers, MIDI | numpy (MIDI: stdlib) |
 | [Work](#work-resources-skills-tools-and-activities) | `work`, `workicons`, `factory`, `sprites2d` | mining, smithing, farming, husbandry, herbalism and healing: resources, skills and xp, tools, rocks and herbs to gather, crops, farm animals, stations, recipes, shops, inventories, icons, and a clip and sounds for every activity; the `work` kit shows them in the world; `factory`: belts, machines, rails and carts; `sprites2d`: their 2D sheets, a row per state | stdlib (icons: numpy) |
@@ -4114,6 +4114,26 @@ scene.board(mover); scene.raid; scene.recall_marines()
 u.seize(place); place.owner == "you"
 ```
 
+Some of those who are killed get a call for help out first. From outside there's muffled firing to be heard, and the ship
+shudders when something goes off in her (`("din", id, what)` among the scene's events).
+
+You can go **with them** (`procibattle.storming`): fly a pod across yourself, get hold of her hull at no more than 70 m/s,
+hang on while it cuts through, and fight on foot with nine at your side and the rest on the other decks. A pod that's
+shot down leaves you in your suit, with the usual chances. Fall aboard, and that's the end: nobody in there will carry you
+to a harbour, and a game should throw its save away.
+
+There's one ship made to board stations from inside: the **Marauder**, medium-sized, with a cockpit, quarters and bunks
+for thirty marines, for sale in one port of the galaxy. She docks wherever they aren't your enemies, and it goes straight
+to the fight: down the ramp, find whoever commands, and the rest give up when they fall. Their people are your enemies
+from that moment (half of what there is to lose, and never better than hostile).
+
+```python
+scene.go_along(mover); scene.auto = ("pod", mover.id)       # ("storm", id) among the events: the door's open
+fight = scene.go_in(interior, "league")                     # storming.Melee: walk, shoot, step, over ("won", "lost")
+scene.take_helm(); scene.go_home()                          # ("slain", whose) among the events: it's over for good
+u.marauder_at(); scene.may_storm(); scene.storm_within(interior, at)      # docked, in the Marauder
+```
+
 **Construction ships** (the `constructor` class) build stations out of what's in their holds (`procibattle.founding`):
 construction supplies, manufacturing supplies and energy modules, over some minutes, quicker with engineers and
 construction drones aboard. A station shot to pieces is a ruin, which can be built up again for less. Every people has a
@@ -4291,6 +4311,8 @@ arrays = ship.body.arrays()                              # positions, normals, t
   with the way to the halls at the back.
 - `rooms.Interior` puts rooms side by side with doors between, furnishes them by kind, and says where one can stand
   (`floor`, `move`), how to get somewhere (`way`), and who belongs where (`spots`: counters, seats, consoles, beds).
+- People do for first person too: `who.within(pose, pitch)` leaves the head off and turns what's over the waist with the
+  eyes, and `who.reach(pose, "r", matrix)` puts a hand where it's wanted (on a gun), elbow and all.
 
 
 ### Dinosaurs and companion pets

@@ -60,7 +60,7 @@ def test_a_ship_is_taken():
     open_up(sc, e)
     r = sc.board()
     assert r and len(r.pods) == 3 and 13 <= len(r.foes) <= 24 and sc.boardable(e) == "They're at it already"
-    n, t = r.was[1], u.time
+    n, t, e_id = r.was[1], u.time, e.id
     out = fly(sc, 30, lambda: r.state == "breach")
     assert r.state == "breach" and 15 < r.left < 30
     sc.hurt(e, 1e9)                                           # (yours hold back, with your people in her)
@@ -72,7 +72,30 @@ def test_a_ship_is_taken():
     assert u.time - t > (n + 30 - left) * B.ROUND * 0.9       # somebody every three seconds
     said = [e[2] for e in out if e[0] == "say"]
     assert any("Pods away" in s for s in said) and "She's ours, Captain" in said[-1] and len(said) >= 5
+    din = [e[2] for e in out if e[0] == "din" and e[1] == e_id]
+    assert din.count("shots") > din.count("blast") > 0        # (and it's heard, through her hull)
     assert any(h.xp > 25 for h in u.ship.crew if h.job == "marine")
+
+
+def test_some_get_a_call_out():
+    """A quarter of those who are killed are heard first; then they're dead, and stay so."""
+    cries = dead = 0
+    for seed in range(12):
+        u, sc, e = ready(n=12)
+        open_up(sc, e)
+        sc.rng = random.Random(seed)
+        sc.board()
+        out = fly(sc, 260, lambda: sc.raid is None)
+        for i, o in enumerate(out):
+            if o[0] == "cry":
+                cries += 1
+                assert out[i - 1][:2] == ("say", o[1]) and out[i + 1][:2] == ("killed", o[1])
+            if o[0] == "killed":
+                dead += 1
+                assert not any(h.name == o[1] for h in u.ship.crew)
+        if not u.ship.crew and out[-1][0] == "raid":
+            assert "The marines are gone" in out[-2][2]
+    assert dead > 60 and 0.13 < cries / dead < 0.38
 
 
 def test_too_few():
