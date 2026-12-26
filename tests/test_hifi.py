@@ -4,8 +4,9 @@ import random
 import numpy as np
 import pytest
 
-from procibattle import deepspace, designing, prototypes
+from procibattle import deepspace, designing, mechs, prototypes
 from procibattle.hifi import geo, habitat, hulls, people, rooms, stations, surfaces, wild
+from procibattle.hifi import mechs as machines
 from procibattle.universe import FACTIONS
 
 
@@ -253,6 +254,29 @@ def test_tools_and_mistakes():
                   lambda: habitat.make("windmill"), lambda: rooms.tool("spoon")):
         with pytest.raises(ValueError):
             wrong()
+
+
+@pytest.mark.parametrize("who", list(machines.WHO))
+def test_mechs(who):
+    """Every people's: whole, on the ground, no two alike in height, moving, and somebody can see out."""
+    tall = {}
+    for kind in machines.KINDS:
+        m = machines.make(kind, who, 1, 0.4)
+        p = m.stood()
+        assert np.isfinite(p).all() and -0.05 - 0.04 * m.height < p[:, 1].min() < 0.05, (kind, who)
+        assert np.allclose(m.arrays["weights"].sum(1), 1, atol=0.01)
+        assert np.isfinite(m.pose(0.3, stride=1.0, twist=0.4, pitch=0.2, crouch=0.3)).all()
+        assert set(mechs.spec(kind, who).mounts if kind != "colossus" else ()) <= set(m.mounts), (kind, who)
+        tall[kind] = m.height
+        if m.tub is not None:
+            assert np.allclose((m.cab(m.pose(0)) @ np.array([*m.sat, 1.0]))[:3], m.seat(m.pose(0))[:3, 3], atol=1e-4)
+    assert tall["light"] < tall["heavy"] < 30 < 200 < tall["colossus"]
+
+
+@pytest.mark.parametrize("weapon", list(machines.MUZZLE))
+def test_mech_weapons(weapon):
+    s = machines.weapon(weapon, "league")
+    assert len(s.arrays()["pos"]) > 50
 
 
 def test_your_own_body():

@@ -4211,6 +4211,29 @@ land.likes(m.species); land.feed(m); land.pets                       # [{"name":
 land.tell(pet, "stay"); land.free(pet); land.mount                   # "follow", "stay" or "rest" (aboard)
 ```
 
+**Mechs** (`procibattle.mechs`): each people has a light one (quick and thin, a shoulder and an arm to put weapons on, and
+jets that lift it to the edge of the air for as long as the capacitor lasts), a heavy one (slow, very hard to kill, four
+mounts, ships' own guns on its shoulders; it can't jump, but it can be dropped from orbit with you inside), a tank and a
+big slow unarmed builder that puts up ramparts, gun towers, drills, mech bays and shield domes. What each people's good at
+shows: tracks, four legs, wings to glide on, shields in place of guns, hides that hide it. Towns and camps have them,
+fronts between peoples at war are fought with them, and one that's empty can be driven off. Power armour goes over the
+suit. `hifi.mechs` has the models: bones, a walk, weapons to hang on them, and a seat inside.
+
+```python
+m = u.buy_mech("heavy", "league"); u.arm(m, "shoulder.l", "naval gun"); u.stow_mech(m, ship)
+land.drop(m, way); land.climb(m); land.step(dt, move=(0, 1), fire=True, dig=True, jump=True); land.blow()
+land.raise_work("dome"); land.order_mech(m, "follow"); land.buy_armour()
+model = hifi.mechs.make("light", "aumbrel"); model.pose(phase, stride=1.0, spread=1.0)
+```
+
+**Fire from orbit** (`procibattle.barrage`): ships over a planet fire on it. Yours do where you point, or at will at
+whatever's hostile near you, and they aren't careful: shells don't know who you are. So do those of whoever's against you.
+
+```python
+land.overhead = barrage.over(scene, land.body); land.call_fire(p)    # "" or why not
+land.fire_at_will(True); land.danger(p)                              # shells coming down near p
+```
+
 **Prototypes** (`procibattle.prototypes`): of every class, each people has one ship there's no other of. She's three times
 as good as the rest of her class, or as good as the middling ship of the next size up, whichever is less, and can do
 something no other of her class can: a turret to man yourself, a veil, a jump drive, a lance, a dome, a drone hive,
