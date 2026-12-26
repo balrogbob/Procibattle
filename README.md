@@ -4006,7 +4006,7 @@ renders `descent.png`.
 ### A living universe
 
 `procibattle.universe` (standard library only) is everything that goes on whether you're there or not: systems joined by
-gates, seven peoples with likes, wars and peace of their own, stations and towns that make, eat and trade sixteen goods,
+gates, seven peoples with likes, wars and peace of their own, stations and towns that make, eat and trade twenty-two goods,
 and well over a hundred wings of ships about their business. Two hours of it take under a second.
 
 ```python
@@ -4021,6 +4021,12 @@ ship = u.buy_ship("miner"); u.order(ship, "mine")   # your own ships trade, mine
 u.standing("league"), u.at_war("league", "engine"), u.news[-3:]
 saved = u.to_dict(); u = universe.Universe.from_dict(saved)
 ```
+
+What things are made of: ores (iron, copper, nickel, space rock, silicon), ice and gas are mined; energy modules are made
+of sunlight; and factory stations turn energy and ores into manufacturing supplies, which every other good is made of,
+and construction supplies (twice as much of each), which ships, stations and repairs take. A factory has up to four
+lines (`universe.LINES`), and something somewhere makes everything. `u.short(yard, "cruiser")` says what a yard still
+needs to build one, `universe.build_cost("cruiser")` what it takes, and `u.patch(ship)` mends one from her own hold.
 
 A universe can also begin as you say. `Universe(seed, plan={...})` takes your ships, money and goods, what each people
 think of you, who's at war, and the systems themselves, laid out by hand as far as you care to: a galaxy may be one
@@ -4121,7 +4127,7 @@ takes a `detail` from 0 to 1 for smaller computers and for what's far off.
 ```python
 from procibattle.hifi import habitat, hulls, people, stations, wild
 ship = hulls.make("corvette", "league", seed=2)          # 17 classes, interceptor to dreadnought, in six styles
-port = stations.make("port", "aumbrel", seed=1)          # outpost, refinery, port, yard, citadel
+port = stations.make("port", "aumbrel", seed=1)          # outpost, refinery, port, yard, citadel, factory
 halls = port.inside()                                    # its market, bar, offices...: walls, lamps, where to walk
 town = habitat.town("grown", seed=5, size=3)             # a settlement to land beside, its buildings open
 deck = habitat.aboard(ship)                              # cockpit, bunks, hold and engine room

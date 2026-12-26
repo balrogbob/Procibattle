@@ -72,6 +72,74 @@ def test_trade():
     assert any(u.deal(q, 30) for q in u.markets(0))
 
 
+def test_planets_dont_drag_ships_from_stations():
+    for seed in range(4):
+        u = U.Universe(seed)
+        for s in u.systems[:6]:
+            sp = s.space()
+            for p in u.spots(s.id):
+                if p.dock:
+                    b, _, h = sp.near(p.at)
+                    assert h > ds.STATIONS and b.carried(h) == 0.0 == b.carried(h * 0.95)
+
+
+def test_supplies_and_factories():
+    for seed in (1, 2, 3):
+        u = U.Universe(seed)
+        works = {p.id: [w[0] for w in p.works] for p in u.places.values() if p.kind == "factory"}
+        assert works and all(1 <= len(w) <= U.MOST_LINES for w in works.values())
+        made = {k for w in works.values() for k in w}
+        assert made == set(U.LINES)  # everything there is comes from somewhere
+        ores = {g for p in u.places.values() if p.kind == "belt" for g in p.has}
+        assert set(U.RAW) <= ores
+        assert set(U.GOODS) == set(U.RAW) | {k[5:] for k in made} | {"relics"}
+    takes, gives, _ = U.LINES["line_construction"]
+    half, _, _ = U.LINES["line_manufacture"]
+    assert all(takes[g] == 2 * half[g] for g in ("energy", *U.ORES)) and list(gives) == ["construction"]
+    for k, (takes, gives, long) in U.LINES.items():  # it pays, but not too well
+        worth = [sum(n * U.GOODS[g][1] for g, n in e.items()) for e in (takes, gives)]
+        assert set(takes) <= {"energy", "manufacture", *U.ORES} and worth[0] < worth[1] < 1e4 and 30 < long < 200, k
+    f = next(p for p in u.places.values() if p.kind == "factory")
+    takes, gives, long = U.LINES["line_food"]
+    after = []
+    for works in ([], [["line_food", 0.0, ""]]):  # the same while, with and without its line
+        f.works = works
+        f.stock.update(energy=100.0, manufacture=100.0, food=0.0)
+        u._make(long + 1.0)
+        after.append(dict(f.stock))
+    assert after[1]["food"] - after[0]["food"] == pytest.approx(gives["food"], rel=0.3)
+    assert after[0]["manufacture"] - after[1]["manufacture"] == pytest.approx(takes["manufacture"], rel=0.3)
+    c = u.ship
+    c.hull, c.cargo = 0.2, {"construction": 1.0}
+    assert u.patch(c) == 1.0 and 0.2 < c.hull < 1.0 and not c.cargo
+    c.hull, c.cargo = 0.9, {"construction": 30.0}
+    assert 0 < u.patch(c) < 2 and c.hull == 1.0
+    assert U.build_cost("scout")["construction"] < 20 < 200 < U.build_cost("destroyer")["construction"] < 3000
+
+
+def test_a_save_from_before_factories():
+    u = U.Universe(4)
+    d = json.loads(json.dumps(u.to_dict()))
+    del d["v"]
+    new = {"copper", "nickel", "rock", "energy", "manufacture", "construction"}
+    gone = {p["id"] for p in d["places"] if p["kind"] == "factory"}
+    d["places"] = [p for p in d["places"] if p["id"] not in gone]
+    d["agents"] = [a for a in d["agents"] if not gone & {a["here"], a["to"], a["goal"]}]
+    for s in d["systems"]:
+        s["places"] = [i for i in s["places"] if i not in gone]
+    for p in d["places"]:
+        for k in ("stock", "room", "has"):
+            p[k] = {g: n for g, n in p[k].items() if g not in new}
+        p["wants"] = [g for g in p["wants"] if g not in new]
+        p["works"] = [w for w in p["works"] if w[0] not in U.LINES]
+    v = U.Universe.from_dict(d)
+    assert any(p.kind == "factory" and p.stock and p.works for p in v.places.values())
+    assert all("energy" in p.stock for p in v.places.values() if p.market)
+    v.step(1800)
+    w = U.Universe.from_dict(json.loads(json.dumps(v.to_dict())))
+    assert len(w.places) == len(v.places)
+
+
 def test_jobs():
     u, seen = U.Universe(5), set()
     for p in u.markets(0, 9):
@@ -141,6 +209,9 @@ def fly(sc, seconds, dt=1 / 30, **more):
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_the_autopilot_goes_anywhere_and_docks(seed):
     u = U.Universe(seed)
+    for s in u.systems:  # (it finds the way; it doesn't fight)
+        s.danger = 0.0
+    u.agents = {k: a for k, a in u.agents.items() if a.job != "raid"}
     sc = K.Scene(u)
     assert sc.docked == u.you.place
     for q in [p for p in u.spots(0) if p.dock][1:3]:
