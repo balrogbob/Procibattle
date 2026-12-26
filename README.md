@@ -4226,6 +4226,41 @@ land.raise_work("dome"); land.order_mech(m, "follow"); land.buy_armour()
 model = hifi.mechs.make("light", "aumbrel"); model.pose(phase, stride=1.0, spread=1.0)
 ```
 
+**Mechs as big as ships** (`procibattle.colossus`): each people builds a colossus, a quarter of a kilometre tall, that
+fights in space with its guns and its fists, and a bearer, a long open frame that carries one in its arms. A colossus
+can be let fall on a planet with you inside, but it never comes back up: its own weight breaks it in ten to twenty
+minutes. Great fleets bring them, and now and then one's been dropped on somebody else's battle.
+
+```python
+c = u._craft("colossus", "grown", "Old Oak"); u.stow(c, bearer); u.clamped_on(bearer)
+q = u.set_foot(c); land.drop(q, way); q["ends"]                      # when it gives way
+scene.in_reach(); scene.swings; colossus.hold_of("bearer")           # who a fist would reach; where it's carried
+```
+
+**Genome Corp** (`procibattle.genome`): nobody knows what became of them. Three mechs of theirs are left, and each
+galaxy has one of the three (its seed says which), in a vault that takes some finding: ruins, old stones and wrecks
+tell of it a line at a time. It can't be bought, copied, sold or destroyed. Beaten, it loses its arms, legs and weapons
+and lies there; left alone for a day of the game's (an hour of yours) it's whole again. The light one flies for good.
+The heavy one has shields, long leaps, and a great beam, once a day, that ends any ship it hits in the sky. The third,
+the Chimera, is a ship as well: she flies, lands, walks and takes off again, with shoulders that aim themselves (at
+hostiles, your target or missiles), a cannon in her arm and a clamp on her back for a small ship.
+
+```python
+u.vault_lines(); u.vault_known(); u.vault_at()                       # what's been learnt, and where that is
+land.walk_on(u.ship); land.walk_off(); u.turrets = "missiles"        # the Chimera, on the ground
+genome.back_in(u, q)                                                 # seconds till it's whole
+```
+
+**Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,
+fire from ships. The hole's really there, with a rim, burnt ground round it and a bottom to walk about on, and it's
+kept with the save (the eighty newest or biggest of each planet). Fighting near a town, a base or a station has it
+built and mended slowly for hours of the game's, and a town that's hit makes less till it's put right.
+
+```python
+land.crater(way, wide=12.0, deep=3.0); land.burst(place, damage=900, wide=18.0, side="you", by=0)
+land.fought(place); land.peace(place); u.trouble(town); u.peace(town)    # 0 to 1: how bad, and how fast things mend
+```
+
 **Fire from orbit** (`procibattle.barrage`): ships over a planet fire on it. Yours do where you point, or at will at
 whatever's hostile near you, and they aren't careful: shells don't know who you are. So do those of whoever's against you.
 

@@ -9,6 +9,7 @@ np = pytest.importorskip("numpy")
 from procibattle import deepspace as ds  # noqa: E402
 from procibattle import mechs as M  # noqa: E402
 from procibattle import outland as O  # noqa: E402
+from procibattle import underground  # noqa: E402
 from procibattle import universe as U  # noqa: E402
 
 
@@ -290,3 +291,55 @@ def test_fields_where_a_battle_goes_on():
     assert not [m for m in w.mobs.values() if m.kind == "mech"]
     some = w.sites_near(town.way, 14)
     assert any(s.kind == "front" for s in some)
+
+def test_a_crater():
+    """Something as big as a ship leaves a hole that can be walked into, with a rim, and it's there next time."""
+    u, _, w = land(2)
+    at = w.put_flat(w.up, 400.0, 300.0)
+    was = [w.high(w.put_flat(at, x, 0.0)) for x in (0.0, 94.0, 200.0)]
+    assert w.crater(at, 94.0, 22.0)
+    now = [w.high(w.put_flat(at, x, 0.0)) for x in (0.0, 94.0, 200.0)]
+    assert abs(was[0] - now[0] - 22.0) < 0.5 and now[1] > was[1] + 3.0 and abs(was[2] - now[2]) < 0.3
+    assert abs(float(w.ground.elevation(np.array([at]))[0]) - now[0]) < 0.8  # (what's drawn is what's stood on)
+    assert w.crater(w.put_flat(at, 10.0, 0.0), 94.0, 22.0) and len(w._craters()) == 1  # (not one in another)
+    two = O.Outland(u, w.body, at=at)
+    assert abs(two.high(w.put_flat(at, 10.0, 0.0)) - w.high(w.put_flat(at, 10.0, 0.0))) < 0.5
+    for i in range(100):
+        w.crater(w.put_flat(at, 40.0 * (i % 10), 300.0 + 40.0 * (i // 10)), 12.0, 3.0)
+    assert len(w._craters()) == len(w.ground.digs) == underground.CRATERS and w._craters()[0][4] == 94.0
+    town = next((d for d, r, b, _ in w.ground.flats), None)
+    assert town is None or not w.crater(tuple(town), 12.0, 3.0)
+
+
+def test_a_battlefield():
+    """What bursts on the ground digs it up, in the air it doesn't, and nothing's built fast there for some time."""
+    u, town, w = land(2)
+    at = w.put_flat(w.up, 150.0, 0.0)
+    p = ds.mul(at, w.R + w.high(at))
+    was = w.high(at)
+    w.burst(ds.add(p, at, 60.0), 900.0, 18.0, "you", 0)
+    assert w.high(at) == was and w.peace(p) > 0.9
+    w.burst(p, 130.0, 3.0, "you", 0)  # (hardly a scratch)
+    assert not w._craters()
+    for i in range(20):
+        a = w.put_flat(at, 7.0 * (i % 5), 7.0 * (i // 5))
+        w.burst(ds.mul(a, w.R + w.high(a)), 900.0, 18.0, "you", 0)
+    assert w.high(at) < was - 1.0 and 3 < len(w._craters()) <= 21
+    assert w.peace(p) < 0.4 and w.peace(ds.add(p, w.ahead, 900.0)) == 1.0
+    n = w.fought(p)
+    u.time += 1800.0
+    assert w.fought(p) < n * 0.2
+    # and a town
+    q = ds.mul(town.way, w.R + w.high(town.way))
+    before = town.hull
+    for _ in range(30):
+        w.burst(q, 900.0, 18.0, "you", 0)
+    assert town.hull < before - 0.2 and u.trouble(town) > 0.8 and w.high(town.way) == pytest.approx(ds.size(q) - w.R)
+    left = town.hull
+    u._make(100.0)
+    slow, left = town.hull - left, town.hull
+    u.you.more["fought"].clear()
+    u._make(100.0)
+    assert town.hull - left > slow * 3 > 0
+    u = U.Universe.from_dict(json.loads(json.dumps(u.to_dict())))
+    assert O.Outland(u, w.body, at=at)._craters() == w._craters()

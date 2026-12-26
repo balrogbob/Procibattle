@@ -261,6 +261,8 @@ def test_mechs(who):
     """Every people's: whole, on the ground, no two alike in height, moving, and somebody can see out."""
     tall = {}
     for kind in machines.KINDS:
+        if who == "genome" and kind in ("tank", "builder"):
+            continue  # (they made none)
         m = machines.make(kind, who, 1, 0.4)
         p = m.stood()
         assert np.isfinite(p).all() and -0.05 - 0.04 * m.height < p[:, 1].min() < 0.05, (kind, who)
@@ -270,7 +272,8 @@ def test_mechs(who):
         tall[kind] = m.height
         if m.tub is not None:
             assert np.allclose((m.cab(m.pose(0)) @ np.array([*m.sat, 1.0]))[:3], m.seat(m.pose(0))[:3, 3], atol=1e-4)
-    assert tall["light"] < tall["heavy"] < 30 < 200 < tall["colossus"]
+    low = 200 if who != "genome" else 80  # (theirs is a medium ship's size)
+    assert tall["light"] < tall["heavy"] < 30 < low < tall["colossus"]
 
 
 @pytest.mark.parametrize("weapon", list(machines.MUZZLE))
