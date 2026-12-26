@@ -4251,6 +4251,20 @@ land.walk_on(u.ship); land.walk_off(); u.turrets = "missiles"        # the Chime
 genome.back_in(u, q)                                                 # seconds till it's whole
 ```
 
+**Their ships** (`procibattle.genomeships`): they built one of each class that fights, twelve in all, and two of them are
+left in any one galaxy (its seed says which two, and where). They drift with their lights off a long way from anywhere,
+with something still guarding them; the same ruins, stones and wrecks tell of them, and people in bars. The scout, the
+interceptor and the fighter are **suits**: a cockpit, two beams that fire ahead, engines, and four long arms that close
+round a ship of the same class, whose guns, thrusters and shields it then has the use of. The others have four docks for
+small ships outside, on arms, besides any hangar. Like the mechs they can't be bought, copied, sold or destroyed.
+
+```python
+u.strays()                                                           # [(kind, system, body, place, number)]: not found yet
+u.genome_clue(r); u.stray_lines(i)                                   # what somebody knows; all you've been told
+c = u.claim("fighter!genome", "aumbrel"); u.stow(fighter, c)         # its arms round a fighter
+u.rider(c); u.clamped_on(c); genomeships.hold_of(c.kind, i)          # what's in them; where that is
+```
+
 **Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,
 fire from ships. The hole's really there, with a rim, burnt ground round it and a bottom to walk about on, and it's
 kept with the save (the eighty newest or biggest of each planet). Fighting near a town, a base or a station has it
