@@ -498,3 +498,42 @@ def _about(r):
     n = 9
     for i in sorted(range(n * n), key=lambda i: abs(i % n - 4) + abs(i // n - 4)):
         yield r.x0 + (i % n + 0.5) / n * r.size[0], r.z0 + (i // n + 0.5) / n * r.size[1]
+
+
+@pytest.mark.parametrize("auto", [False, True])
+def test_ships_dont_fly_through_towers(auto):
+    from procibattle import deepspace as ds, skirmish
+    from procibattle.deepspace import unit
+    u = universe.Universe(3)
+    p = u.places["8.13"]
+    u.you.system, u.you.place, u.ship.place = 8, "", ""
+    sc = skirmish.Scene(u, 1)
+    body = sc.space.bodies[p.body + 1]
+    w = citylife.Here(p, body.true)
+    sc.ground = lambda b, n: (p.has["high"], n)
+    mega = next(c for c in w.c.cells.values() if c.kind == "mega")
+    s = sc.ship
+
+    def at(x, y, z):
+        s.at = body.above(body.outside(unit(w.out(x, y, z))), y + w.high)
+
+    at(mega.at[0] - 140, 120, mega.at[1])
+    sc.docked, s.landed = "", ""
+    sc.near = [p]
+    s.vel = ds.mul(body.outside(w.turn(math.pi / 2)), 90.0)
+    sc.auto = ("hold", None) if auto else None
+    hull, bumps = sc.hull + sc.shield, 0
+    for _ in range(240):
+        s.at = sc.space.move(s.at, ds.mul(s.vel, 1 / 60))
+        s.body, s.n, s.height = body, *body.up(s.at)
+        sc.ship.height = s.height
+        sc._towers()
+        q = w.inn(ds.mul(tuple(body.inside(s.n)), body.true + s.height))
+        assert w.c.free(q[0], q[2], 0.0, q[1])
+        bumps += any(e[0] == "bump" for e in sc.take())
+        if auto:
+            s.vel = ds.add(s.vel, body.outside(w.turn(math.pi / 2)), 1.0)
+    if auto:
+        assert not bumps and q[1] > 125
+    else:
+        assert bumps == 1 and sc.hull + sc.shield < hull

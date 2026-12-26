@@ -42,6 +42,7 @@ class Desk:
     owner: str
     door: cybercity.Door
     place: object
+    kind: str = "desk"
 
 
 @dataclass
@@ -144,7 +145,8 @@ class Fixers:
         if home is not None:  # (not the far end of the city, as a rule)
             cells = sorted(cells, key=lambda q: math.dist(q.at, home.at))[:max(3, len(cells) // 2)]
         q = r.choice(cells)
-        return c.spot(q, r.choice(c.block_of(q).nooks)), f"{cybercity.KINDS[q.kind][0]}, {cybercity.DISTRICTS[q.district]}"
+        name = f"{cybercity.KINDS[q.kind][0]}, {cybercity.DISTRICTS[q.district]}"
+        return c.spot(q, r.choice(c.block_of(q).nooks)), name
 
     def _city_job(self, i, title, text, legs, pay, r, door, **more):
         """One of a city's jobs, its places picked."""
@@ -243,7 +245,8 @@ class Fixers:
             legs, pay = [("hold", "home", "Keep them out", 45 + 10 * r.randrange(3), 2 + (n > 4), {"gang": g})], 1250
         elif kind == "bounty":
             title = f"{n} of {gang}"
-            text = r.choice((f"They've taken a corner that isn't theirs. {n} of them. Nobody'll ask you anything after.",
+            text = r.choice((f"They've taken a corner that isn't theirs. {n} of them."
+                                "Nobody'll ask you anything after.",
                              "There's a price on it, and it's per head. I don't write the notices."))
             legs, pay = [("clear", a, "Clear the corner", n, {"gang": g})], 210 * n + 100
         elif kind == "den":

@@ -1,5 +1,5 @@
-"""Homes to rent or buy in the cyber cities of a procibattle.universe (procibattle.cybercity): the terms of it. What's in
-them is procibattle.homes. A part of every Universe.
+"""Homes to rent or buy in the cyber cities of a procibattle.universe (procibattle.cybercity): the terms of it.
+What's in them is procibattle.homes. A part of every Universe.
 
     u.lodging(place, door, level=0)              # a Lodging: .key .name .price .rent (a day), and .home if it's yours
     u.rent_home(q), u.buy_home(q)                # "" or why not. Rent's taken each day; one unpaid for DAYS_GRACE is
@@ -53,7 +53,8 @@ class Lodgings:
         if "landlord" in self.you.more.get("foot", {}).get("cities", {}).get(p.id, {}).get("perks", ()):
             price *= 0.75
         price = round(price / 100) * 100.0
-        name = {"home": "Flat", "villa": "House", "mega": f"Flat, {cybercity.STOPS[level][0].lower()}"}[door.what]
+        up = cybercity.STOPS[level][0].lower().replace("homes, ", "")
+        name = {"home": "Flat", "villa": "House", "mega": f"Flat, {up} of a megabuilding"}[door.what]
         q = Lodging(key, f"{name}, {cybercity.DISTRICTS[cell.district]}", p, door, level, price,
                     round(price / 100 / 10) * 10.0)
         k = self._kept.get(key)

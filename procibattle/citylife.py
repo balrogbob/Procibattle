@@ -24,7 +24,7 @@ from .names import Names
 
 add, sub, mul, dot, cross, unit, size = ds.add, ds.sub, ds.mul, ds.dot, ds.cross, ds.unit, ds.size
 LIFT = 0.30  # its streets lie so far over the bare ground
-CROWD, TRAFFIC = 24, 15  # how many people and cars there are round you, at the busiest
+CROWD, TRAFFIC = 34, 18  # how many people and cars there are round you, at the busiest
 RING = cybercity.CELL / 2 - cybercity.ROAD - cybercity.WALK / 2  # where one walks, from a block's middle
 BACK = 3600.0  # seconds till a corner that's been cleared has somebody on it again
 GONE = 5400.0  # and till another car stands where one was taken
@@ -677,12 +677,13 @@ class Townsfolk:
                     and self.u.time - taken.get(q[0], -1e9) > GONE]
         return out
 
-    def air_cars(self, far=420.0, most=36):
-        """[(kind, paint, x, y, z, yaw in radians)]: those that go over the streets. They keep to their hours."""
-        w, out = self.city, []
+    def air_cars(self, far=420.0, most=36, w=None, at=None):
+        """[(kind, paint, x, y, z, yaw in radians)]: those that go over the streets. They keep to their hours. w, at: a
+        Here, and what (planet's axes) to have them round, if it isn't the city you're in and you."""
+        w, out = w or self.city, []
         if w is None:
             return out
-        x, _, z = w.inn(self.p)
+        x, _, z = w.inn(at or self.p)
         long, t = 2 * w.c.reach + 300.0, self.u.time
         kinds = ("skimmer", "skimmer", "glider", "lifter", "skimmer", "glider")
         for axis, lines in ((0, w.c.xs), (1, w.c.zs)):
@@ -722,6 +723,12 @@ class Townsfolk:
                     out.append(Thing(f"{w.p.id}/door{q.index}", "door", w.out(q.at[0], 0.6, q.at[1]), q.name, None,
                                      q.seed,
                                      3.4, dict(town=w.p.id, index=q.index, building=q.what)))
+            if y > 50 and c.kind == "mega":  # (the way down again)
+                a, h, b = w.c.roof(c)
+                if math.hypot(a - x, b - z) < 7.0 and abs(h - y) < 4:
+                    q = next(q for q in w.c.by_cell[c.key] if q.what == "mega")
+                    out.append(Thing(f"{w.p.id}/roof{q.index}", "door", w.out(a, h + 0.6, b), "the lift", None, q.seed,
+                                     7.0, dict(town=w.p.id, index=q.index, building=q.what, roof=True)))
         for m in self.mobs.values():
             if m.kind == "folk" and m.look.get("street") and m.mode != "flee" and math.dist(m.p, self.p) < 4:
                 out.append(Thing(f"{w.p.id}/folk{m.id}", "folk", m.p, m.name, None, m.seed, 2.6,

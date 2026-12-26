@@ -4324,6 +4324,29 @@ u.may_make_there(p, "tank") or u.make_there(p, "tank")              # or "fighte
 land.berths(p); land.free_berth(p, "M")                             # which ships of yours stand where
 ```
 
+**Cyber cities** (`procibattle.cybercity`, and `citylife`, `citycars`, `citywork`, `citytales`, `emporium`,
+`lodgings`): some
+planets have a city of three to ten square kilometres, one block after another, with streets that are really there. Cars
+drive on the right and stop for people, others fly over them. Shops, bars, hospitals, police stations, offices and
+megabuildings, with a lift to fourteen floors, are gone into; parks have trees from Earth and ponds. Gangs hold corners,
+the police mind what they see, and those who die wake in a hospital. There's work over the counters, and people worth
+knowing, whose stories go on from one favour to the next until they're friends who do something for you. Flats and houses
+are let and sold, and furnished. A shop hands you small things; ships' parts and other large ones are at the nearest
+space port twelve hours later. Ports and yards sell the same at once. A ship that flies into a tower is thrown back.
+
+```python
+p = u.cities()[0]; c = cybercity.plan(p.seed, p.has["city"]["km2"]) # its blocks, doors, streets: c.way(a, b), c.free(x, z)
+land.city.inn(land.p); land.go_to(land.city.way(x, z))              # where you are in its streets, in metres
+j = land.board(land.desk(door))[0]; land.accept(j); land.job_leg(j) # what to do next, where, and how long there is
+land.contacts(); land.talk_to("doctor")                             # who you know, and what they want of you
+q = u.lodging(p, door, level=6); u.rent_home(q) or u.buy_home(q)    # "" or why not
+u.purchase(("fit", "engine"), p); u.parcels                         # sent on to a port
+land.crime(0.4); land.heat; land.pay_fine()
+```
+
+`python -m pytest tests/test_cybercity.py` plays all of it through. `hifi.city`, `hifi.cityrooms` and `hifi.traffic` are how
+it looks, near and from far off.
+
 **Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,
 fire from ships. The hole's really there, with a rim, burnt ground round it and a bottom to walk about on, and it's
 kept with the save (the eighty newest or biggest of each planet). Fighting near a town, a base or a station has it

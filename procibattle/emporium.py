@@ -94,7 +94,7 @@ class Emporia:
         return list(SHELVES) if p.kind in ("port", "yard", "citadel") else []
 
     def shelves(self, group, p, c=None):
-        """[(what, name, price, whether it's large, a line about it)]. c: the ship parts are for (or the one you fly)."""
+        """[(what, name, price, whether it's large, a line about it)]. c: the ship parts are for, or yours."""
         from . import outland as o
         from .universe import DRONES, FITTINGS, GOODS, SHIPS, TOP
         c, f, out = c or self.ship, o.foot(self), []

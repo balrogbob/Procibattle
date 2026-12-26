@@ -15,6 +15,7 @@ from functools import lru_cache
 import numpy as np
 
 from .. import cybercity as rules
+from ..cybercity import TIERS
 from ..noise import rng_for
 from . import wild
 from .geo import Solid, place
@@ -556,7 +557,7 @@ def _mega(s, q, r):
     n = 5
     for i in range(n):
         y0, y1 = q.h * i / n, q.h * (i + 1) / n
-        k = 1.0 - 0.11 * i if s.var == 0 else (1.0, 0.82, 0.90, 0.70, 0.62)[i]
+        k = TIERS[s.var][i]
         w = (q.w - 6) * k
         for e in (-1, 1):  # four great legs, with streets between them
             for f in (-1, 1):
@@ -575,7 +576,7 @@ def _mega(s, q, r):
         b.box((w, 3.0, w), ("concrete", tuple(0.8 * c for c in tone)), 0.4 if mid else 0, (q.x, y1 - 1.5, q.z))
         _ring(b, q.x, q.z, w, w, y1 - 1.5, 0.4, 0.3, ("lit", hue, 1.6))
         if i < n - 1 and mid:  # a terrace, planted
-            inner = (q.w - 6) * (1.0 - 0.11 * (i + 1) if s.var == 0 else (1.0, 0.82, 0.90, 0.70, 0.62)[i + 1])
+            inner = (q.w - 6) * TIERS[s.var][i + 1]
             if w - inner > 6:
                 _ring(b, q.x, q.z, inner + 1, inner + 1, y1 + 0.5, 1.0, (w - inner) / 2 - 2.2, LAWN)
                 _ring(b, q.x, q.z, w - 0.6, w - 0.6, y1 + 0.6, 1.2, 0.2, ("glass", (0.16, 0.24, 0.26)))
@@ -589,7 +590,7 @@ def _mega(s, q, r):
         for i in range(10):  # rooms that were hung on it afterwards, and signs
             side, y = int(r.integers(4)), float(r.uniform(20, q.h * 0.75))
             lvl = min(n - 1, int(y / q.h * n))
-            w = (q.w - 6) * (1.0 - 0.11 * lvl if s.var == 0 else (1.0, 0.82, 0.90, 0.70, 0.62)[lvl])
+            w = (q.w - 6) * TIERS[s.var][lvl]
             t = float(r.choice([-0.3, 0.3])) * w + float(r.uniform(-4, 4))
             m = place((q.x, y, q.z), yaw=90.0 * side)
             if i % 2:
@@ -655,8 +656,8 @@ def _tree(seed, kind=0, detail=0.5):
     for i in range(lumps):  # boughs, each with its head of leaves
         a, t = i * 2.4, (i + 0.5) / lumps
         up = {"oak": 1.0 + 3.6 * t, "birch": 0.2 + 4.8 * t, "cherry": 0.9 + 2.2 * t}[kind]
-        out = wide * math.sqrt(max(0.05, 1 - (2 * t - 0.8)**2 if kind != "cherry" else 1.1 - 0.8 * t)) * (0.35 + 0.4 *
-                                                                                                         float(r.random()))
+        out = math.sqrt(max(0.05, 1 - (2 * t - 0.8)**2 if kind != "cherry" else 1.1 - 0.8 * t))
+        out *= wide * (0.35 + 0.4 * float(r.random()))
         c = top + (math.sin(a) * out, up, math.cos(a) * out)
         big = float(r.uniform(0.85, 1.2)) * wide * (0.50 if lumps > 5 else 0.78)
         if detail > 0.3:

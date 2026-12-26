@@ -53,6 +53,10 @@ STOPS = (  # a megabuilding's floors, by its lift: name, how far up, what's ther
     ("Sky bar", 0.93, "skybar"), ("Roof", 1.0, "roof"))
 
 
+TALLEST = 330.0  # nothing in a city goes higher
+TIERS = (1.0, 0.89, 0.78, 0.67, 0.56), (1.0, 0.82, 0.90, 0.70, 0.62)  # how wide a megabuilding is, going up
+
+
 def is_one(p):
     """Whether a Place is a city of this kind."""
     return p is not None and p.kind == "town" and "city" in p.has
@@ -87,7 +91,17 @@ class Block:
     nooks: list = field(default_factory=list)  # [(x, z)]: where one can stand about, off the street
 
     def solids(self):
-        return [(q.x - q.w / 2, q.y, q.z - q.d / 2, q.x + q.w / 2, q.y + q.h, q.z + q.d / 2) for q in self.parts]
+        """[(x0, y0, z0, x1, y1, z1)]: what's in the way."""
+        out = []
+        for q in self.parts:
+            rows = [(q.w / 2, q.d / 2, q.y, q.y + q.h)]
+            if q.kind == "mega":  # (it goes in, tier by tier, and has a spire)
+                n = len(TIERS[self.var])
+                rows = [(q.w / 2 if not i else (q.w - 6) * k / 2, ) * 2 + (q.h * i / n, q.h * (i + 1) / n)
+                        for i, k in enumerate(TIERS[self.var])] + [(12.5, 12.5, q.h, q.h + 8),
+                                                                 (3.0, 3.0, q.h, q.h + 40)]
+            out += [(q.x - a, b, q.z - d, q.x + a, c, q.z + d) for a, d, b, c in rows]
+        return out
 
 
 @dataclass
@@ -543,6 +557,11 @@ class City:
         if door.what == "mega":
             return round(STOPS[level][1] * top, 1)
         return 3.0 * (2 + door.index * 5 % max(1, int(top / 3.0) - 3)) if door.what == "home" else 0.0
+
+    def roof(self, c):
+        """(x, y, z) of where a megabuilding's lift lets you out on top."""
+        x, z = c.at[0] + 21.0, c.at[1] + 9.0
+        return x, self.floor(x, 900.0, z), z
 
     def crossing(self, x, z):
         """(i, j) of the nearest of the lines' crossings."""

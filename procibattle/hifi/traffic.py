@@ -36,7 +36,7 @@ class Car(Piece):
         self.fine = detail > 0.6
 
     def shell(self, rows, look, n=(3.4, 3.0), k=None):
-        """(A sheet of its points.) A smooth hull through rows of (z, half width, top, bottom, middle's height), in metres."""
+        """(A sheet of its points.) A smooth hull through rows of (z, half width, top, bottom, middle's height)."""
         return self._sheet(rows, n, look, np.linspace(rows[0][0], rows[-1][0], k or (26 if self.fine else 11)),
                            36 if self.fine else 16)
 
