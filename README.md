@@ -4288,6 +4288,11 @@ m = sc.police(); m and sc.bribe(m, 1.6)                             # the ship, 
 u.wanted("league"); u.fine("league"); sc.settle("league")
 ```
 
+**Radar** (`procibattle.radar`): `sc.contacts()` is everything a ship's radar has, nearest first, and whose side it's on:
+`"foe"`, `"ally"`, `"neutral"`, `"yours"`, or `"object"` for what can't hurt anybody (wrecks, cargo, traders,
+stations that aren't an enemy's). By itself it sees 20 km, further with a better scanner; holding a scan (`scan=True` in
+`sc.step`, four seconds) sends out a ping, and for a minute it shows all there is within 250 km.
+
 **Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,
 fire from ships. The hole's really there, with a rim, burnt ground round it and a bottom to walk about on, and it's
 kept with the save (the eighty newest or biggest of each planet). Fighting near a town, a base or a station has it
