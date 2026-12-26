@@ -4347,6 +4347,27 @@ land.crime(0.4); land.heat; land.pay_fine()
 `python -m pytest tests/test_cybercity.py` plays all of it through. `hifi.city`, `hifi.cityrooms` and `hifi.traffic` are how
 it looks, near and from far off.
 
+**Cybernetics and robots** (`procibattle.cybernetics`, `robots`, `automata`): eight places in a body for parts, whose
+strength, rarity and extras are rolled as guns' are. Cyber cities' clinics fit them, and so does a back alley surgeon on
+one or two stations of a galaxy, cheaper and with worse luck. A full conversion leaves only the brain: 200 more health, no
+need of air or a suit, and power armour still goes on over it; but only metal mends one and it runs on energy. Crew can
+be robots, cyborgs or borgs, and one in a hundred of the marines you meet is: a cyborg counts for ten of them and a borg
+for twenty. When a boarding goes badly your marines call, and you can join them. Some robots have minds of their own:
+paid and treated well they never turn on you, but otherwise one may take over a ship's systems, and has to be found.
+In small places at the galaxy's edge there's sometimes one wearing a dead person's face.
+
+```python
+from procibattle import cybernetics
+u.surgeon(p); u.implants(p); u.implant(p, part)                     # "clinic", "alley" or ""; "well" or "badly"
+u.convert(p); cybernetics.body(u)                                   # what all of it comes to
+u.refit(p, ship, hand, "cyborg"); u.bonus(ship)                     # a crew's bodies, and tempers
+scene.may_join(); scene.join_raid()                                 # go over to marines who are losing
+scene.may_face(); fight = scene.face(interior, deck)                # after a robot that's loose aboard
+scene.watch(deck, dt); fight = scene.unmask(interior, deck)         # somebody on a station who isn't
+```
+
+`you.more["cyber"]` has the settings: `trade`, a conversion's price, can be turned off.
+
 **Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,
 fire from ships. The hole's really there, with a rim, burnt ground round it and a bottom to walk about on, and it's
 kept with the save (the eighty newest or biggest of each planet). Fighting near a town, a base or a station has it
