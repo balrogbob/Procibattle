@@ -6781,6 +6781,38 @@ band.settle(b)                              # pay, experience, wounds, and the n
   with `b.end_turn()`, and nobody calls `foe_step`.
 * `Bot(b).turn()` plays your side. `b.to_dict()` saves a fight in the middle, `band.to_dict()` the band.
 
+## Real-time strategy
+
+`procibattle.warfront` is a futuristic real-time strategy game's rules with nothing drawn: ore and gas, bases, armies
+of three peoples that work differently, sight and high ground, and an opponent that plays by the same rules.
+
+```python
+from procibattle import warfield, warfront
+field = warfield.generate(seed=3, players=2, size=72, theme="rust")     # the same for everybody, every place reachable
+w = warfront.World(field, [dict(people="compact"), dict(people="skarn", ai="normal")], seed=3)
+base = w.of(0, "command")[0]
+w.make(0, base.id, "rigger")                # "" if it's under way, else why not: "Not enough ore"
+w.order(0, ids, ["attack", 40, 30])         # move, attack, patrol, hold, stop, follow, kill, gather, mend, trick
+w.order(0, ids, ["build", "barracks", 20.5, 18.5], queue=True)          # after what they're at already
+w.study(0, armoury.id, "surge")
+w.step()                                    # a tenth of a second
+for e in w.pop_events(): ...                # shot, burst, dead, built, made, learnt, trick, say...: to show and to hear
+```
+
+* **The peoples** (`warkinds`): the Meridian Compact builds by hand, mends its machines and gets most of a building's
+  price back; the skarn heal by themselves, run on the mat round their hearts and burrow; the lattice has shields, sows
+  buildings that finish themselves, and brings new units out at any beacon that's linked. `UNITS`, `BUILDINGS`,
+  `STUDIES` and `TRICKS` hold every number.
+* **Battlefields** (`warfield`): 2 to 4 players, 56 to 144 cells across, in `THEMES` rust, glacier, verdant, ash and
+  deck. Three heights are joined by ramps; from below you can't see up, and a shot uphill does three quarters.
+  `field.text()` and `warfield.parse` turn one into rows of text and back for hand-made maps, and `field.problems()`
+  says what's wrong with it.
+* **Opponents** (`warmind.LEVELS`): easy, normal, hard and brutal. Any side can have one, and sides can share a `team`.
+* **Missions**: `story=[dict(when=dict(time=60), do=[["spawn", 1, "nipper", 6, 30, 20, ["attack", 12, 12], "wave"]])]`
+  with `goals` to show, set off by time, place, losses, buildings, stores or flags.
+* **Playing together**: the same commands on the same steps give the same battle on every machine, so only commands
+  need sending. `w.mark()` is a number to compare; `w.to_dict()` and `warfront.restore(d)` save one in the middle.
+
 ## Stealth
 
 `procibattle.stealth` is a sneaking game's rules with nothing drawn: one of the walkable venues at night with side
