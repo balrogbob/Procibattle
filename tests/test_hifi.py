@@ -1,0 +1,201 @@
+"""The high-detail models: geometry, materials and ships."""
+import numpy as np
+import pytest
+
+from procibattle import deepspace
+from procibattle.hifi import geo, habitat, hulls, people, rooms, stations, surfaces, wild
+
+
+def faces_out(solid):
+    """The share of a solid's triangles whose winding agrees with their normals."""
+    a = solid.arrays()
+    p, i = a["pos"].astype(float), a["idx"]
+    n = np.cross(p[i[:, 1]] - p[i[:, 0]], p[i[:, 2]] - p[i[:, 0]])
+    big = np.linalg.norm(n, axis=1) > 1e-9
+    return float((np.einsum("ij,ij->i", n, a["nor"][i].sum(1))[big] > 0).mean())
+
+
+def test_solids_face_outwards():
+    s = geo.Solid()
+    s.box((1, 2, 3), ("paint", (1, 1, 1)), 0.1).lathe([(0, 0), (1, 0), (1, 2), (0, 2)], ("metal", (1, 1, 1)))
+    s.ball(1.0, ("skin", (1, 1, 1))).tube([(0, 0, 0), (0, 1, 1), (0, 1, 3)], 0.1, ("rubber", (0, 0, 0)))
+    assert faces_out(s) > 0.999
+    a = s.arrays()
+    assert np.allclose(np.linalg.norm(a["nor"], axis=1), 1, atol=1e-3)
+    assert a["idx"].max() < len(a["pos"]) and faces_out(s.mirrored()) > 0.999
+
+
+def test_hull_plates_stand_on_the_hull():
+    f = geo.Loft([(-5, 1, 1, 1, 0), (0, 2, 1.5, 1.5, 0), (5, 0.5, 0.5, 0.5, 0)])
+    s = geo.Solid()
+    plates = geo.skin(s, f, [(1, ("paint", (1, 1, 1)))], 1.0, 0.05, rng=np.random.default_rng(1))
+    assert len(plates) > 40 and faces_out(s) > 0.99
+    p = np.array([q[4] for q in plates])
+    n = np.array([q[5] for q in plates])
+    assert (n[:, 0] * p[:, 0] >= -0.05).all()  # away from the middle
+    assert f.holds(p - n * 0.2).all() and not f.holds(p + n * 0.1).any()
+
+
+def test_materials():
+    shade, relief = surfaces.pictures(64)
+    assert shade.shape == relief.shape == (len(surfaces.NAMES), 64, 64, 4) and shade.dtype == np.uint8
+
+
+@pytest.mark.parametrize("style", hulls.STYLES)
+@pytest.mark.parametrize("kind", ["interceptor", "shuttle", "corvette", "cruiser", "carrier"])
+def test_ships(kind, style):
+    s = hulls.make(kind, style, 3, 0.5)
+    a, spec = s.body.arrays(), deepspace.CLASSES[kind]
+    assert np.isfinite(a["pos"]).all() and np.isfinite(a["nor"]).all() and faces_out(s.body) > 0.97
+    lo, hi = s.body.bounds()
+    assert 0.8 * spec["long"] < hi[2] - lo[2] < 1.25 * spec["long"]
+    assert s.engines and s.docks and s.lights
+    assert s.bays or s.holds((0.0, 0.0, 0.0))
+    for at, r in s.engines:  # its flames are clear of it
+        assert not s.holds((at[0], at[1], at[2] - r))
+    if spec["size"] in "SM":
+        assert s.foot < lo[1] + 0.2 * (hi[1] - lo[1]) and "gear" in s.parts
+    if kind in ("cruiser", "carrier"):
+        for b in s.bays:
+            assert b.pads and not s.holds(np.asarray(b.mouth) + np.asarray(b.way) * 5)
+            for at, big in b.pads:
+                assert big > 5 and not s.holds((at[0], at[1] + 1.5, at[2]), -0.1)
+        assert s.bays
+
+
+def test_ships_are_the_same_again_and_lighter_from_far():
+    a, b = hulls.Ship("fighter", "cut", 5, 1.0), hulls.Ship("fighter", "cut", 5, 1.0)
+    assert a.rng.random() == b.rng.random()
+    near, far = hulls.make("cruiser", "league", 1), hulls.make("cruiser", "league", 1, 0.2)
+    assert far.body.count < near.body.count / 8 if hasattr(near.body, "count") else len(far.body) < len(near.body) / 8
+    with pytest.raises(ValueError):
+        hulls.make("rowing boat")
+
+
+def moves(who, clips):
+    """That a jointed thing is whole and stands, whatever it does."""
+    a = who.arrays
+    assert np.isfinite(a["pos"]).all() and np.isfinite(a["nor"]).all() and a["idx"].max() < len(a["pos"])
+    assert np.allclose(
+        np.asarray(a["weights"], float).sum(1), a["weights"].max() if a["weights"].dtype != np.float32 else 1,
+        atol=0.02 * 255)
+    assert int(a["bones"].max()) < 40
+    for clip in clips:
+        one, two = np.asarray(who.pose(clip, 0.0)), np.asarray(who.pose(clip, 0.31))
+        assert np.isfinite(one).all() and np.isfinite(two).all() and np.abs(two).max() < 60, clip
+
+
+@pytest.mark.parametrize("kind", people.PEOPLES)
+def test_people(kind):
+    who = people.make(kind, "officer", 2, 0.3)
+    moves(who, people.CLIPS)
+    assert -0.12 < who.arrays["pos"][:, 1].min() < 0.12 and 1.2 < who.height < 3.0
+    assert np.isfinite(who.hand(who.pose("aim"), "r")).all()
+    assert people.make(kind, "officer", 2, 0.3) is who
+
+
+@pytest.mark.parametrize("plan", wild.PLANS)
+def test_creatures(plan):
+    moves(wild.creature(3, "strange", plan, 0.4), wild.CLIPS)
+
+
+@pytest.mark.parametrize("kind", wild.PLANTS)
+def test_plants(kind):
+    s = wild.plant(kind, 4)
+    assert len(s) > 20 and np.isfinite(s.arrays()["pos"]).all() and s.bounds()[0][1] > -1.0
+
+
+def test_rocks():
+    for size, more in ((1.0, {}), (300.0, {"vein": (1.0, 0.6, 0.2)}), (40.0, {"ice": True}), (3.0, {"flat": 0.8})):
+        s = wild.rock(2, size, 0.5, **more)
+        lo, hi = s.bounds()
+        assert 0.4 * size < (hi - lo).max() < 1.8 * size and faces_out(s) > 0.95
+
+
+def reached(inn, start):
+    """Every place of an Interior's floor one can walk to from a start, on a grid of 0.4 m."""
+    seen, todo = {(0, 0)}, [(0, 0)]
+    while todo:
+        i, j = todo.pop()
+        for q in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+            if q not in seen and inn.floor(start[0] + q[0] * 0.4, start[1] + q[1] * 0.4, 0.3) is not None:
+                seen.add(q)
+                todo.append(q)
+    return np.array([(start[0] + i * 0.4, start[1] + j * 0.4) for i, j in seen])
+
+
+def walkable(inn, start):
+    """Every room can be walked into, and what's sold can be reached over its counter."""
+    assert inn.floor(*start, 0.3) is not None
+    at = reached(inn, start)
+    for r in inn.rooms:
+        assert any(r.x0 < x < r.x1 and r.z0 < z < r.z1 for x, z in at), r.name
+    for s in inn.spots:
+        if s.kind in ("counter", "console"):
+            assert np.hypot(at[:, 0] - s.at[0], at[:, 1] - s.at[2]).min() < 2.2, s
+
+
+@pytest.mark.parametrize("style", hulls.STYLES)
+@pytest.mark.parametrize("kind", stations.KINDS)
+def test_stations(kind, style):
+    s = stations.make(kind, style, 1, 0.2)
+    a = s.body.arrays()
+    assert np.isfinite(a["pos"]).all() and a["idx"].max() < len(a["pos"]) and faces_out(s.body) > 0.95
+    bay = s.bays[0]
+    assert len(bay.pads) >= 3 and bay.way == (0, 0, 1)
+    p = a["pos"][a["idx"]]  # nothing of it stands in the way in
+    lo, hi = p.min(1), p.max(1)
+    w, h, d = bay.size
+    x, y, z = bay.mouth
+    box = np.array([(x - w * 0.3, y - h * 0.3, z - d * 0.8), (x + w * 0.3, y + h * 0.3, z + d * 1.5)])
+    assert not ((lo < box[1]) & (hi > box[0])).all(1).any()
+    inn = s.inside()
+    walkable(inn, (0.0, -d + 4.0))
+    assert {"goods", "missions", "bar"} <= {q.what for q in inn.spots} or kind == "refinery"
+    path = inn.way((0.0, -d + 4.0), inn.room_of("command").middle)
+    assert path[-1] == inn.room_of("command").middle and len(path) > 5
+
+
+@pytest.mark.parametrize("style", hulls.STYLES)
+def test_buildings_and_towns(style):
+    for kind in habitat.KINDS:
+        b = habitat.make(kind, style, 1, 0.3)
+        assert np.isfinite(b.body.arrays()["pos"]).all() and b.body.bounds()[0][1] < -2, kind
+        inn = b.inside()
+        assert (inn is None) == (kind not in habitat.OPEN)
+        if inn is not None:
+            out = inn.room_of("out")
+            walkable(inn, out.middle)
+            assert out.z0 > b.size[1] / 2 * 0.85
+    for size in (1, 2, 3, 4):
+        t = habitat.town(style, 7, size)
+        assert {p.kind for p in t.places} >= {"shop", "bar", "power", "pad", "home"}
+        for i, p in enumerate(t.places):
+            assert all(np.hypot(p.at[0] - q.at[0], p.at[1] - q.at[1]) > p.r + q.r for q in t.places[:i])
+            if kind_fits := habitat.make(p.kind, style, p.seed, 0.3):
+                assert p.kind == "pad" or max(kind_fits.size) / 2 < p.r * 1.05, (p.kind, kind_fits.size, p.r)
+
+
+@pytest.mark.parametrize("style", ["league", "cut"])
+def test_aboard(style):
+    for kind in hulls.KINDS:
+        deck = habitat.aboard(hulls.make(kind, style, 0, 0.2))
+        if deck is None:
+            assert deepspace.CLASSES[kind]["long"] < 20
+            continue
+        walkable(deck, deck.way_out)
+        assert [s.what for s in deck.spots].count("helm") == 1
+
+
+def test_tools_and_mistakes():
+    for kind in ("pistol", "rifle", "tool", "cutter", "pad"):
+        for style in hulls.STYLES:
+            assert len(rooms.tool(kind, style)) > 20
+    inn = rooms.Interior()
+    a, b = inn.room("hall", 0, 0, 8, 8), inn.room("bar", 30, 0, 38, 8)
+    with pytest.raises(ValueError):
+        inn.door(a, b)
+    for wrong in (lambda: inn.room("moat", 0, 0, 1, 1), lambda: rooms.Interior("plaid"), lambda: stations.make("kiosk"),
+                  lambda: habitat.make("windmill"), lambda: rooms.tool("spoon")):
+        with pytest.raises(ValueError):
+            wrong()

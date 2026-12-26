@@ -4053,6 +4053,29 @@ ground.stand(ground.along(d, east_m=500))      # (height, the way up off the slo
   normal and colour there too, and `morph(size)` says between which distances to go from one to the other.
 - `details()` gives four tiling pictures (grass, sand, rock, snow) for close by.
 
+`procibattle.hifi` (needs numpy) is the high-detail art for games on a PC: tens to hundreds of thousands of triangles a
+model, with bevelled edges and real materials (colour, height, roughness, metal) in one texture array. Every maker
+takes a `detail` from 0 to 1 for smaller computers and for what's far off.
+
+```python
+from procibattle.hifi import habitat, hulls, people, stations, wild
+ship = hulls.make("corvette", "league", seed=2)          # 17 classes, interceptor to dreadnought, in six styles
+port = stations.make("port", "aumbrel", seed=1)          # outpost, refinery, port, yard, citadel
+halls = port.inside()                                    # its market, bar, offices...: walls, lamps, where to walk
+town = habitat.town("grown", seed=5, size=3)             # a settlement to land beside, its buildings open
+deck = habitat.aboard(ship)                              # cockpit, bunks, hold and engine room
+who = people.make("human", "engineer", seed=7)           # six peoples, eight roles, 14 clips
+beast = wild.creature(seed=3, climate="ice")             # seven body plans; also wild.plant and wild.rock
+arrays = ship.body.arrays()                              # positions, normals, texture places, colours, materials
+```
+
+- The styles (league, aumbrel, grown, cut, engine, patched) go right through: a people's ships, stations, houses,
+  furniture and tools are made the same way.
+- Ships know where their engines, guns, turrets, airlocks, hangars and landing pads are; stations' hangars open ahead,
+  with the way to the halls at the back.
+- `rooms.Interior` puts rooms side by side with doors between, furnishes them by kind, and says where one can stand
+  (`floor`, `move`), how to get somewhere (`way`), and who belongs where (`spots`: counters, seats, consoles, beds).
+
 
 ### Dinosaurs and companion pets
 
