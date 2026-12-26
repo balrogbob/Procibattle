@@ -180,9 +180,7 @@ def test_buildings_and_towns(style):
 def test_aboard(style):
     for kind in hulls.KINDS:
         deck = habitat.aboard(hulls.make(kind, style, 0, 0.2))
-        if deck is None:
-            assert deepspace.CLASSES[kind]["long"] < 20
-            continue
+        assert deck.screens == (deepspace.CLASSES[kind]["long"] > 180)
         walkable(deck, deck.way_out)
         assert [s.what for s in deck.spots].count("helm") == 1
 

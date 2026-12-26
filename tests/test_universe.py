@@ -196,6 +196,35 @@ def test_a_fight_is_won_and_lost():
     assert "died" in got and sc.docked and u.you.place and sc.hull > 0.5
 
 
+def test_death_takes_the_ship():
+    u = U.Universe(3, plan={"ships": ["fighter", "courier"], "money": 10000})
+    first, second = u.you.ships
+    first.cargo = {"food": 3.0}
+    sc = K.Scene(u)
+    sc.leave()
+    second.place, second.system = next((p.id, p.system) for p in u.places.values() if p.dock and p.system != 0
+                                       and not u.hostile("you", p.owner))
+    sc.hurt_you(1e9)
+    assert u.you.ships == [second] and u.ship is second and u.you.place == second.place and u.you.money < 10000
+    assert sc.docked == second.place and sc.ship.kind == "courier"
+    sc.leave()
+    sc.hurt_you(1e9)  # and there's none left
+    lent = u.ship
+    assert u.you.ships == [lent] and lent.kind == "scout" and lent.lent and lent.guns == (0, 0) and not lent.missiles
+    assert lent.worth() == 0 and u.mend(lent) == 0
+    v = U.Universe.from_dict(json.loads(json.dumps(u.to_dict())))
+    assert v.ship.lent
+    u.you.money, u.you.place = 1e6, next(p.id for p in u.places.values() if p.kind == "port" and p.owner == "league")
+    lent.place = u.you.place
+    assert u.take(u.buy_ship("shuttle")) and u.sell_ship(lent) == 0 and lent in u.you.ships
+    sc = K.Scene(u)
+    u.take(lent)
+    sc.new_ship()
+    sc.leave()
+    sc.step(0.05, fire=True, missile=True)
+    assert not sc.shots
+
+
 def test_shooting_friends():
     sc = open_space(U.Universe(1))
     m = sc._mover("freighter", "league", sc.space.move(sc.ship.at, (0, 0, 600)), None, "Patience")
