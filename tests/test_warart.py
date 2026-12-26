@@ -119,3 +119,10 @@ def test_pictures(tmp_path):
     assert pic[..., 3].any() and 0 < at[1] < pic.shape[0]
     got = warart.export(tmp_path, "red", 12, ["depot"], 1)
     assert got == ["depot.png", "depot.json", "icon_depot.png"] and all((tmp_path / n).stat().st_size for n in got)
+
+
+def test_sounds_of_the_future():
+    from procibattle import foley, sfx
+    for n in foley.FUTURE_SOUNDS:
+        x = sfx.make(n)
+        assert 0.4 < np.abs(x).max() <= 1.0 and np.abs(x[-40:]).max() < 0.05, n

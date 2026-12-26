@@ -896,6 +896,8 @@ class World:
                 for v in near[i + 1:]:
                     dx, dy = v.x - u.x, v.y - u.y
                     want = u.spec["size"] + v.spec["size"]
+                    if not u.orders and not v.orders:   # they stand easy when there's nothing to do
+                        want *= 1.3
                     d2 = dx * dx + dy * dy
                     if d2 >= want * want:
                         continue

@@ -9,7 +9,7 @@ from .warkinds import BUILDINGS, ROLES, STUDIES, TRICKS, UNITS
 
 LEVELS = {  # every: steps between thoughts; wave: the supply it first attacks with; early: seconds before it may;
             # bases: how many it wants; hands: workers at most; care: whether it uses tricks and falls back
-    "easy": dict(every=23, wave=16, early=330, bases=2, hands=22, care=0, guns=1, late=60),
+    "easy": dict(every=36, wave=14, early=390, bases=2, hands=18, care=0, guns=1, late=60),
     "normal": dict(every=12, wave=22, early=230, bases=3, hands=44, care=1, guns=1, late=20),
     "hard": dict(every=6, wave=26, early=160, bases=4, hands=60, care=2, guns=2, late=0),
     "brutal": dict(every=6, wave=28, early=150, bases=5, hands=66, care=2, guns=2, late=0),
@@ -33,7 +33,7 @@ class Mind:
             raise ValueError(f"unknown level {level!r}: use one of {sorted(LEVELS)}")
         self.side, self.level = side, level
         self.wave, self.away, self.goal, self.sent = LEVELS[level]["wave"], [], None, 0
-        self.tried, self.looked, self.scout, self.wait = 0, [], 0, {}
+        self.tried, self.looked, self.scout, self.wait, self.hunt = 0, [], 0, {}, False
 
     def think(self, w):
         s = LEVELS[self.level]
@@ -150,6 +150,9 @@ class Mind:
             if hold(kind):
                 self._train(w, side, makers, keep=BUILDINGS[kind])
                 return
+        rich = side.ore > 900 and side.used < 180 and have(roles["first"]) < 4 + 2 * len(homes)
+        if rich and self.wait.get(roles["first"], 0) <= w.t:        # more than those there are can spend
+            hold(roles["first"])
         self._learn(w, side, kinds)
         self._train(w, side, makers)
 
@@ -325,7 +328,11 @@ class Mind:
                                key=lambda u: ((u.x - threat.x) ** 2 + (u.y - threat.y) ** 2, u.id))[:2 * len(crowd)]
                 if hands:
                     w.order(self.side, [u.id for u in hands], ["kill", threat.id])
+        elif self.hunt and not foes and not w.recall[side.team]:
+            self._search(w, army)
+            return
         else:
+            self.hunt = False
             back = [u.id for u in at_home if not u.orders and not u.foe and not u.mode and
                     (u.x - camp[0]) ** 2 + (u.y - camp[1]) ** 2 > 90]
             if back:
@@ -396,10 +403,28 @@ class Mind:
         spots = [(s["x"] + 0.5, s["y"] + 0.5) for s in w.field.sites if not w.lit(self.side, s["x"], s["y"])
                  and [int(s["x"] + 0.5), int(s["y"] + 0.5)] not in self.looked]
         starts = [(x + 0.5, y + 0.5) for x, y in w.field.starts]
-        if not spots:
-            self.looked = []
-            return (w.rng.uniform(6, w.n - 6), w.rng.uniform(6, w.n - 6))
+        if not spots:                                   # nowhere it should be: look everywhere
+            self.looked, self.hunt = [], True
+            return None
         return min(spots, key=lambda k: (k not in starts, (k[0] - h.x) ** 2 + (k[1] - h.y) ** 2, k))
+
+    def _search(self, w, army):
+        """Goes over the whole field in small parties, first where nobody's been."""
+        idle = [u for u in army if not u.orders and not u.foe and not u.mode]
+        if not idle:
+            return
+        going = {(o[1], o[2]) for u in army for o in u.orders if o[0] == "attack"}
+        spots = [(x + 0.5, y + 0.5) for y in range(4, w.n - 3, 6) for x in range(4, w.n - 3, 6)
+                 if not w.lit(self.side, x, y) and w.open(x + 0.5, y + 0.5)]
+        spots = [p for p in spots if not any((p[0] - a) ** 2 + (p[1] - b) ** 2 < 25 for a, b in going)]
+        while idle and spots:
+            u = idle[0]
+            party = sorted(idle, key=lambda v: ((v.x - u.x) ** 2 + (v.y - u.y) ** 2, v.id))[:4]
+            p = min(spots, key=lambda p: (w.known(self.side, *p), (p[0] - u.x) ** 2 + (p[1] - u.y) ** 2, p))
+            spots.remove(p)
+            for v in party:
+                w.order(self.side, [v.id], ["attack", *p])
+                idle.remove(v)
 
     def _tricks(self, w, side, army, foes, s):
         fighters = [f for f in foes if f.spec["unit"] or f.weapon is not None]

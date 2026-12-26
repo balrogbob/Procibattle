@@ -5872,6 +5872,7 @@ Seven more are for racing games:
 | pets | `bark` (pitch it up for a small dog's yap), `whine`, `meow`, `purr`, `chirp`, `squawk` |
 | sports | `ball_bounce`, `ball_kick`, `bat_crack`, `racket_hit`, `puck_hit`, `whistle` (a referee's), `net_swish`, `weights_clank` |
 | trains | `chuff`, `steam_whistle`, `diesel_horn`, `rail_joint`, `coupling`, `rail_squeal`, `steam_hiss`, `crossing_bell`, `shovel_coal` |
+| far futures | `laser`, `plasma_bolt`, `ray` (a beam held), `energy_blade`, `arc_weld`, `acid_spit`, `splatter`, `warp_in`, `burrow` |
 | platformers | `jump`, `stomp` (landing on a foe), `bump` (a head on a block), `spring`, `gem` |
 | table games | `card_flip`, `card_slide`, `shuffle`, `piece_tap` (a piece set on a board), `dice_roll`, `chips`, `match_chime` |
 | jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
