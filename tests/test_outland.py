@@ -286,4 +286,5 @@ def test_things_afield():
     assert set(afield.PIECES) == set(O.PIECES) and afield.GATE == K.GATE
     for style in U.FACTIONS.values():
         assert len(afield.make("wall", style["style"]))
+    assert "cave" in afield.SITES
     assert not set(O.SITES) - set(afield.SITES) - {"homestead", "vein"}

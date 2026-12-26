@@ -4153,6 +4153,26 @@ u.realm["fleets"] = 2; u.aim(system.id); u.accounts()                # {"taxes":
 u.start_war("engine"); u.peace_price("engine"); u.make_peace("engine"); u.ally("league")
 ```
 
+**Underground** (`procibattle.underground`): there are caves on every planet with ground to stand on, seven to ten rooms
+of real rock with ore, crates and creatures in them, the richest furthest in. The cutter digs: pits in the ground
+outside, and any wall inside. A pit five metres deep opens on diggings of your own, that go wherever you cut. All of it's
+kept with the save. `Cave` works by itself too, for a mine in any game: a floor to walk on and meshes to draw.
+
+```python
+land.go_under(land.caves_near()[0]); land.cave.rooms; land.come_up()
+c = Cave(seed=3); c.dig((60.0, 24.0, 12.0), 1.4); c.floor(60.0, 24.0, 12.0)
+for k in c.stale: mesh[k] = c.arrays(k)                              # only what has changed
+```
+
+**Creatures of your own** (`procibattle.taming`): walk, don't run, and hold what one likes (each build likes something
+else); it comes to look, and fed often enough it's yours. Up to six, three with you: they follow you into caves and on to
+other planets, go for whatever goes for you, creep off when beaten and come back well, and the big ones carry you.
+
+```python
+land.likes(m.species); land.feed(m); land.pets                       # [{"name": ..., "order": "follow", ...}]
+land.tell(pet, "stay"); land.free(pet); land.mount                   # "follow", "stay" or "rest" (aboard)
+```
+
 **Prototypes** (`procibattle.prototypes`): of every class, each people has one ship there's no other of. She's three times
 as good as the rest of her class, or as good as the middling ship of the next size up, whichever is less, and can do
 something no other of her class can: a turret to man yourself, a veil, a jump drive, a lance, a dome, a drone hive,
