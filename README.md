@@ -4126,6 +4126,19 @@ u.ruin(place); scene.rebuild(place); scene.make(u.ship, "corvette"); u.may_make(
 hulls.make("constructor"); stations.ruin("port"); stations.site("yard", stage=2)             # their models
 ```
 
+**Designs and research** (`procibattle.designing`): you can build what you've a design for. A few come with you; others
+are bought at yards, or learnt by taking a captured ship to pieces at a yard of your own, which then builds them out of
+supplies. A hull of your own is a kind like any other: its shape, wings, engines, paint and what's fitted are all in its
+name, so it saves, flies, is priced and is drawn (`hifi/drawn.py`) as the built-in classes are. Research makes every
+ship of yours a little better, for know-how (from scans, finds, ships taken apart and stations of yours) and money.
+
+```python
+u.buy_plans("corvette"); u.take_apart(captured); u.lay_down(yard, "corvette")        # a yard of your own
+kind = designing.code("frigate", {"fore": 14, "wings": 2, "engine": 13, "hold": 7}, "Long Night")
+u.unsound(kind, "aumbrel"); u.keep(kind, "aumbrel"); hulls.make(kind, "aumbrel")     # "" if it can be built
+u.cost_of("engine"); u.begin("engine"); u.you.tech                                   # {"engine": 1} in a while
+```
+
 ### On foot: planets, towns and stations
 
 `procibattle.outland` is the same universe on your own two feet. An `Outland` is one whole planet to walk: hills to

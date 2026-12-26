@@ -1,8 +1,10 @@
 """The high-detail models: geometry, materials and ships."""
+import random
+
 import numpy as np
 import pytest
 
-from procibattle import deepspace
+from procibattle import deepspace, designing
 from procibattle.hifi import geo, habitat, hulls, people, rooms, stations, surfaces, wild
 
 
@@ -61,6 +63,26 @@ def test_ships(kind, style):
             for at, big in b.pads:
                 assert big > 5 and not s.holds((at[0], at[1] + 1.5, at[2]), -0.1)
         assert s.bays
+
+
+@pytest.mark.parametrize("n", range(18))
+def test_hulls_of_your_own(n):
+    """Whatever's chosen for one, it's a ship: whole, with its engines clear of it."""
+    r = random.Random(n)
+    kind = designing.code(r.choice([k for k in hulls.KINDS if k != "constructor"]), {
+        k: r.choice([p[1], p[2], r.randint(p[1], p[2])]) for k, p in designing.PARTS.items()
+    }, "Any")
+    s = hulls.make(kind, list(hulls.STYLES)[n % 6], 0, 0.5)
+    a, spec = s.body.arrays(), deepspace.CLASSES[kind]
+    assert np.isfinite(a["pos"]).all() and np.isfinite(a["nor"]).all() and faces_out(s.body) > 0.96
+    lo, hi = s.body.bounds()
+    assert 0.8 * spec["long"] < hi[2] - lo[2] < 1.3 * spec["long"] and hi[0] - lo[0] < 1.3 * spec["long"]
+    assert len(s.engines) >= designing.values(kind)["jets"] and s.docks and s.lights and s.holds((0.0, 0.0, 0.1))
+    assert all(not s.holds((at[0], at[1], at[2] - q)) for at, q in s.engines)
+    assert s.eye[1] > 0 and not s.holds((s.eye[0], s.eye[1] + 0.05 * spec["long"], s.eye[2]))
+    if spec["size"] in "SM":
+        assert "gear" in s.parts and "tub" in s.parts and s.foot < lo[1] + 0.35 * (hi[1] - lo[1])
+    walkable(habitat.aboard(s), habitat.aboard(s).way_out)
 
 
 @pytest.mark.parametrize("style", hulls.STYLES)

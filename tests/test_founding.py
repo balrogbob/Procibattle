@@ -152,6 +152,8 @@ def test_yours_sees_to_it_herself():
                                                ("freighter", 0, 4), ("frigate", 0, 0), ("fighter", 0, 0)])
 def test_what_can_be_built_aboard(kind, ships, drones):
     u, sc, _ = space(flown=kind)
+    assert len(u.can_make(u.ship)) - drones == {10: 6, 5: 3}.get(ships, 0)  # (what you know to begin with)
+    u.you.designs = [dict(kind=k, style="league") for k in U.SHIPS]
     got = u.can_make(u.ship)
     assert sum(k in U.DRONES for k in got) == drones and len(got) == ships + drones
 
@@ -159,6 +161,8 @@ def test_what_can_be_built_aboard(kind, ships, drones):
 def test_ships_built_aboard():
     u, sc, _ = space(flown="constructor")
     c = u.ship
+    assert u.make(c, "corvette") is None
+    u.you.designs = [dict(kind=k, style="league") for k in U.SHIPS]
     assert "Short of" in u.may_make(c, "corvette") and u.make(c, "corvette") is None
     c.cargo = {"construction": 500.0, "manufacture": 500.0}
     o = sc.make(c, "corvette")
