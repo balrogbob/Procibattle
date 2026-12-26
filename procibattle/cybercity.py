@@ -498,6 +498,28 @@ class City:
         c = self.cells.get((i, j))
         return c if c is not None and max(abs(x - c.at[0]), abs(z - c.at[1])) <= CELL / 2 else None
 
+    def paved(self, x, z):
+        """Whether it's in the city: on a cell, or an avenue between two."""
+        w = AVENUE / 2 + 1.0
+        return any(self.cell_at(x + a, z + b) is not None for a, b in (
+            (0, 0), (w, 0), (-w, 0), (0, w), (0, -w), (w, w), (w, -w), (-w, w), (-w, -w)))
+
+    @staticmethod
+    def block_of(c):
+        """What stands on a Cell: its Block, not turned."""
+        return block(c.kind, c.var)
+
+    @staticmethod
+    def spot(c, q):
+        """Where a place in a Cell's Block (x, z) is in the city."""
+        x, z = _turned(q[0], q[1], c.turn)
+        return c.at[0] + x, c.at[1] + z
+
+    def crossing(self, x, z):
+        """(i, j) of the nearest of the lines' crossings."""
+        return (min(range(self.n + 1), key=lambda i: abs(self.xs[i][0] - x)),
+                min(range(self.n + 1), key=lambda j: abs(self.zs[j][0] - z)))
+
     def near(self, x, z, far):
         """The cells within so far."""
         out = []
