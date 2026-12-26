@@ -4114,6 +4114,18 @@ scene.board(mover); scene.raid; scene.recall_marines()
 u.seize(place); place.owner == "you"
 ```
 
+**Construction ships** (the `constructor` class) build stations out of what's in their holds (`procibattle.founding`):
+construction supplies, manufacturing supplies and energy modules, over some minutes, quicker with engineers and
+construction drones aboard. A station shot to pieces is a ruin, which can be built up again for less. Every people has a
+construction ship, sees to its ruins, and builds in systems it has taken. Construction ships also build small and medium
+ships and drones aboard, carriers small ships and drones, other capitals drones, and cargo ships a drone an hour.
+
+```python
+scene.may_build("factory"); scene.build("factory", "Lantern Works", ["food", "energy"])      # place.kind == "site"
+u.ruin(place); scene.rebuild(place); scene.make(u.ship, "corvette"); u.may_make(u.ship, "combat drone")
+hulls.make("constructor"); stations.ruin("port"); stations.site("yard", stage=2)             # their models
+```
+
 ### On foot: planets, towns and stations
 
 `procibattle.outland` is the same universe on your own two feet. An `Outland` is one whole planet to walk: hills to

@@ -129,6 +129,7 @@ def test_a_station_shoots_back_and_is_taken():
     assert sc._foe(m) and u.you.likes[old] < -0.2
     out = fly(sc, 12)
     assert any(e[0] in ("shield", "hull") for e in out)
+    sc.low = True  # (to be taken, not blown up)
     sc.hurt(m, 1e12)
     assert m.hull > 0 and sc.boardable(m).startswith("Get within")
     sc.ship.at = sc.space.move(p.at, (0.0, 0.0, 2500.0))
