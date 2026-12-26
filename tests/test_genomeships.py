@@ -35,7 +35,8 @@ def test_two_in_each_galaxy():
     for seed in range(12):
         u = universe.Universe(seed)
         got = u.strays()
-        assert len(got) == 3 and got[0][0] != got[1][0] and got[2][0] == G.CAR and got == universe.Universe(seed).strays()
+        assert len(got) == 3 and got[0][0] != got[1][0] and got[2][0] == G.CAR
+        assert got == universe.Universe(seed).strays()
         assert u.vault_at()[1] not in {s for _, s, *_ in got} and all(s for _, s, *_ in got)
         assert all(G.is_one(k) for k, *_ in got[:2])
         seen |= {k for k, *_ in got[:2]}

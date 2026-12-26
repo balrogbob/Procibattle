@@ -4270,6 +4270,24 @@ u.rider(c); u.clamped_on(c); genomeships.hold_of(c.kind, i)          # what's in
 land.walk_on(u.claim("spacecar", "aumbrel"))                         # their car, where it stands: you're driving
 ```
 
+**Ships that work for a living** (`procibattle.workships`) come in every size, and each people has the ones it cares about:
+`WORKS` gives a people's miner, freighter and salvager. The League mines with strip miners 760 m long; the Courts make do
+with wreckers. A **salvager** has a dock open to space beneath her that takes a wreck, or a ship nobody's in, of her own
+size or smaller: it's cut up for more than drones would get out of it, or rebuilt, as good a ship as she was but for a
+fifth of everything (`Craft.worn`). She alone carries salvage drones. The peoples do it too: a lost warship is fetched and
+sent out again. A **pocket carrier** takes four small ships about in open clamps. Every system that's somebody's has a
+police one, with three fighters and a clamp to spare, or a pirate's ship in it: her captain may sell it to you, or have
+you up for asking.
+
+```python
+workships.kind_of("league", "mine")                                 # "strip miner"
+x = sc.salvage(); sc.may_take(x) or sc.take_in(x)                   # into the dock with it
+u.dock_lacks(c) or u.dock_work(c, "rebuild")                        # or "scrap"
+sc.command("salvage", c)                                            # one of yours does it by herself
+m = sc.police(); m and sc.bribe(m, 1.6)                             # the ship, or "" and you're wanted
+u.wanted("league"); u.fine("league"); sc.settle("league")
+```
+
 **Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,
 fire from ships. The hole's really there, with a rim, burnt ground round it and a bottom to walk about on, and it's
 kept with the save (the eighty newest or biggest of each planet). Fighting near a town, a base or a station has it

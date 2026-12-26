@@ -75,6 +75,7 @@ def test_shot_to_pieces_and_built_up_again():
     u, sc, _ = space(flown="dreadnought")
     p = next(p for p in u.spots() if p.dock)
     owner, kind = p.owner, p.kind
+    u.agents = {a.id: a for a in u.agents.values() if a.job != "build"}  # (nobody else is to see to it)
     j = u.add_job("Go there", "", "deliver", ("visit", p.id), 100)
     sc.ship.at = sc.out(p, 3000.0)
     sc.ship.sense()
