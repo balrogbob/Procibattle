@@ -4293,6 +4293,17 @@ u.wanted("league"); u.fine("league"); sc.settle("league")
 stations that aren't an enemy's). By itself it sees 20 km, further with a better scanner; holding a scan (`scan=True` in
 `sc.step`, four seconds) sends out a ping, and for a minute it shows all there is within 250 km.
 
+**A colossus that stays** (`procibattle.strongholds`): one that's come down never leaves again, but before it gives way, or
+afterwards, it can be made into a base. It kneels, and there's a dock by it for a ship of medium size, pads for two small
+ones, two shops, a bar, and works that build tanks, builders, light mechs and small ships. It's a place of yours like any
+other, and what broke lies where it fell until something's made of it.
+
+```python
+land.may_settle() or land.settle_giant()                            # why not, or the Place; it takes supplies, from any hold
+u.may_make_there(p, "tank") or u.make_there(p, "tank")              # or "fighter", or any small design of yours
+land.berths(p); land.free_berth(p, "M")                             # which ships of yours stand where
+```
+
 **Craters**: whatever comes down hard on a planet, or bursts on it, digs into it: a mech from orbit, shells, missiles,
 fire from ships. The hole's really there, with a rim, burnt ground round it and a bottom to walk about on, and it's
 kept with the save (the eighty newest or biggest of each planet). Fighting near a town, a base or a station has it

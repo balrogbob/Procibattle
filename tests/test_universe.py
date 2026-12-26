@@ -227,6 +227,22 @@ def test_the_autopilot_goes_anywhere_and_docks(seed):
     assert ("jump", q.system) in got and u.you.place == q.id and u.you.system == q.system
 
 
+def test_told_to_go_through_a_gate_it_stops_there():
+    """And doesn't turn about, and go back through the one it came out of."""
+    u = U.Universe(1)
+    for s in u.systems:
+        s.danger = 0.0
+    u.agents = {k: a for k, a in u.agents.items() if a.job != "raid"}
+    sc = K.Scene(u)
+    sc.leave()
+    g = next(p for p in u.spots(0) if p.kind == "gate")
+    sc.auto = ("go", g.id, True)
+    got = fly(sc, 1500)
+    assert ("jump", g.to) in got and u.you.system == g.to and sc.auto is None
+    fly(sc, 60)
+    assert u.you.system == g.to
+
+
 def open_space(u):
     sc = K.Scene(u)
     sc.leave()
