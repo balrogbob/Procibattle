@@ -6812,6 +6812,8 @@ for e in w.pop_events(): ...                # shot, burst, dead, built, made, le
 * **Opponents** (`warmind.LEVELS`): easy, normal, hard and brutal. Any side can have one, and sides can share a `team`.
 * **Missions**: `story=[dict(when=dict(time=60), do=[["spawn", 1, "nipper", 6, 30, 20, ["attack", 12, 12], "wave"]])]`
   with `goals` to show, set off by time, place, losses, buildings, stores or flags.
+  `warstory` has nine ready to play, three for each people: `warstory.build("boots", "normal")` gives the world, and
+  `warstory.MISSIONS` their names, briefings and hints.
 * **Pictures** (`warart`, from the `warfront` kit): `sheet("trooper", team="red")` draws every clip of a unit or a
   building sixteen ways round, seen from the south at 52 degrees, and says where each frame is and which pixel stands
   on the ground. `ground("rust")` gives textures that tile for the three heights, the cliffs and the pools, `mat()`
