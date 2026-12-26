@@ -4,8 +4,9 @@ import random
 import numpy as np
 import pytest
 
-from procibattle import deepspace, designing
+from procibattle import deepspace, designing, prototypes
 from procibattle.hifi import geo, habitat, hulls, people, rooms, stations, surfaces, wild
+from procibattle.universe import FACTIONS
 
 
 def faces_out(solid):
@@ -94,6 +95,28 @@ def test_drones(style):
         assert 0.8 * long < size[2] < 1.15 * long and size[0] < long and np.isfinite(a["pos"]).all()
         assert 1000 < len(a["idx"]) // 3 < 9000 and len(low.body.arrays()["idx"]) < len(a["idx"])
         assert s.engines and s.lights and len(s.guns) == {"cargo drone": 1, "combat drone": 2}.get(kind, 0)
+
+
+@pytest.mark.parametrize("some", range(4))
+def test_prototypes(some):
+    """One with each gift: they're drawn, and have what goes with it."""
+    seen = {}
+    for k, p in prototypes.PROTOTYPES.items():
+        seen.setdefault(p["gift"], k)
+    for k in list(seen.values())[some::4]:
+        s = hulls.make(k, FACTIONS[k.split("!")[1]]["style"], 0, 0.5)
+        a = s.body.arrays()
+        assert np.isfinite(a["pos"]).all() and a["idx"].max() < len(a["pos"]), k
+        lo, hi = s.body.bounds()
+        assert 0.8 < (hi - lo)[2] / s.long < 1.4 and s.kind == k, k
+        if k == prototypes.COLONY:
+            assert len(s.bays) == 4 and len(s.engines) == 9
+        elif prototypes.has(k, "hangar"):
+            assert s.bays, k
+        if prototypes.gift(k) == "lands":
+            assert s.foot < 0, k
+        if prototypes.gift(k) == "gunner":
+            assert s.turrets, k
 
 
 def test_ships_are_the_same_again_and_lighter_from_far():

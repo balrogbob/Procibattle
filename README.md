@@ -4139,6 +4139,21 @@ u.unsound(kind, "aumbrel"); u.keep(kind, "aumbrel"); hulls.make(kind, "aumbrel")
 u.cost_of("engine"); u.begin("engine"); u.you.tech                                   # {"engine": 1} in a while
 ```
 
+**Prototypes** (`procibattle.prototypes`): of every class, each people has one ship there's no other of. She's three times
+as good as the rest of her class, or as good as the middling ship of the next size up, whichever is less, and can do
+something no other of her class can: a turret to man yourself, a veil, a jump drive, a lance, a dome, a drone hive,
+landing gear on a dreadnought, a hangar on a cruiser, a dock that mends capital ships on a carrier's side. No two of a
+class have the same gift. Now and then a people tries one out, with an escort; a yard that trusts you may sell you one;
+and one that's lost is a long while (an hour) in the building again. The Reavers have one too: Old Hunger, a
+colony in a hollowed asteroid that jumps from system to system, and raids go out from wherever she is.
+
+```python
+prototypes.PROTOTYPES["cruiser!league"]                              # {"name": "Small Mercies", "gift": "hangar", ...}
+u.grant("fighter!league"); u.missing("cut"); u.colony()              # yours; those nobody has now; the Reavers' own
+scene.use(); scene.gift_wait(); scene.in_use(); scene.jumps()        # what she can do, and where a jump would reach
+hulls.make("carrier!league", "league")                               # hifi/strange.py draws them
+```
+
 ### On foot: planets, towns and stations
 
 `procibattle.outland` is the same universe on your own two feet. An `Outland` is one whole planet to walk: hills to
