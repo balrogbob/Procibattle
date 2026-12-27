@@ -4530,6 +4530,9 @@ ship.step(1 / 30, **pilot.fly_to(sp.bodies[1].above((0, 1, 0), 9e3)))
   thousands of km/s, and slower the nearer it is to a planet, so that it arrives by itself. Planet to moon is a minute.
 - **Planets** pull, have air that drags and heats, and turn: what's near the ground goes round with them, so days
   pass there. `Ship.touch` lands it or says how hard it hit.
+- **Seas** can be gone into: up to 50 m/s does no harm, faster costs shield and hull (`splash`), and the water takes the
+  speed off in a second or two. Under water nothing goes faster than 50 m/s down to 10 km, 30 to 20 km and 15 below
+  that (`sea_pace`). Give `skirmish.Scene.ground` the sea's height as a third value and it does the rest.
 - **`Pilot`** is the computer's hands: aim, hold, fly anywhere (round planets, over their bend, by the drive if it's
   far), and set down. A step takes some 40 microseconds.
 

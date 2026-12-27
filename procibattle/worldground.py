@@ -348,8 +348,8 @@ class Ground(L.Surface):
 
     def arrays(self, key):
         """A patch for a GPU: key, level, size (metres), origin (float64, the planet's axes), radius (of a ball about
-        the origin that holds it and its water), and per vertex pos, slide (how far off the coarser patch has it), nor, nor2 (its
-        normal there), col, col2 (RGB, 0 to 1), mix (grass, sand, rock, snow, 0 to 1), glow (RGB); idx, wound to be seen
+        the origin that holds it and its water), and per vertex pos, slide (how far off the coarser patch has it), nor,
+        nor2 (its normal there), col, col2 (RGB, 0 to 1), mix (grass, sand, rock, snow, 0 to 1), glow (RGB); idx, wound to be seen
         from outside; sea: the water's (pos, slide), or None where there's none."""
         n = self.n
         d = self.directions(key, n, pad=2)
