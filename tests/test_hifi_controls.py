@@ -48,9 +48,11 @@ def test_controls(kind, style):
 def test_what_moves_carries_what_is_on_it():
     c = C.make("wheel")
     left, right = (g for g in sorted(c.grips, key=lambda g: g[1][0]))
-    m = c.at({"roll": 0.5, "push": 0.05})["wheel"]
+    m = c.at({"turn": 0.5, "push": 0.05})["wheel"]
     a, b = ((m @ np.array([*g[1], 1.0]))[:3] for g in (left, right))
     assert a[1] < b[1] and a[2] == pytest.approx(0.05)
+    n = c.at({"turn": 0.5, "push": 0.05, "shift": 0.04})["wheel"]       # sideways whichever way it's turned
+    assert np.allclose(n[:3, 3] - m[:3, 3], (0.04, 0, 0)) and np.allclose(n[:3, :3], m[:3, :3])
     assert C.make("throttle").at({"throttle": 0.5})["lever"][2, 1] > 0    # its top goes ahead for more
     _, m, w, h = C.make("screen", size=(0.5, 0.3)).shows
     assert (w, h) == (0.5, 0.3) and m.shape == (4, 4)

@@ -17,6 +17,7 @@ What moves is one table, meta["drives"]: which value moves which part, how and h
 
 Values (all optional; what a cockpit has is in cockpits.values(m)):
     steer, roll_stick, pitch_stick, pedals    -1..1, right, right, nose up and right are positive
+    shift_stick                               -1..1, a flight wheel moved sideways: right is positive
     throttle, brake, clutch, collective       0..1 (throttle -1..1 in boats)
     gear                                      -1, 0, 1, 2... (the lever leans)
     speed, altitude, climb, depth             m/s, m, m/s, m (each dial's end is in cockpits.scales(m))
@@ -362,6 +363,7 @@ class Cab:
         self.drive(value, name, "x", ins, (-swing, swing))
         if hands:
             self.hand(name, (0.0, length, 0.0), hands, rot_z(PI / 2 * hands), elbow=(0.3 * hands, -0.5, -0.8))
+        return lv
 
     def pedals(self, x, y, z, names=("clutch", "brake", "throttle"), gap=0.12, plate="brushed_alu"):
         """Pedals in a row from the left, each pressed by its value ("pedals": a pair, left and right)."""
@@ -2444,8 +2446,10 @@ def grab(variant="flight_wheel", seed=0, hands="none"):
         pushes.append({"part": f"switch_{value}", "at": [0.0, 0.0, -0.028], "radius": 0.018, "value": value})
 
     if variant == "flight_wheel":
-        c.shell.merge(cylinder(0.05, 0.05, 0.03, "dash_black", 14, "z", (0.0, 0.0, 0.3)))
-        slide = c.part("wheel_slide")
+        c.shell.merge(S.bevel_box(0.24, 0.088, 0.03, 0.008, "dash_black", (0.0, 0.0, 0.3)))
+        shift = c.part("wheel_shift")                                     # from side to side, in and out, and round
+        shift.merge(cylinder(0.034, 0.034, 0.07, "gunmetal", 12, "z", (0.0, 0.0, 0.25)))
+        slide = c.part("wheel_slide", parent="wheel_shift")
         slide.merge(cylinder(0.02, 0.02, 0.27, "chrome", 10, "z", (0.0, 0.0, 0.15)))
         w = c.part("wheel", parent="wheel_slide")
         w.merge(S.bevel_box(0.12, 0.08, 0.045, 0.012, "dash_black"))
@@ -2467,6 +2471,7 @@ def grab(variant="flight_wheel", seed=0, hands="none"):
             grips.append({"part": "wheel", "at": [round(s * 0.159, 4), 0.005, 0.0], "way": [0.0, 1.0, 0.0]})
             c.hand("wheel", (s * 0.159, 0.005, 0.0), s, steady=("roll_stick", 1.1))
         c.drive("roll_stick", "wheel", "z", (-1.0, 1.0), (-1.1, 1.1))
+        c.drive("shift_stick", "wheel_shift", "x", (-1.0, 1.0), (0.05, -0.05), kind="slide")
         c.drive("pitch_stick", "wheel_slide", "z", (-1.0, 1.0), (0.07, -0.07), kind="slide")
     elif variant == "throttle":
         c.shell.merge(S.bevel_box(0.11, 0.06, 0.23, 0.01, "panel_grey", (0.0, -0.03, 0.0)))
@@ -2474,7 +2479,16 @@ def grab(variant="flight_wheel", seed=0, hands="none"):
         for i in range(9):
             c.shell.merge(box(0.014 if i % 4 else 0.022, 0.003, 0.004, "white_paint",
                               center=(-0.036, 0.001, -0.08 + 0.02 * i)))
-        c.lever("throttle", 0.0, -0.06, 0.0, 0.18, 0.5, bar=0.1, hands=1 if c.hands != "none" else 0, grip=0.025)
+        lv = c.lever("throttle", 0.0, -0.06, 0.0, 0.18, 0.5, bar=0.1, hands=1 if c.hands != "none" else 0, grip=0.025)
+        for s in (-1, 1):                                                 # a trigger and two buttons, either hand's
+            lv.merge(box(0.024, 0.012, 0.014, "steel", center=(s * 0.032, 0.178, 0.023)))
+            lv.merge(S.bevel_box(0.026, 0.046, 0.044, 0.008, "dash_black", (s * 0.062, 0.182, 0.0)))
+            side = "left" if s > 0 else "right"
+            for k, colour in ((-1, "red"), (1, "blue")):
+                name = f"thumb_{side}_{'a' if k < 0 else 'b'}"
+                b = c.part(name, (s * 0.062, 0.182 - k * 0.009, -0.022), parent="lever_throttle")
+                b.merge(cylinder(0.0055, 0.0045, 0.006, f"lamp_{colour}", 8, "z", (0.0, 0.0, -0.002)))
+                c.drive(name, name, "z", (0.0, 1.0), (0.0, 0.004), kind="slide")
         grips.append({"part": "lever_throttle", "at": [0.0, 0.18, 0.0], "way": [1.0, 0.0, 0.0]})
     elif variant == "handle":
         for s in (-1, 1):

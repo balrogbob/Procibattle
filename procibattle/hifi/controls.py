@@ -4,7 +4,7 @@ themselves in gloves, and the marks and window frames that float in front of one
 
     c = controls.make("wheel", "league")         # a Control: parts {name: Solid}, and how they move
     c.parts["wheel"].arrays()                    # for a renderer, as everything in hifi
-    c.at({"roll": 0.4, "push": 0.1})             # {part: 4x4 matrix} for what it's been moved to
+    c.at({"turn": 0.4, "push": 0.05})            # {part: 4x4 matrix} for what it's been moved to
     c.grips                                      # where hands take hold: [(part, place, the way of the bar)]
     a = controls.hand("fist")                    # a right hand's arrays(); mirror x for the left
 
@@ -90,11 +90,16 @@ def _turn(axis, a):
 # --------------------------------------------------------------------------- the controls
 
 def _wheel(c, body, dark, metal, glow):
-    """A flight wheel: a yoke with two upright grips, that turns to roll and goes in and out to pitch."""
+    """A flight wheel: a yoke with two upright grips, that turns, goes in and out, and shifts from side to side."""
     post = c.add("post", Solid())
-    post.lathe([(0.055, 0.0), (0.055, 0.02), (0.040, 0.035), (0.034, 0.05)], dark, 24, place((0, 0, 0.30), pitch=-90))
-    post.lathe([(0.034, 0.0), (0.034, 0.10), (0.026, 0.105)], body, 24, place((0, 0, 0.30), pitch=-90))
-    w = c.add("wheel", Solid(), (0.0, 0.0, 0.0), "post")
+    post.box((0.240, 0.088, 0.030), body, 0.010, (0, 0, 0.292))
+    post.box((0.196, 0.030, 0.004), dark, 0.001, (0, 0, 0.276))                          # the slot it shifts along
+    for x in (-1, 1):
+        post.box((0.004, 0.052, 0.003), ("lit", glow, 0.5), 0, (x * 0.108, 0, 0.2765))
+    k = c.add("carriage", Solid(), (0.0, 0.0, 0.0), "post")
+    k.lathe([(0.044, 0.0), (0.044, 0.010), (0.034, 0.020), (0.034, 0.075), (0.026, 0.080)], dark, 24,
+            place((0, 0, 0.276), pitch=-90))
+    w = c.add("wheel", Solid(), (0.0, 0.0, 0.0), "carriage")
     w.lathe([(0.021, 0.0), (0.021, 0.27)], metal, 20)
     w.parts[-1] = _along_z(w.parts[-1])
     w.box((0.115, 0.080, 0.045), body, 0.014, (0, 0, 0.0), (0.86, 1.0))
@@ -118,8 +123,9 @@ def _wheel(c, body, dark, metal, glow):
             w.lathe([(0.0055, 0.0), (0.0055, 0.004), (0.004, 0.0055), (0.0, 0.0055)], ("lit", colour, 0.7), 14,
                     place((x * 0.150 + k, 0.101, -0.006)))
         c.grips.append(("wheel", (x * 0.159, 0.005, 0.0), (0.0, 1.0, 0.0)))
-    c.moves = {"roll": ("wheel", "turn", (0.0, 0.0, 1.0), -1.25, 1.25), "push": ("wheel", "slide", (0.0, 0.0, 1.0),
-                                                                              -0.07, 0.07)}
+    c.moves = {"shift": ("carriage", "slide", (1.0, 0.0, 0.0), -0.05, 0.05),
+               "push": ("wheel", "slide", (0.0, 0.0, 1.0), -0.07, 0.07),
+               "turn": ("wheel", "turn", (0.0, 0.0, 1.0), -1.25, 1.25)}
 
 
 def _along_z(part):
@@ -130,7 +136,7 @@ def _along_z(part):
 
 
 def _throttle(c, body, dark, metal, glow):
-    """A lever in a quadrant: ahead is more."""
+    """A lever in a quadrant: ahead is more. A trigger and two buttons at either end, for whichever hand has it."""
     q = c.add("quadrant", Solid())
     q.box((0.110, 0.050, 0.230), body, 0.012, (0, -0.030, 0))
     q.box((0.020, 0.004, 0.190), dark, 0.001, (0, -0.0045, 0))
@@ -142,10 +148,14 @@ def _throttle(c, body, dark, metal, glow):
     lever.box((0.011, 0.150, 0.026), metal, 0.003, (0, 0.085, 0))
     lever.lathe([(0.0, -0.052), (0.017, -0.050), (0.0205, -0.040), (0.0205, 0.040), (0.017, 0.050), (0.0, 0.052)], dark,
                 20, place((0, 0.172, 0), roll=90))
-    for x in (-0.046, 0.046):
-        lever.lathe([(0.0208, -0.003), (0.0222, 0.0), (0.0208, 0.003)], metal, 20, place((x, 0.172, 0), roll=90))
-    lever.lathe([(0.0062, 0.0), (0.0062, 0.004), (0.0045, 0.006), (0.0, 0.006)], ("lit", (1.0, 0.62, 0.2), 0.8), 14,
-                place((0.030, 0.186, -0.012), pitch=-35))
+    for x in (-1, 1):
+        lever.lathe([(0.0208, -0.003), (0.0222, 0.0), (0.0208, 0.003)], metal, 20,
+                    place((x * 0.046, 0.172, 0), roll=90))
+        lever.box((0.024, 0.012, 0.012), metal, 0.004, (x * 0.034, 0.170, 0.0245))       # the trigger, ahead
+        lever.box((0.026, 0.046, 0.044), body, 0.010, (x * 0.064, 0.174, 0.0))
+        for y, colour in ((0.183, (1.0, 0.35, 0.22)), (0.165, glow)):                    # two for the thumb, behind
+            lever.lathe([(0.0055, 0.0), (0.0055, 0.004), (0.004, 0.0055), (0.0, 0.0055)], ("lit", colour, 0.7), 14,
+                        place((x * 0.064, y, -0.0215), pitch=-90))
     c.grips.append(("lever", (0.0, 0.172, 0.0), (1.0, 0.0, 0.0)))
     c.moves = {"throttle": ("lever", "turn", (1.0, 0.0, 0.0), -0.55, 0.55)}
 

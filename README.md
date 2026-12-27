@@ -4593,7 +4593,7 @@ switch, a dial, a handle and a small screen, in each people's materials, and the
 ```python
 from procibattle.hifi import controls
 wheel = controls.make("wheel", "league")            # parts, each with arrays() to draw
-wheel.at({"roll": 0.4, "push": 0.05})               # {part: its matrix} when it's been moved that far
+wheel.at({"turn": 0.4, "push": 0.05, "shift": 0})   # {part: its matrix} when it's been moved that far
 wheel.grips                                         # where hands close on it, and which way the bar runs
 controls.make("button").push                        # what a finger presses: (part, place, radius)
 controls.make("screen", size=(0.5, 0.35)).shows     # where a game's own picture goes: (part, matrix, width, height)
