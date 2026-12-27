@@ -4039,6 +4039,15 @@ turrets, missiles, shields, docking, gates, asteroids to mine, cargo adrift, wre
 autopilot (`sc.auto = ("dock", place)`) that goes through as many gates as it needs. It steps the universe too. A battle
 of 26 ships takes about 3 ms a step. Draw it with `procibattle.hifi`: the stations are the same size and shape.
 
+**Friends** can be in one galaxy, each with a program of their own. `procibattle.convoy` keeps the programs' Universes
+the same: `Convoy(u, seat, seats, names, send, clock)`, made before the Scene, sends small messages (plain data for JSON)
+through a `send(msg, to, key)` of yours, and takes what the others sent in `hear(seat, msg)`. The first seat's program
+runs what nobody's near, and each ship is flown by the program of whoever's nearest. Places, wars, opinions and what
+your people own are everybody's; money, ships, crew and jobs are each one's own, and `give(seat, credits)` hands some
+over. Friends are movers in the Scene (`m.friend`), and `duel=True` lets their shots hurt each other. On a planet
+`procibattle.caravan` does the same for an `Outland`: its people, beasts, mechs, works and craters are the same for all
+who walk there. What's nonsense in a message is passed over. `tests/test_convoy.py` runs several over a net that's late.
+
 Ships of a corvette's size and more carry **drones** (`procibattle.drones`, `universe.DRONES`), and so do everybody
 else's. Cargo drones have a gripper and one blaster, combat drones twin blasters and a turret that burns missiles and
 mines within 2 km, freight drones take goods to a market and back without docking, and construction drones mend and
