@@ -29,6 +29,7 @@ import math
 import random
 
 from . import deepspace as ds
+from . import mechs
 from .drones import Hulk
 
 FRIEND, OWN = 2_000_000_000, 10_000_000  # friends' ships' ids, and how many ids each program has to itself
@@ -50,7 +51,7 @@ SPLIT = ("stock", "room")  # {what: how much}: told of one by one
 LOOSE = {"stock": 0.01, "room": 0.001, "hull": 0.01, "held": 0.05, "danger": 0.01, "built": 0.005, "likes": 0.004,
          "feel": 0.004}  # what changes by itself all the time: told when it's off by this share, and as differences
 SEEN = {"zap": (1, 2), "arc": (1, 2), "beams": (1, 2), "lance": (1, 2), "boom": (1, ), "pop": (1, )}  # (shown to all)
-NONSENSE = (ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError)
+NONSENSE = (ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError, StopIteration)
 
 
 class Told(tuple):
@@ -75,7 +76,8 @@ class Friend:
         self.seat, self.name = seat, name
         self.system, self.place, self.where, self.ship, self.kind = -1, "", "", "", ""
         self.hull, self.shield, self.got, self.at, self.heard = 1.0, 1.0, 0, (), False
-        self.pose, self.posed = None, 0.0  # on foot: whatever the game says of them, and when
+        self.pose, self.posed = None, 0.0  # on foot: where they are and what they're doing there, and since when
+        self.look = {"people": "human", "role": "pilot"}  # for whoever draws them
         self.agents, self.ids = set(), set()
 
 
@@ -108,6 +110,7 @@ class Convoy:
         self.send, self.clock = send, clock
         self.friends = {i: Friend(i, self.names.get(i, "Somebody")) for i in self.seats if i != me}
         self.scene, self.land = None, None
+        self.look = {"people": "human", "role": "pilot"}
         self.began = u.time - max(0.0, clock())
         self.elsewhere, self.told, self.order, self.owed = set(), {}, [], {}
         self.described, self.asked, self.hits = {}, {}, {}
@@ -605,6 +608,58 @@ class Convoy:
         f.ship, f.kind = word(m[3]), word(m[4])
         f.hull, f.shield, f.at = number(m[5], -1, 9), number(m[6], -1, 9), three(m[7])
         f.heard = True
+
+    # ------------------------------------------------------------------ on foot (procibattle.caravan has the rest)
+    def stand(self, place, p, way, clip, speed, what="", pitch=0.0, hp=1.0, flags=1, ship=(), vel=(0.0, 0.0, 0.0)):
+        """Where you are on foot, for your friends: call it about ten times a second. place: the same words for the
+        same ground, deck or rooms in every program; p and way: a place there, and where you face."""
+        self.send(["g", place, "me", round(self.clock(), 3), _r(p, 3), _r(way, 3), clip, round(speed, 2), what,
+                   round(pitch, 2), round(max(-1.0, min(9.0, hp)), 3), flags, _r(ship, 9), _r(vel, 2)], key="pose")
+
+    def looks(self, look):
+        """What you look like: words, for whoever draws you."""
+        if look != self.look:
+            self.look = dict(look)
+            self.send(["look", self.look], key="look")
+
+    def _hear_look(self, who, m):
+        self.friends[who].look = {word(k): v if type(v) in (int, float, bool) else word(v) for k, v in m[1].items()}
+
+    def _hear_g(self, who, m):
+        if m[2] != "me":
+            if self.land is not None and self.land.place == m[1]:
+                self.land.hear(who, m)
+            return
+        what, f = m[8], self.friends[who]
+        if type(what) is list:
+            mechs.spec(what[0], what[1])
+            what = [what[0], what[1], dict(what[2]), list(what[3]), int(number(what[4], 0, 99)),
+                    number(what[5], -9, 9), number(what[6]), word(what[7])]
+        else:
+            what = word(what)
+        f.pose = dict(place=word(m[1], 200), t=min(number(m[3]), self.clock()), p=three(m[4]), way=three(m[5]),
+                      clip=word(m[6]), speed=number(m[7], 0, 1e4), what=what, pitch=number(m[9], -9, 9),
+                      hp=number(m[10], -9, 9), flags=int(number(m[11], 0, 255)), ship=three(m[12]) if m[12] else (),
+                      vel=three(m[13]))
+        f.posed = self.clock()
+
+    def off_ground(self):
+        """You've left the ground (an Outland's let go of)."""
+        if self.land is not None:
+            self.land.leave()
+            self.land = None
+        self.sit()
+
+    def sit(self):
+        """You're not on foot any more."""
+        self.send(["sat"], key="pose")
+
+    def _hear_sat(self, who, m):
+        self.friends[who].pose = None
+
+    def about_here(self, place):
+        """The friends who are on foot in a place."""
+        return [f for f in self.friends.values() if f.pose is not None and f.pose["place"] == place]
 
     # ------------------------------------------------------------------ what's flown here, told to the others
     def _kept(self, m):
