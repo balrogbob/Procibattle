@@ -181,7 +181,8 @@ class Head:
         nx = x - p.crook * np.minimum(t, 1.0)
         n = rise * np.exp(-(np.abs(nx) / wide)**2.1)
         wing = np.array([0.0122 * p.nose_wide, low + 0.0052])
-        n = _over(n, 0.0118 * np.exp(-((np.abs(nx) - wing[0]) / (0.0058 * p.nose_wide))**2 - ((y - wing[1]) / 0.0062)**2),
+        n = _over(n, 0.0118 * np.exp(-((np.abs(nx) - wing[0]) / (0.0058 * p.nose_wide))**2 -
+                                      ((y - wing[1]) / 0.0062)**2),
                   0.004)
         n += 0.0014 * _bump(nx, y, (0, low + 0.0095 + p.nose_up), (0.0075 * p.nose_wide, 0.0060))
         end = low - 0.0008 - p.nose_up * 0.8 * np.exp(-(nx / 0.008)**2) + 0.0034 * (nx / 0.0155)**2
@@ -381,7 +382,8 @@ class _Work:
             # the edge of the upper lid, with its lashes, and the lower one's
             lash = 0.0011 + 0.0006 * p.female
             s = np.linspace(-1.0, 1.10, n)
-            for which, thick, tone, high in ((0, lash, self.skin * 0.18, 0.0023), (1, 0.0007, self.skin * 0.55, 0.0016)):
+            for which, thick, tone, high in ((0, lash, self.skin * 0.18, 0.0023),
+                                             (1, 0.0007, self.skin * 0.55, 0.0016)):
                 line = H.lids(s)[which]
                 half = thick * (0.35 + 0.65 * _soft(-1.0, 0.1, s)) * (1.0 - _soft(1.0, 1.10, s))
                 flick = 0.0006 * p.female * _soft(0.6, 1.1, s) if which == 0 else 0.0
@@ -570,7 +572,8 @@ class _Work:
         keep = (on[self.idx] > 0.10).any(1)
         use, back = np.unique(self.idx[keep], return_inverse=True)
         if len(use):
-            tone = self.hair * (1.0 + (self.rng.normal(0, 0.12, len(use)) if self.level else np.zeros(len(use))))[:, None]
+            vary = self.rng.normal(0, 0.12, len(use)) if self.level else np.zeros(len(use))
+            tone = self.hair * (1.0 + vary)[:, None]
             tone = self.skin * 0.55 + (tone - self.skin * 0.55) * _soft(0.05, 0.5, on[use])[:, None]
             self.add(pos[use], back.reshape(-1, 3), ("hair", tuple(self.hair)), tone, out=self.nor[use])
 
@@ -646,7 +649,8 @@ class _Work:
         t = np.linspace(0, 1, rows)[:, None]
         y = 0.052 + (low - 0.052) * t
         f = np.linspace(-1, 1, cols)
-        first = np.interp(y[:, 0], [low, -0.05, 0.0, 0.03, 0.055], [math.radians(v) for v in (84, 80, 74, 66, 50)])[:, None]
+        first = np.interp(y[:, 0], [low, -0.05, 0.0, 0.03, 0.055],
+                          [math.radians(v) for v in (84, 80, 74, 66, 50)])[:, None]
         a = math.pi + f * (math.pi - first)
         n = 2.2
         S, C = np.sin(a), np.cos(a)
@@ -707,10 +711,12 @@ class _Work:
         if style in DOWN:
             self.hang(style)
         if style == "tail":
-            self.rope([(0, 0.050, -0.100), (0, 0.056, -0.128), (0, 0.030, -0.146), (0, -0.040, -0.142), (0, -0.115, -0.130),
+            self.rope([(0, 0.050, -0.100), (0, 0.056, -0.128), (0, 0.030, -0.146), (0, -0.040, -0.142),
+                       (0, -0.115, -0.130),
                        (0, -0.130, -0.128)], [0.010, 0.017, 0.022, 0.020, 0.012, 0.0005])
         if style == "bun":
-            self.rope([(0, 0.052, -0.096), (0, 0.055, -0.104), (0, 0.059, -0.122), (0, 0.063, -0.142), (0, 0.065, -0.150)],
+            self.rope([(0, 0.052, -0.096), (0, 0.055, -0.104), (0, 0.059, -0.122), (0, 0.063, -0.142),
+                       (0, 0.065, -0.150)],
                       [0.012, 0.024, 0.030, 0.021, 0.0005])
 
 

@@ -305,7 +305,7 @@ def test_water():
     sc, s = sea(14.0, -40.0)  # the bottom's hard, and can be landed on
     s.q = ds.facing((s.n[1], -s.n[0], 0.0), s.n)
     for _ in range(900):
-        s.step(1 / 30, thrust=(0.0, -0.02 if s.height > -30 else -0.01, 0.0))
+        s.step(1 / 30, thrust=(0.0, -0.12, 0.0))
         sc._bumps(1 / 30)
         if s.landed:
             break

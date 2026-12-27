@@ -16,7 +16,8 @@ the controls and draws what it says.
 Places "rel" are true metres from your ship along the chart's axes: what a camera at (0, 0, 0) sees. Hooks a game sets:
 sc.solid(place, p) says whether a station has hull at a point of its own axes; sc.ground(body, way) gives (height,
 normal) of a planet's ground in a direction of the planet's own axes, and the height of its sea after those if there's
-one that ships can go into (deepspace.WATER, SPLASH: how fast; events: ("splash", how hard, speed), ("surfaced", speed)).
+one that ships can go into (deepspace.WATER, SPLASH: how fast; events: ("splash", how hard, speed), ("surfaced",
+speed)).
 """
 import math
 import random
@@ -758,7 +759,8 @@ class Scene(drones.Drones, fleets.Fleets, bailing.Bails, boarding.Raids, foundin
 
     def _water(self, sea):
         """The sea under your ship, or over it: she goes into it, and it hurts if that's fast. (A suit and a pod stay on
-        top.) sea: its height, or None where there's none, or none to go into. Gives the height of what she'd stand on."""
+        top.) sea: its height, or None where there's none, or none to go into. Gives the height of what she'd
+        stand on."""
         s, floor = self.ship, self.ship.below
         if sea is None or floor >= sea:
             self._swims = False

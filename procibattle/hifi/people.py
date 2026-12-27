@@ -488,7 +488,8 @@ def _human(who, masked=False):
     _clothes(who, body, k, main, trim, dark, skin, role, helmet, c, bulk)
     if masked:
         s = Solid()
-        s.lathe([(0.030, 0), (0.044, 0.006), (0.046, 0.03), (0.030, 0.045), (0, 0.048)], ("rubber", (0.16, 0.15, 0.14)), 20,
+        s.lathe([(0.030, 0), (0.044, 0.006), (0.046, 0.03), (0.030, 0.045), (0, 0.048)],
+                ("rubber", (0.16, 0.15, 0.14)), 20,
                 place(c + np.array([0, -0.058, 0.062]) * k, pitch=80, size=k))
         for a in (-1, 1):
             s.lathe([(0, -0.02), (0.021, -0.02), (0.021, 0.014), (0.017, 0.02), (0, 0.02)],
@@ -566,7 +567,8 @@ def _clothes(who, body, k, main, trim, dark, skin, role, helmet, c, bulk):
         n = J[AT["neck"]]
         f = Field().cone(n + (0, -0.05 * k, 0.004), J[AT["head"]] + (0, 0.0, 0.0), 0.080 * k, 0.062 * k, AT["neck"],
                          0.01)
-        who.add(f.mesh(min(step * 0.7, 0.014), 0, [(n + (0, 0.018 * k, 0), (0, 1, 0.25)), (n + (0, 0.052 * k, 0), (0, -1, 0.25))]),
+        who.add(f.mesh(min(step * 0.7, 0.014), 0, [(n + (0, 0.018 * k, 0), (0, 1, 0.25)),
+                                                   (n + (0, 0.052 * k, 0), (0, -1, 0.25))]),
                 (cloth, trim if role != "guard" else dark))
     chest = Solid()
     cz = float(p[(np.abs(p[:, 0]) < 0.03) & (np.abs(p[:, 1] - J[2][1]) < 0.05)][:, 2].max()) if len(p) else 0.1
@@ -665,7 +667,8 @@ def _clothes(who, body, k, main, trim, dark, skin, role, helmet, c, bulk):
             f.cut_ball(c + np.array([0, -0.12, 0.0]) * k, np.array([0.07, 0.10, 0.12]) * k, 0.01 * k)
             who.add(f.mesh(min(step * 0.8, 0.012)), ("composite", trim if role == "guard" else (0.80, 0.80, 0.78)))
             v = Field().ball(c + np.array([0, 0.012, -0.012]) * k, np.array([0.091, 0.085, 0.121]) * k, AT["head"])
-            m = v.mesh(min(step * 0.8, 0.012), 0, [(c + np.array([0, 0.048, 0]) * k, down), (c + np.array([0, -0.030, 0]) * k, up),
+            m = v.mesh(min(step * 0.8, 0.012), 0, [(c + np.array([0, 0.048, 0]) * k, down),
+                                                   (c + np.array([0, -0.030, 0]) * k, up),
                                        (c + np.array([0, 0, 0.030]) * k, (0, 0, 1))])
             who.add(m, ("glass", (0.10, 0.12, 0.14) if role == "guard" else (0.5, 0.35, 0.1)))
         who.fix(h, "head")
@@ -682,7 +685,8 @@ def _aumbrel(who):
     robe = [(0.80, 0.78, 0.72), (0.18, 0.26, 0.38), (0.45, 0.30, 0.42), (0.20, 0.36, 0.34)][int(rng.integers(4))]
     gold, J, step = (0.86, 0.66, 0.30), who.joints, who.step
     plan = faces.Plan(rng, bool(rng.random() < 0.5), float(rng.uniform(0.0, 0.5)))
-    plan.long, plan.wide, plan.tall, plan.jaw, plan.point = 1.0, plan.wide * 0.93, plan.tall * 1.04, plan.jaw * 0.80, 1.6
+    plan.long, plan.wide, plan.tall = 1.0, plan.wide * 0.93, plan.tall * 1.04
+    plan.jaw, plan.point = plan.jaw * 0.80, 1.6
     plan.big_eye, plan.dark_eye, plan.tilt, plan.eye_far = float(rng.uniform(1.25, 1.45)), True, 0.0036, 0.0312
     plan.nose, plan.nose_wide, plan.bridge, plan.ridge = plan.nose * 0.72, 0.72, 0.0045, 0.0010
     plan.mouth, plan.lips, plan.cheek = plan.mouth * 0.82, 0.62, plan.cheek + 0.0014
