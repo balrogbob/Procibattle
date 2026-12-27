@@ -114,3 +114,18 @@ def test_details_tile():
         across = np.abs(np.diff(a[:, :, 3], axis=1)).mean()
         assert np.abs(a[:, 0, 3] - a[:, -1, 3]).mean() < across * 1.6 + 1
         assert 118 < a[:, :, :3].mean() < 138
+
+
+def test_a_patch_holds_its_water():
+    """A patch's radius takes in the sea over it, however deep the floor is: it's by that that it's drawn or left out."""
+    g = wg.Ground(space.planet("terran", seed=4))
+    d = np.random.default_rng(2).normal(size=(500, 3))
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    way = d[int(np.argmin(g.height(d)))]
+    keys = sorted(g.select(way * (g.R + 30.0)), key=lambda k: -k[1])[:12]
+    seas = 0
+    for a in map(g.arrays, keys):
+        if a["sea"] is not None:
+            seas += 1
+            assert np.linalg.norm(a["sea"][0], axis=1).max() <= a["radius"] * 1.0001
+    assert seas > 6

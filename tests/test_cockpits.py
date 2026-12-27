@@ -12,7 +12,8 @@ from procibattle.kits import cockpits as K
 CABS = ["cockpit/car", "cockpit/truck", "cockpit/aircraft", "cockpit/boat", "cockpit/train", "cockpit/mech",
         "cockpit/spacecraft"]
 CASES = [(aid, v) for aid in CABS for v in registry.get(aid).variants]
-ALL = CASES + [(aid, v) for aid in ("cockpit/seat", "cockpit/control") for v in registry.get(aid).variants]
+ALL = CASES + [(aid, v) for aid in ("cockpit/seat", "cockpit/control", "cockpit/grab")
+               for v in registry.get(aid).variants]
 
 
 @pytest.fixture(scope="module")
@@ -211,3 +212,23 @@ def test_first_person_cuts_what_crosses_the_near_plane(built):
     view.add("all", Mesh().merge(m.world_mesh(), rot_y(math.pi)).transformed(translate(e[0], -e[1], e[2])))
     img = render.first_person(view, atl, 64, 36, 80.0, 1, background=(0, 0, 0), clip=0.04)
     assert img[24:].sum() > 0
+
+
+@pytest.mark.parametrize("variant", registry.get("cockpit/grab").variants)
+def test_hands_can_take_hold_of_or_press_it(built, variant):
+    m = built["cockpit/grab", variant]
+    grips, pushes = m.meta["grips"], m.meta["pushes"]
+    assert grips or pushes or m.meta["screens"]
+    for g in grips:  # there's something there to close one's hand on, no thicker than a fist can take
+        tris = np.array([t[:3] for t in m.parts[g["part"]].mesh.tris], float)
+        w = np.random.default_rng(1).dirichlet((1, 1, 1), (len(tris), 200))
+        d = np.einsum("nkc,ncx->nkx", w, tris).reshape(-1, 3) - g["at"]
+        along = d @ np.array(g["way"], float)
+        r = np.linalg.norm(d - np.outer(along, g["way"]), axis=1)[(np.abs(along) > 0.012) & (np.abs(along) < 0.03)]
+        assert 0.008 < np.percentile(r, 1) and r.min() < 0.022
+    for p in pushes:
+        low = min(v[2] for t in m.parts[p["part"]].mesh.tris for v in t[:3])
+        assert low == pytest.approx(p["at"][2], abs=0.004)  # a finger meets it where it says
+        assert p["value"] in K.values(m)
+        a, b = (K.state(m, {p["value"]: k})[p["part"]] for k in (0.0, 1.0))
+        assert a != b

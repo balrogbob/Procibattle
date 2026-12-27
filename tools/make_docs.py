@@ -1604,7 +1604,7 @@ def cockpits_docs():
         lo, hi = m.world_mesh().bounds()
         return render.render(m, atl, px, az, el, centre=tuple((a + b) / 2 for a, b in zip(lo, hi)),
                              radius=max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) * 0.6, shadow="under")
-    loose = [(f"cockpit/{f}", v) for f in ("seat", "control") for v in registry.get(f"cockpit/{f}").variants]
+    loose = [(f"cockpit/{f}", v) for f in ("seat", "control", "grab") for v in registry.get(f"cockpit/{f}").variants]
     save("cockpit_pieces.png", render.contact_sheet(
         [look(registry.build(a, v, 0), 40 if a.endswith("seat") else 205) for a, v in loose], 8,
         labels=[v for _, v in loose]))

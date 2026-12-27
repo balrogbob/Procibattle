@@ -3273,6 +3273,7 @@ mech cockpits, with dials, levers and screens that work.
 | `cockpit/mech` | combat, loader, suit (a helmet's inside), titan (a giant's head) |
 | `cockpit/spacecraft` | starfighter, shuttle, freighter |
 | `cockpit/seat`, `cockpit/control` | ten seats; wheels, a yoke, a stick, a lever, pedals, a telegraph, a compass and a panel of six instruments, each by itself |
+| `cockpit/grab` | flight_wheel, throttle, button, button_panel, switch, switch_row, dial, handle, screen, touch_screen: controls to work by hand in virtual reality |
 
 - **Drawing one.** `meta["eye"]` is where the driver's eyes are. Put that point at the camera, turn the
   cockpit as the vehicle is turned, and draw it last with the depth cleared and a near plane of
@@ -3285,6 +3286,10 @@ mech cockpits, with dials, levers and screens that work.
   `cockpits.scales(model)` gives each dial's ends.
 - **Screens.** `meta["screens"]` gives each display's part and corners, for a game that draws its own
   radar or map there.
+- **By hand.** `cockpit/grab`'s controls have no stand, so they go on any wall or console with their back to +Z.
+  `meta["grips"]` is where a hand closes on them (the part, the place and the way the bar runs), and `meta["pushes"]`
+  is what a finger presses: the part, the place, a radius and the value that goes from 0 to 1. `hifi.controls` has
+  the same things in high detail, with the hands as well.
 - **`paint`** is what shows of the outside, and **`hands`** puts gloves or bare hands on the controls
   (or `none`).
 - **`cockpits.suits(vehicle)`** names the cockpit for a car, plane, boat, loco, mech, titan or
@@ -4530,6 +4535,9 @@ ship.step(1 / 30, **pilot.fly_to(sp.bodies[1].above((0, 1, 0), 9e3)))
   thousands of km/s, and slower the nearer it is to a planet, so that it arrives by itself. Planet to moon is a minute.
 - **Planets** pull, have air that drags and heats, and turn: what's near the ground goes round with them, so days
   pass there. `Ship.touch` lands it or says how hard it hit.
+- **Seas** can be gone into: up to 50 m/s does no harm, faster costs shield and hull (`splash`), and the water takes the
+  speed off in a second or two. Under water nothing goes faster than 50 m/s down to 10 km, 30 to 20 km and 15 below
+  that (`sea_pace`). Give `skirmish.Scene.ground` the sea's height as a third value and it does the rest.
 - **`Pilot`** is the computer's hands: aim, hold, fly anywhere (round planets, over their bend, by the drive if it's
   far), and set down. A step takes some 40 microseconds.
 
@@ -4575,7 +4583,25 @@ arrays = ship.body.arrays()                              # positions, normals, t
 - `rooms.Interior` puts rooms side by side with doors between, furnishes them by kind, and says where one can stand
   (`floor`, `move`), how to get somewhere (`way`), and who belongs where (`spots`: counters, seats, consoles, beds).
 - People do for first person too: `who.within(pose, pitch)` leaves the head off and turns what's over the waist with the
-  eyes, and `who.reach(pose, "r", matrix)` puts a hand where it's wanted (on a gun), elbow and all.
+  eyes, and `who.reach(pose, "r", matrix)` puts a hand where it's wanted (on a gun), elbow and all. For hands that a
+  player moves, `who.handed("point")` gives the body and each hand apart, its fingers open, round a bar, shut or
+  pointing, and `who.grasp(pose, "r", matrix)` closes one on a bar.
+
+`hifi.controls` is what a player's own hands work in virtual reality: a flight wheel, a throttle, a stick, a button, a
+switch, a dial, a handle and a small screen, in each people's materials, and the gloved hands that do it.
+
+```python
+from procibattle.hifi import controls
+wheel = controls.make("wheel", "league")            # parts, each with arrays() to draw
+wheel.at({"turn": 0.4, "push": 0.05, "shift": 0})   # {part: its matrix} when it's been moved that far
+wheel.grips                                         # where hands close on it, and which way the bar runs
+controls.make("button").push                        # what a finger presses: (part, place, radius)
+controls.make("screen", size=(0.5, 0.35)).shows     # where a game's own picture goes: (part, matrix, width, height)
+controls.hand("point")                              # a right hand's arrays(): point, fist, open or hold
+controls.mark("target"); controls.window(0.8, 0.5)  # marks that float over things, and a floating window's frame
+```
+
+![hands, controls and floating marks](docs/hifi_controls.png)
 
 
 ### Dinosaurs and companion pets
