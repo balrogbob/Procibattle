@@ -32,7 +32,7 @@ from . import deepspace as ds
 from . import mechs
 from .drones import Hulk
 
-FRIEND, OWN = 2_000_000_000, 10_000_000  # friends' ships' ids, and how many ids each program has to itself
+FRIEND, OWN = 9_000_000_000_000, 10_000_000  # friends' ships' ids, and how many ids each program has to itself
 EVERY, SLOW, WHO = 0.08, 1.0, 0.7  # seconds between telling of what's near, of all of it, and of yourself
 NEAR = 45000.0  # what's nearer than this to a friend is told of often
 SIGHT = 100000.0  # and what's further isn't shown
@@ -601,6 +601,10 @@ class Convoy:
         u, sc = self.u, self.scene
         self.send(["me", u.you.system, u.you.place, u.ship.name, u.ship.kind, round(sc.hull, 3), round(sc.shield, 3),
                    _r(sc.ship.at)], key="who")
+
+        if not self.hosting and u.beaten() and not u.you.more.get("prized"):  # (the host's has its own)
+            u.you.more["prized"] = True
+            u._prize()
 
     def _hear_me(self, who, m):
         f = self.friends[who]

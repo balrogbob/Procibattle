@@ -1275,16 +1275,20 @@ class Scene(drones.Drones, fleets.Fleets, bailing.Bails, boarding.Raids, foundin
             self.hull = 0.0
             if self.bail(True, m.name if m else ""):
                 return
-            self.events.append(("died", m.name if m else ""))
-            self.events.append(("boom", ZERO, self.ship.spec["long"]))
-            if self.u.shared is not None:
-                self.u.shared.after(self)
-            for o in self.out_drones(0):  # (they go with her)
-                self.movers.pop(o.id)
-            p = self.u.die()
-            self.auto = None
-            self.enter(p.system)
-            self.hull, self.shield = self.u.ship.hull, 1.0
+            self._perish(m.name if m else "")
+
+    def _perish(self, by):
+        """Your ship's gone, and you with her, as far as anybody can tell: you wake in a harbour."""
+        self.events.append(("died", by))
+        self.events.append(("boom", ZERO, self.ship.spec["long"]))
+        if self.u.shared is not None:
+            self.u.shared.after(self)
+        for o in self.out_drones(0):  # (they go with her)
+            self.movers.pop(o.id)
+        p = self.u.die()
+        self.auto = None
+        self.enter(p.system)
+        self.hull, self.shield = self.u.ship.hull, 1.0
 
     def hurt(self, m, n, side="you", by=0):
         """A mover is hit, by a side (and the mover it came from)."""
@@ -1358,7 +1362,8 @@ class Scene(drones.Drones, fleets.Fleets, bailing.Bails, boarding.Raids, foundin
         for o in [o for o in self.movers.values() if o.host == m.id]:
             o.mode = "drift"
         c = u.craft(m.craft)
-        self.events.append(("boom", self.rel(m.ship.at), m.long))
+        theirs = side == "you" and self.credit is not None  # (a friend's shot)
+        self.events.append(("boom", self.rel(m.ship.at), m.long, *(["friend"] if theirs else [])))
         if c is None or not genome.is_ship(c.kind):
             self._wreck(m, c.style if c is not None else m.style or None)
         if m.empty:

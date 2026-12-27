@@ -302,6 +302,36 @@ def test_back_again():
     assert not same(net)
 
 
+def test_fallen_in_a_storm():
+    """Dying aboard somebody's station, with friends about: you wake in a harbour, and it goes on."""
+    from procibattle.outland import foot
+    net = Net()
+    a, b = net.fly()
+    foot(a.u)["health"] = 0.0
+    a._fallen("a reaver")
+    kinds = [e[0] for e in a.events]
+    assert "died" in kinds and "slain" not in kinds
+    assert a.u.you.place in a.u.places and foot(a.u)["health"] >= 40
+    assert a.storm is None and a.raid is None and a.clamped is None
+    net.run(1.5)
+    assert not net.us[1].you.place  # (nothing's happened to anybody else)
+
+
+def test_whose_shot_it_was():
+    net = Net()
+    a, b = net.fly()
+    for credit, said in ((None, 3), (1, 4)):
+        m = a._empty("fighter", "reavers", a.space.move(a.ship.at, (0, 0, 900.0)), 0.5)
+        m.empty = False
+        a.events.clear()
+        a.credit = credit
+        a._dies(m, "you")
+        a.credit = None
+        assert [len(e) for e in a.events if e[0] == "boom"] == [said]
+    f = next(m for m in a.movers.values() if m.friend)
+    assert a.stand_of(f) == "friend"
+
+
 def test_nonsense():
     net = Net()
     a, b = net.fly()
