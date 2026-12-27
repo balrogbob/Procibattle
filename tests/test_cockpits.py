@@ -12,7 +12,8 @@ from procibattle.kits import cockpits as K
 CABS = ["cockpit/car", "cockpit/truck", "cockpit/aircraft", "cockpit/boat", "cockpit/train", "cockpit/mech",
         "cockpit/spacecraft"]
 CASES = [(aid, v) for aid in CABS for v in registry.get(aid).variants]
-ALL = CASES + [(aid, v) for aid in ("cockpit/seat", "cockpit/control", "cockpit/grab") for v in registry.get(aid).variants]
+ALL = CASES + [(aid, v) for aid in ("cockpit/seat", "cockpit/control", "cockpit/grab")
+               for v in registry.get(aid).variants]
 
 
 @pytest.fixture(scope="module")

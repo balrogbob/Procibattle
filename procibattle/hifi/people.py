@@ -159,8 +159,8 @@ class Person:
         return self.reach(pose, side, np.asarray(goal, float) @ out)
 
     def handed(self, shape="open"):
-        """Its hands in another shape (SHAPES), which clips don't move: {"body": arrays() without them, "l", "r": theirs},
-        all for the same pose. A robot's claws and the like stay as they are."""
+        """Its hands in another shape (SHAPES), which clips don't move: {"body": arrays() without them, "l", "r":
+        theirs}, all for the same pose. A robot's claws and the like stay as they are."""
         a = self.arrays
         hands = {s: AT["hand." + s] for s in "lr"}
         most = a["bones"][np.arange(len(a["bones"])), a["weights"].argmax(1)].astype(int)
