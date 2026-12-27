@@ -342,3 +342,33 @@ def test_every_face_is_whole(kind, detail, monkeypatch):
             assert e[:, 2].max() > w.ahead([at[0]], [at[1]])[0]
             assert (have["ears"][:, 0] * m).max() > (w.pos[:, 0] * m).max() + 0.001  # and an ear at each side
     assert len(shapes) == (2 if detail == 1.0 else 3)
+
+
+@pytest.mark.parametrize("who", ["human/crew", "human/suit", "aumbrel/crew", "grown/guard", "cut/crew", "engine/crew"])
+def test_hands_in_other_shapes(who):
+    """The player's own hands, for virtual reality: open, round a bar, shut, or pointing."""
+    kind, role = who.split("/")
+    w = people.make(kind, role, 1, 0.5)
+    whole = len(w.arrays["idx"])
+    ends = {}
+    for shape in people.SHAPES:
+        got = w.handed(shape)
+        assert sum(len(got[k]["idx"]) for k in got) == whole and len(got["r"]["idx"]) > 50
+        for s in "lr":
+            a = got[s]
+            assert np.isfinite(a["pos"]).all() and np.allclose(np.linalg.norm(a["nor"], axis=1), 1, atol=1e-3)
+            m = np.linalg.inv(w.grip[s])
+            ends[shape, s] = (a["pos"] @ m[:3, :3].T + m[:3, 3])
+    if w.fingers:
+        far = {k: v[:, 2].max() for k, v in ends.items()}
+        for s in "lr":
+            assert far["open", s] > far["hold", s] + 0.02 and far["point", s] > far["fist", s] + 0.03
+    else:
+        assert np.allclose(ends["open", "r"], ends["fist", "r"])         # (claws stay as they are)
+    pose = w.pose("idle", 0.0)
+    goal = np.eye(4)
+    goal[:3, 3] = w.joint(pose, "chest") + (-0.15, 0.0, 0.30)
+    w.grasp(pose, "r", goal)
+    assert np.linalg.norm(w.hand(pose, "r")[:3, 3] - goal[:3, 3]) < 0.03
+    with pytest.raises(ValueError, match="no shape"):
+        people._curled(people.make("human", "crew", 1, 0.5), "r", np.zeros((1, 3)), np.zeros((1, 3)), "spoon")
