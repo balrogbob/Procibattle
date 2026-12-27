@@ -250,3 +250,63 @@ def test_a_ship_can_be_kept():
         s.step(1 / 30, thrust=(0, 0, 1))
         t.step(1 / 30, thrust=(0, 0, 1))
     assert t.at == s.at and t.q == s.q and t.vel == s.vel
+
+
+def test_water():
+    """Slowly into the sea does no harm, fast costs shield and hull, and the deeper it is the slower she goes."""
+    from procibattle import skirmish, universe
+    assert [ds.sea_pace(d) for d in (0, 9999, 10001, 19999, 20001, 40000)] == [50, 50, 30, 30, 15, 15]
+    assert ds.splash(50) == 0 < ds.splash(120) < 0.1 < ds.splash(300) < 0.5 < 1 < ds.splash(520)
+
+    def sea(speed, floor=-30000.0):
+        sc = skirmish.Scene(universe.Universe(seed=3))
+        b = next(b for b in sc.space.bodies[1:] if b.air)
+        sc.docked, s = "", sc.ship
+        sc.near, sc.trouble = [], 1e9
+        n = ds.unit((0.3, 0.8, 0.5))
+        s.at, s.landed, s.stride = b.above(n, 60.0), False, 0.0
+        s.sense()
+        s.vel, s.q = ds.mul(s.n, -speed), ds.facing(ds.mul(s.n, -1.0), (1.0, 0.0, 0.0))
+        sc.ground = lambda body, way: (floor, body.outside(way), 0.0)
+        return sc, s
+
+    def go(sc, s, seconds, ahead):
+        seen, fast = [], 0.0
+        for _ in range(int(seconds * 30)):
+            s.step(1 / 30, thrust=(0.0, 0.0, ahead))
+            sc._bumps(1 / 30)
+            seen += sc.take()
+            fast = max(fast, s.speed) if s.deep else fast
+        return seen, fast
+
+    sc, s = sea(30.0)
+    seen, fast = go(sc, s, 20, 0.1)
+    assert [e[0] for e in seen] == ["splash"] and sc.hull == 1.0 and sc.shield == 1.0 and s.deep > 60
+    assert s.limit() == (0.0, "Under water")
+    seen, fast = go(sc, s, 20, 1.0)
+    assert 45 < s.speed <= 50.5
+    s.at = s.body.above(s.n, -10500.0)
+    s.sense()
+    go(sc, s, 4, 1.0)
+    assert 26 < s.speed <= 30.5
+    s.at = s.body.above(s.n, -20500.0)
+    s.sense()
+    go(sc, s, 4, 1.0)
+    assert 13 < s.speed <= 15.5
+    s.vel, s.at = ds.mul(s.n, 40.0), s.body.above(s.n, -20.0)
+    s.q = ds.facing(s.n, (1.0, 0.0, 0.0))
+    s.sense()
+    seen, _ = go(sc, s, 3, 1.0)
+    assert [e[0] for e in seen] == ["surfaced"] and s.height > 0 and not s.deep  # and up and out of it again
+    sc, s = sea(200.0)
+    seen, _ = go(sc, s, 1.5, 0.0)
+    assert seen[0][0] == "splash" and 180 < seen[0][1] < 220
+    assert sc.shield < 1.0 and sc.hull > 0.5 and s.speed < 75  # hurt, not killed, and stopped soon
+    sc, s = sea(14.0, -40.0)  # the bottom's hard, and can be landed on
+    s.q = ds.facing((s.n[1], -s.n[0], 0.0), s.n)
+    for _ in range(900):
+        s.step(1 / 30, thrust=(0.0, -0.02 if s.height > -30 else -0.01, 0.0))
+        sc._bumps(1 / 30)
+        if s.landed:
+            break
+    assert s.landed and -41 < s.height < -30 and sc.hull == 1.0
