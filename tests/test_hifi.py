@@ -83,7 +83,7 @@ def test_hulls_of_your_own(n):
     assert all(not s.holds((at[0], at[1], at[2] - q)) for at, q in s.engines)
     assert s.eye[1] > 0 and not s.holds((s.eye[0], s.eye[1] + 0.05 * spec["long"], s.eye[2]))
     if spec["size"] in "SM":
-        assert "gear" in s.parts and "tub" in s.parts and s.foot < lo[1] + 0.35 * (hi[1] - lo[1])
+        assert "gear" in s.parts and "tub" in s.parts and "levers" in s.parts and s.foot < lo[1] + 0.35 * (hi[1] - lo[1])
     walkable(habitat.aboard(s), habitat.aboard(s).way_out)
 
 
