@@ -353,8 +353,9 @@ class Pilots(genome.Unbroken, colossus.Treads, spacecar.Hover):
     mech = None  # the one you're in: one of u.mechs
     capacitor, dropping, shield_up, hips, gliding, stepped, swing = 1.0, False, False, None, False, 0.0, 0.0
     # driven with a stick for the legs and one for the body: how hard the legs are told to turn (-1 to 1, right); None:
-    # they come round to where you look. Then which side's weapons are to fire (left, right), and which of arsenal()
-    legs, sides, armed, marked = None, (False, False), "", 0
+    # they come round to where you look. (It's a car's wheel, too.) Then which side's weapons are to fire (left, right),
+    # and which of arsenal()
+    by_legs, sides, armed, marked = None, (False, False), "", 0
 
     def _mech_start(self):
         self.mech, self.shells, self.loads, self.cool, self.kicks = None, [], {}, {}, {}
@@ -483,7 +484,7 @@ class Pilots(genome.Unbroken, colossus.Treads, spacecar.Hover):
         self.ahead = self.hips = self._flat(tuple(q["way"]) if q["way"] else self.ahead)
         self.capacitor, self.dropping, self.pitch, self.stepped = 1.0, False, 0.0, 0.0
         self.gun, self.flying = 0.0, False
-        self.legs, self.sides, self.armed, self.marked = None, (False, False), "", 0
+        self.by_legs, self.sides, self.armed, self.marked = None, (False, False), "", 0
         self.loads, self.cool, self.kicks = {}, {}, {}
         q["order"] = "hold"
         return True
@@ -551,9 +552,9 @@ class Pilots(genome.Unbroken, colossus.Treads, spacecar.Hover):
         # the hips come round after the shoulders, which can't be turned further than so far
         side = cross(self.hips, self.up)
         a = math.atan2(-dot(self.ahead, side), dot(self.ahead, self.hips))
-        turn = max(-s.turn * dt, min(s.turn * dt, a)) if self.legs is None else 0.0
-        if self.legs:  # (all of it turns)
-            round_ = ds.qabout(self.up, -s.turn * dt * max(-1.0, min(1.0, self.legs)))
+        turn = max(-s.turn * dt, min(s.turn * dt, a)) if self.by_legs is None else 0.0
+        if self.by_legs:  # (all of it turns)
+            round_ = ds.qabout(self.up, -s.turn * dt * max(-1.0, min(1.0, self.by_legs)))
             self.ahead, self.hips = ds.qturn(round_, self.ahead), ds.qturn(round_, self.hips)
         self.hips = unit(ds.qturn(ds.qabout(self.up, turn), self.hips))
         most = 1.9 if q["kind"] != "tank" else math.pi
@@ -604,7 +605,7 @@ class Pilots(genome.Unbroken, colossus.Treads, spacecar.Hover):
             k = 2.0 if s.gift == "coils" else 1.0
             self.capacitor = min(1.0, self.capacitor + dt * k / (FILL_UP if high else FILL))
         self.jetting = jet
-        on = self.ahead if self.legs is None else self.hips
+        on = self.ahead if self.by_legs is None else self.hips
         want = add(mul(cross(on, self.up), x * top), on, z * top)
         grip = s.grip
         if high:
@@ -742,7 +743,7 @@ class Pilots(genome.Unbroken, colossus.Treads, spacecar.Hover):
                 second = mount == "shoulder.r"
             if genome.HOLDS.get(mount) in q.get("lost", ()):
                 continue
-            if self.legs is not None:
+            if self.by_legs is not None:
                 pull = (self.armed in ("", self.arm_of(mount)) and
                         (self.sides[mount.endswith(".r")] if mount[-2:] in (".l", ".r") else any(self.sides)))
             else:

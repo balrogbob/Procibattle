@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from procibattle import deepspace as ds
 from procibattle import citycars, citylife, citytales, cybercity, emporium, mechs, outland, universe
 
 DT = 1 / 30
@@ -185,6 +186,11 @@ def test_a_parked_car_is_taken_and_driven(land):
     run(land, 4, move=(0, 1))
     now = w.inn(land.p)
     assert math.dist(was, now) > 25 and land.speed > 8 or land.mech["health"] < 0.9
+    land.vel, way = ds.mul(land.hips, 5.0), land.hips                            # and by its wheel
+    land.by_legs = -1.0
+    run(land, 0.2, move=(0, 1), look=(0.02, 0.0))
+    assert ds.dot(land.hips, ds.cross(way, land.up)) < -0.02 and ds.dot(land.ahead, land.hips) > 0.9999
+    land.by_legs = None
     land.get_off()
     assert land.mech is None and land.u.cars
 

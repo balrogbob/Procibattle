@@ -1,10 +1,11 @@
 """Genome Corp's ships (procibattle.genomeships): where they are, what they hold, and that they can't be lost."""
+import math
 import random
 
 import pytest
 
 from procibattle import deepspace as ds
-from procibattle import genome, genomeships as G, prototypes, skirmish, universe
+from procibattle import genome, genomeships as G, mechs, prototypes, skirmish, universe
 
 
 def start(seed=5, kind="fighter!genome", hold="fighter"):
@@ -255,6 +256,22 @@ def test_the_car_on_the_ground():
     assert any(e[0] == "lifts" for e in land.events)
     got, high = land.walk_off()
     assert got is c and high > spacecar.TAKE_OFF - 1 and land.mech is None and not u.mechs
+
+
+def test_the_car_by_its_wheel():
+    u, land, c, _ = drive()
+    land.walk_on(c)
+    land.by_legs = 0.0
+    way = land.hips
+    for _ in range(60):
+        land.step(1 / 60, move=(0.0, 1.0), look=(0.01, 0.0))                     # (looking about doesn't steer it)
+    assert ds.dot(way, land.hips) > 0.999 and land.speed > 10
+    land.by_legs = 1.0
+    for _ in range(30):
+        land.step(1 / 60, move=(0.0, 1.0))
+    right = ds.cross(way, land.up)
+    assert ds.dot(land.hips, right) == pytest.approx(math.sin(0.3 * mechs.spec("car", "genome").turn), abs=0.05)
+    assert ds.dot(land.ahead, land.hips) > 0.99999
 
 
 def test_the_car_over_water():

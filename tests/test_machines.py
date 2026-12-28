@@ -351,17 +351,17 @@ def test_with_a_stick_for_the_legs_and_one_for_the_body():
     seat(w, "heavy")
     clear(w)
     way = w.hips
-    w.legs = 0.0
+    w.by_legs = 0.0
     go(w, 1.0, look=(0.02, 0.0), move=(0.0, 1.0), run=True)                      # turned right, and straight on
     assert ds.dot(way, w.hips) > 0.9999 and w.twist == pytest.approx(-0.6, abs=0.01)
     assert ds.dot(ds.unit(w.vel), w.hips) > 0.99 and w.speed > 3.0
     was = w.twist
-    w.legs = 1.0
+    w.by_legs = 1.0
     go(w, 0.5)
     right = ds.cross(way, w.up)
     assert ds.dot(w.hips, right) == pytest.approx(math.sin(0.5 * M.spec("heavy").turn), abs=0.03)
     assert w.twist == pytest.approx(was, abs=0.02)                                  # (the body's gone with them)
-    w.legs = 0.0
+    w.by_legs = 0.0
     assert w.arsenal() == ["", "arms", "chest", "shoulders"]
 
     def fired(sides, armed=""):
@@ -373,7 +373,7 @@ def test_with_a_stick_for_the_legs_and_one_for_the_body():
         return {k for k, v in w.kicks.items() if v > 0}
     assert fired((True, False)) == {"shoulder.l", "chest"} and fired((False, True)) == {"shoulder.r", "hand.r", "chest"}
     assert fired((True, True), "shoulders") == {"shoulder.l", "shoulder.r"} and fired((True, False), "arms") == set()
-    w.legs = None
+    w.by_legs = None
     assert fired((True, True)) == set()                                             # (then it's the buttons' to say)
 
 
