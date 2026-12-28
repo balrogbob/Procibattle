@@ -28,7 +28,7 @@ SHELVES = {
     "food": ("Provisions", "Meals, medkits and filters"),
 }
 LARGE = ("fit", "drone", "missiles", "mech", "supplies")
-PACKS = {"cell": 120, "medkit": 1, "grenade": 2, "meal": 2, "filter": 1, "metal": 5, "circuit": 1, "glass": 5}  # sold so many
+PACKS = {"cell": 120, "medkit": 1, "grenade": 2, "meal": 2, "filter": 1, "metal": 5, "circuit": 1, "glass": 5}  # at a time
 CROWD = ("terran", "ocean", "city", "desert", "tundra", "jungle", "arid", "ice")  # worlds people crowd on, best first
 WORDS = ("City", "Sprawl", "Heights", "Metropolis", "Reach", "Stacks")
 
