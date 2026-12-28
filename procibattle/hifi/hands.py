@@ -19,6 +19,7 @@ SHAPES = ("rest", "open", "hold", "fist", "point")
 WEARS = ("skin", "shell", "glove", "suit", "metal")
 WRIST = np.array([-0.033, -0.004, -0.079])
 PORES = 2.8                                               # how much finer a hand's skin is than a face's
+SCALES = 14.0                                              # and a shelled one's plates, as small as scales
 
 
 def joints(shape="rest", fingers=4):
@@ -153,9 +154,10 @@ def _bare(shape, look, fingers, fat, step, sleeve):
         tint *= 1.0 - 0.22 * (np.exp(-(far / 0.0010)**2) * np.clip(n[:, 0] * 2 - 0.4, 0, 1))[:, None]
     q, n, uv, idx, tint = sides(p, n, m["idx"], np.clip(tint, 0, 1))
     q, n = curl.bend(q, n)
-    s = Solid().add(q, n, look, idx, uv * (PORES if look[0] == "skin" else 1.0), controls.shade(made, q, n), tint)
+    fine = PORES if look[0] == "skin" else SCALES
+    s = Solid().add(q, n, look, idx, uv * fine, controls.shade(made, q, n), tint)
     claw = look[0] == "shell"
-    pink = np.minimum(base * (0.82, 0.70, 0.70) + (0.27, 0.22, 0.20), 0.97)
+    pink = np.minimum(base * (0.82, 0.70, 0.70) + np.array((0.27, 0.22, 0.20)) * (1.0 - 0.4 * dark), 0.97)
     nail = ("shell", tuple(base * 0.35)) if claw else ("paint", tuple(pink))
     for j, r in rows:
         _nail(s, f, curl, j[2], j[3], -_palm(j), r * fat * 1.32, nail, claw)
