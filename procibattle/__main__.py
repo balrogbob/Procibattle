@@ -1297,6 +1297,34 @@ def cmd_shipyard(args):
     print(f"  -> {folder} (models: procibattle kit --kits shipyard --assets ship part --param mode=voxel)")
 
 
+def cmd_convert(args):
+    from . import convert, modelin
+
+    for path in args.models:
+        out = args.output or None
+        if out and (len(args.models) > 1 or os.path.isdir(out) or not out.endswith(".py")):
+            out = os.path.join(out, convert.file_name(path))
+        try:
+            print(convert.convert(path, out, args.name or None, args.height or None, args.scale, args.up, args.place,
+                                  not args.colours, args.triangles, args.detail))
+        except (OSError, modelin.ModelError, ValueError) as e:
+            sys.exit(f"{path}: {e}")
+
+
+def add_convert_arguments(sp):
+    sp.add_argument("models", nargs="+", help=".glb, .gltf or .obj files")
+    sp.add_argument("-o", "--output", default="", help="the .py to write, or a folder (default: beside the model)")
+    sp.add_argument("--name", default="", help="what to call it (default: the file's name)")
+    sp.add_argument("--height", type=float, default=0.0, help="metres it should be")
+    sp.add_argument("--scale", type=float, default=1.0, help="or how many times its size")
+    sp.add_argument("--up", choices=("y", "z"), default="y", help="z: for a model that lies on its back")
+    sp.add_argument("--place", action="store_true", help="keep it where it is, not on the floor in the middle")
+    sp.add_argument("--colours", action="store_true", help="colours instead of pictures: plainer, and easier to change")
+    sp.add_argument("--triangles", type=int, default=20000, help="thin it out above so many (default %(default)s)")
+    sp.add_argument("--detail", type=int, default=256, help="pixels a side of a picture (default %(default)s)")
+    sp.set_defaults(func=cmd_convert)
+
+
 def cmd_kits(args):
     from . import registry
 
@@ -1980,6 +2008,8 @@ def main(argv=None):
     sp.add_argument("--no-audio", action="store_true", help="skip voice lines and music")
     sp.add_argument("--json-only", action="store_true", help="only faction.json (no numpy needed)")
     sp.set_defaults(func=cmd_faction)
+
+    add_convert_arguments(sub.add_parser("convert", help="make code of another program's model (.glb, .gltf, .obj)"))
 
     sp = sub.add_parser("kits", help="list kits, assets and variants")
     sp.set_defaults(func=cmd_kits)
