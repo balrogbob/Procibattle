@@ -372,3 +372,38 @@ def test_hands_in_other_shapes(who):
     assert np.linalg.norm(w.hand(pose, "r")[:3, 3] - goal[:3, 3]) < 0.03
     with pytest.raises(ValueError, match="no shape"):
         people._curled(people.make("human", "crew", 1, 0.5), "r", np.zeros((1, 3)), np.zeros((1, 3)), "spoon")
+
+
+def test_what_isnt_fixed_to_a_room_is_remembered():
+    """solid.loose: each thing's own corners, and where it stands, however deep it was put in."""
+    from collections import Counter
+
+    from procibattle.hifi import rooms
+    from procibattle.hifi.geo import Solid, place
+    cup = Solid().box((0.1, 0.1, 0.1), ("paint", (1, 0, 0)))
+    table = Solid().box((1, 1, 1), ("paint", (0, 1, 0)))
+    table.lay("cup", cup, place((0, 0.55, 0.2)))
+    room = Solid().box((9, 1, 9), ("paint", (0, 0, 1)))
+    room.merge(table, place((3, 1, 0), yaw=90))
+    (kind, a, b, at), = room.loose
+    assert kind == "cup" and b - a == cup.n and np.allclose(at[:3, 3], (3.2, 1.55, 0))
+    back = (room.arrays()["pos"][a:b] - at[:3, 3]) @ at[:3, :3]
+    assert np.allclose(back, cup.arrays()["pos"], atol=1e-5)
+    assert not Solid().merge(table, np.diag([-1.0, 1, 1, 1])).loose
+
+    inn = rooms.Interior("league", 4)
+    made = [inn.room(k, 12.4 * i, 0, 12.4 * i + 12, 12) for i, k in enumerate(("bar", "guard", "shop", "workshop"))]
+    for a, b in zip(made, made[1:]):
+        inn.door(a, b)
+    inn.build()
+    p, idx = inn.solid.arrays()["pos"], inn.solid.arrays()["idx"]
+    of = np.full(len(p), -1)
+    for i, (kind, a, b, at) in enumerate(inn.solid.loose):
+        assert kind in rooms.LOOSE and (of[a:b] == -1).all()
+        of[a:b] = i
+        q = (p[a:b] - at[:3, 3]) @ at[:3, :3]
+        assert np.abs(q).max() < 1.4, kind
+        assert abs(np.linalg.det(at[:3, :3]) - 1) < 1e-9
+    assert (of[idx] == of[idx[:, :1]]).all()  # no triangle is half one thing's and half another's
+    n = Counter(k for k, *_ in inn.solid.loose)
+    assert {"cup", "bottle", "chair", "stool", "box", "tin", "pistol", "rifle", "tool"} <= set(n), n
