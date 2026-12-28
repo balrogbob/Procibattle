@@ -3371,7 +3371,7 @@ from procibattle import racetrack as RT, registry
 t = RT.Track("circuit", seed=4)
 racers, drivers = RT.race_field(t, 8, seed=1)       # racers[0] is the player's
 race = RT.Race(t, racers, laps=3)
-# each frame: racers[0].control(throttle, brake, steer); for d in drivers: d.car.control(*d.drive())
+# each frame: racers[0].control(throttle, brake, steer, handbrake); for d in drivers: d.car.control(*d.drive())
 race.step(1 / 60)
 for event in race.pop_events():
     print(event)                                     # ("lap", racer, 1, 92.4), ("finish", racer, 1), ...

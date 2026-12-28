@@ -136,6 +136,36 @@ def test_racer_drives_and_steers():
     assert abs(pitch) < 0.5 and abs(roll) < 0.5
 
 
+@pytest.mark.parametrize("kind", ["gt", "kart", "rally"])
+def test_the_handbrake_brings_the_tail_round(kind):
+    t = RT.Track("circuit", 0)
+
+    def bend(hand, seconds=0.8):
+        r = RT.Racer(t, kind, *t.point(0.0), t.yaw(0.0))
+        r.vel = r.forward * 24.0
+        t_barrier, t.barrier = t.barrier, "none"
+        yaw = r.yaw
+        for _ in range(int(seconds * 60)):
+            r.control(0.3, 0.0, 1.0, hand)
+            r.step(1 / 60)
+        slid = r.slip
+        for _ in range(90):                                     # let go: it finds its feet again
+            r.control(0.3, 0.0, 0.0)
+            r.step(1 / 60)
+        t.barrier = t_barrier
+        return yaw - r.yaw, slid, r.slip
+    turned, slid, _ = bend(0.0)
+    more, slides, after = bend(1.0)
+    assert more > turned * 1.2 and slides > slid + 3.0 and after < 0.5
+    assert bend(1.0, 4.0)[0] < math.pi * 1.5                   # held on, it stops; it doesn't spin like a top
+    r = RT.Racer(t, kind, *t.point(0.0), t.yaw(0.0))
+    r.vel = r.forward * 15.0
+    for _ in range(600):
+        r.control(0.0, 0.0, 0.0, 1.0)
+        r.step(1 / 60)
+    assert r.speed == 0.0                                       # straight on, it's only a brake
+
+
 def test_barrier_stops_a_car():
     t = RT.Track("street", 0)
     s = t.length * 0.5
