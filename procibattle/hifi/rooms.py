@@ -578,7 +578,8 @@ class Interior:
             q.box((min(0.16, w * 0.4), 0.018, 0.03), ("metal", (0.7, 0.7, 0.7)), 0.006, (0, high * 0.66, 0.036))
             q.boxes([(0, 0.022, -deep / 2), (0, 0.02 + tall / 2, -deep), (-wide / 2, 0.02 + tall / 2, -deep / 2),
                      (wide / 2, 0.02 + tall / 2, -deep / 2)],
-                    [(wide, 0.012, deep), (wide, tall, 0.012), (0.012, tall, deep), (0.012, tall, deep)], k["dark"], 0.002)
+                    [(wide, 0.012, deep), (wide, tall, 0.012), (0.012, tall, deep), (0.012, tall, deep)],
+                    k["dark"], 0.002)
             y = 0.025 + i * high
             s.hang("drawer", q, place((0, y, d / 2)), (0, 0, 1), (0.0, d * 0.72), True)
             if i == n - 1:  # (what's in the top one)

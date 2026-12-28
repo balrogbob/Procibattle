@@ -305,7 +305,8 @@ def price(item, side="buy", like=0.0):
 
 FOR_SALE = {  # what counters have for somebody on foot
     "goods": ("medkit", "filter", "meal", "cell", "metal", "glass", "circuit", "timber", "stone"), "bar": ("meal", ),
-    "arms": ("cell", "medkit", "grenade"), "healing": ("medkit", "filter"), "crafting": ("metal", "glass", "circuit", "resin")
+    "arms": ("cell", "medkit", "grenade"), "healing": ("medkit", "filter"),
+    "crafting": ("metal", "glass", "circuit", "resin")
 }
 
 
@@ -1354,7 +1355,8 @@ class Outland(Delver, Tamer, Pilots, Barrage, strongholds.Footholds, citywork.Fi
         """A blow with a knife, from a hand at a place: the mob it meets, or None. hard: how hard, 1 as a rule."""
         m, _ = self.ray(add(at, way, -0.3), way, KNIFE[1] + 0.3)
         if m is not None:
-            self.strike(m, KNIFE[0] * hard * (1 + 0.25 * self.f["gear"].get("gun", 0)) * cybernetics.body(self.u)["hurt"])
+            better = (1 + 0.25 * self.f["gear"].get("gun", 0)) * cybernetics.body(self.u)["hurt"]
+            self.strike(m, KNIFE[0] * hard * better)
         return m
 
     def strike(self, m, n, pet=False, by=None, whose="you"):
