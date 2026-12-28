@@ -4595,6 +4595,8 @@ from procibattle.hifi import controls
 wheel = controls.make("wheel", "league")            # parts, each with arrays() to draw
 wheel.at({"turn": 0.4, "push": 0.05, "shift": 0})   # {part: its matrix} when it's been moved that far
 wheel.grips                                         # where hands close on it, and which way the bar runs
+controls.make("rim", "league")                      # a car's steering wheel, {"steer": -1 to 1}
+controls.cabin("league")                            # what's round a car's driver, from the eye; WHEEL_AT: its wheel's
 controls.make("button").push                        # what a finger presses: (part, place, radius)
 controls.make("screen", size=(0.5, 0.35)).shows     # where a game's own picture goes: (part, matrix, width, height)
 controls.hand("point")                              # a right hand's arrays(): point, fist, open or hold
@@ -7331,6 +7333,9 @@ print(co.settle(fight))                                   # stars, pay, salvage,
 - **A mech** has a torso, two arms and legs, each with its own plating. An arm takes its weapon with it when it goes,
   and a mech without legs only limps. Legs and torso turn by themselves. Guns make heat, at 100 it shuts down, and
   water, cold country and a flush of coolant bring it back.
+- **`step(legs=...)`** is for a mech with a stick for its legs and one for its body, as in virtual reality: all of it
+  turns by `legs`, `move` steps aside and walks by them, and `look` turns the torso alone. `mark_next()` marks whoever's
+  next in sight.
 - **On foot** (`use=True`) you fit through gates a mech doesn't, throw switches and fetch cases. Somebody on foot can
   also board an enemy mech that is shut down or lamed, fight in it and bring it home. If yours is destroyed you're
   thrown clear, and it isn't over until you are.
