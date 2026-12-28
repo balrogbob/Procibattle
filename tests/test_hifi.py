@@ -246,7 +246,7 @@ def test_aboard(style):
 
 
 def test_tools_and_mistakes():
-    for kind in ("pistol", "rifle", "tool", "cutter", "pad"):
+    for kind in ("pistol", "rifle", "tool", "cutter", "pad", "knife", "grenade", "medkit"):
         for style in hulls.STYLES:
             assert len(rooms.tool(kind, style)) > 20
     inn = rooms.Interior()

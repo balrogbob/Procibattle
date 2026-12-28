@@ -177,6 +177,27 @@ def test_and_back_to_your_own(rooms):
     assert sc.go_home() is u.you.ships[0] and len(u.you.ships) == 2 and not sc.within
 
 
+def test_knives_and_grenades(rooms):
+    u, sc, e, r, f = aboard(rooms)
+    o = f.up("theirs")[0]
+    f.folk = [o]
+    f.theirs, o.hits, o.at = [], 9, (f.at[0], f.at[1])
+    way = next(w for w in ((0, 1), (1, 0), (0, -1), (-1, 0)) if f.sees(f.at, (f.at[0] + w[0] * 4, f.at[1] + w[1] * 4)))
+    o.at = f.at[0] + way[0] * 0.8, f.at[1] + way[1] * 0.8
+    hand, ahead = (f.at[0], f.y + 1.2, f.at[1]), (way[0], 0.0, way[1])
+    assert f.stab(hand, (-way[0], 0.0, -way[1])) is None and f.stab(hand, ahead) is o
+    f.stab(hand, ahead)
+    assert o.hits == 8 and ("hit", o.id) in f.events                     # (it takes a couple)
+    o.at = f.at[0] + way[0] * 4, f.at[1] + way[1] * 4
+    u.you.pack["grenade"] = 1
+    was = o.hits
+    assert f.throw((f.at[0], f.y + 1.4, f.at[1]), (way[0] * 8.0, 2.0, way[1] * 8.0)) and not f.throw()
+    for _ in range(int(3 / DT)):
+        f._grenades(DT)
+    booms = [e for e in f.events if e[0] == "boom"]
+    assert len(booms) == 1 and not f.live and o.hits < was and f.clear(booms[0][1][0], booms[0][1][2])
+
+
 def test_you_die_in_there(rooms):
     u, sc, e, r, f = aboard(rooms, n=2, level=1)
     out = play(sc, f, 240, until=lambda: f.over)              # you stand there

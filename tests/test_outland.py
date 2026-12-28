@@ -151,6 +151,24 @@ def test_creatures():
     assert b.mode == "down" and u.you.pack["meat"] >= 1 and u.you.tally["beast"] == 1
 
 
+def test_knives_and_grenades():
+    u, town, w = land(1)
+    w.go_to(w.put_flat(town.way, 900.0, 900.0))
+    m = w._beast(max(w.species, key=lambda s: s.bold), w.put(w.up, 0.0, 5.0))
+    w.mobs = {m.id: m}
+    side = ds.unit(ds.cross(w.up, w.ahead))
+    m.p, m.pet, m.lift = ds.add(w.p, w.ahead, 1.2), False, 0.0
+    chest = ds.add(ds.add(w.p, w.up, m.size * 0.5), w.ahead, 0.3)
+    was = m.health = 500.0
+    assert w.stab(chest, side) is None and w.stab(chest, w.ahead) is m and 0 < was - m.health < 80
+    u.you.pack["grenade"] = 1
+    m.p, was = ds.add(w.p, w.ahead, 9.0), m.health
+    assert w.throw(None, ds.add(ds.mul(w.ahead, 9.0), w.up, 1.0)) and not w.throw() and w.shells[0].what == "grenade"
+    for _ in range(200):
+        w._fly_shells(1 / 60)
+    assert not w.shells and any(e[0] == "boom" for e in w.events) and m.health < was - 15
+
+
 def test_dying_is_not_the_end():
     u, town, w = land(1)
     w.go_to(w.put_flat(town.way, 4000.0, 0.0))

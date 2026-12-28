@@ -1148,7 +1148,8 @@ def _pad():
 
 
 def tool(kind="tool", style="league"):
-    """What a hand holds (a geo.Solid; +Z ahead, +Y up, its grip at (0, 0, 0)): pistol, rifle, tool, pad, cutter."""
+    """What a hand holds (a geo.Solid; +Z ahead, +Y up, its grip at (0, 0, 0)): pistol, rifle, tool, pad, cutter,
+    knife (its blade goes up), grenade, medkit."""
     s, k = Solid(), KITS[style]
     dark, steel, glow = ("composite", (0.15, 0.15, 0.17)), ("metal", (0.55, 0.56, 0.60)), ("lit", {
         "league": (0.35, 0.7, 1.0), "aumbrel": (0.3, 1.0, 0.95), "grown": (0.5, 1.0, 0.35), "cut": (0.8, 0.45, 1.0),
@@ -1157,6 +1158,33 @@ def tool(kind="tool", style="league"):
     if kind == "pad":
         s.box((0.19, 0.26, 0.014), dark, 0.004, (0, 0.05, 0.03))
         s.box((0.17, 0.23, 0.004), ("lit", (0.10, 0.35, 0.45), 1.0), 0, (0, 0.05, 0.022))
+        return s
+    if kind == "grenade":
+        s.lathe([(0.0, -0.044), (0.022, -0.042), (0.031, -0.028), (0.032, 0.022), (0.024, 0.036), (0.012, 0.040),
+                 (0.012, 0.052), (0.0, 0.052)], dark, 24)
+        for y in (-0.024, 0.016):
+            s.lathe([(0.030, y - 0.004), (0.0345, y - 0.003), (0.0345, y + 0.003), (0.030, y + 0.004)], steel, 24)
+        s.lathe([(0.0315, -0.006), (0.0332, -0.005), (0.0332, 0.001), (0.0315, 0.002)], glow, 24)
+        s.box((0.012, 0.060, 0.005), steel, 0.0015, (0, 0.026, -0.034), matrix=place(pitch=7))
+        return s
+    if kind == "medkit":
+        s.box((0.11, 0.075, 0.045), ("paint", (0.86, 0.88, 0.88)), 0.008)
+        s.box((0.112, 0.010, 0.047), dark, 0.002, (0, 0.012, 0))
+        s.box((0.040, 0.008, 0.012), dark, 0.003, (0, 0.042, 0))
+        s.disc(0.014, ("lit", (0.25, 0.95, 0.55), 1.6), (0, -0.014, 0.0232), (0, 0, 1), 20)
+        return s
+    if kind == "knife":
+        s.box((0.024, 0.115, 0.034), dark, 0.009, (0, -0.005, 0))
+        s.boxes([(0, y, 0) for y in (-0.040, -0.018, 0.004, 0.026)], [(0.0255, 0.006, 0.0355)] * 4, k["trim"], 0.002)
+        s.box((0.030, 0.010, 0.058), steel, 0.003, (0, 0.058, 0.002))
+        edge, back, tip = 0.018, -0.013, 0.225                       # (a blade is two flat sides that meet at an edge)
+        side = [(0.0, 0.062, edge), (0.0, 0.172, edge), (0.0, tip, back + 0.004), (0.0, 0.062, back)]
+        for x in (-1.0, 1.0):
+            out = [(x * (0.0028 if z < 0 else 0.0004), y, z) for _, y, z in side]
+            s.quads([out if x > 0 else out[::-1]], ("metal", (0.72, 0.74, 0.78)))
+        s.quads([[(0.0028, 0.062, back), (0.0028, tip, back + 0.004), (-0.0028, tip, back + 0.004),
+                  (-0.0028, 0.062, back)]], steel)
+        s.box((0.0062, 0.10, 0.003), glow, 0, (0, 0.115, back + 0.006))
         return s
     if kind not in ("pistol", "rifle", "tool", "cutter"):
         raise ValueError(f"unknown tool {kind!r}")
