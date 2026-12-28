@@ -221,7 +221,7 @@ def foot(u):
     """How you are on foot (kept in the universe's save)."""
     f = u.you.more.setdefault("foot", {})
     for k, v in dict(health=100.0, shield=60.0, suit=1.0, jet=1.0, gear={}, guns=["pistol"], gun="pistol", taken={},
-                     known=[], skiff=None, bases=[], bed=None, at=None, slots=16, errands=[]).items():
+                     known=[], skiff=None, bases=[], bed=None, at=None, slots=17, errands=[]).items():
         f.setdefault(k, v)
     if not u.you.pack and not f.get("begun"):
         u.you.pack.update(cell=120, medkit=2, filter=2, meal=2, grenade=2)
