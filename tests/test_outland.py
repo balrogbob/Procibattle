@@ -277,6 +277,23 @@ def test_people_indoors():
         assert all(O.chat(u, "", f) for _ in range(20))
 
 
+def test_jumping_indoors():
+    habitat = pytest.importorskip("procibattle.hifi.habitat")
+    d = O.Deck(habitat.make("bar", "league", 1, 0.2).inside(), "league", 3)
+    floor, ys = d.y, []
+    d.walk((0, 0), 1 / 60, jump=1)
+    for _ in range(60):
+        d.walk((0, 0), 1 / 60)
+        ys.append(d.y - floor)
+    assert 0.55 < max(ys) < 0.72 and ys[-1] == 0 == d.lift
+    high = d.inn.where(*d.at).high
+    d.walk((0, 0), 1 / 60, jump=5.0)  # (as hard as machine legs can: not through the ceiling)
+    assert max((d.walk((0, 0), 1 / 60), d.y - floor)[1] for _ in range(200)) <= high - 1.85 + 1e-6
+    d.y = floor + 1.0  # put down on something: it's the floor from now on, till a step takes you off it
+    d.walk((0, 0), 1 / 60)
+    assert floor < d.y < floor + 1.0
+
+
 def test_things_afield():
     afield = pytest.importorskip("procibattle.hifi.afield")
     for k in afield.KINDS:
