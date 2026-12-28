@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from procibattle import deepspace, designing, mechs, prototypes
-from procibattle.hifi import geo, habitat, hulls, people, rooms, stations, surfaces, wild
+from procibattle.hifi import geo, habitat, hulls, hands, people, rooms, stations, surfaces, wild
 from procibattle.hifi import mechs as machines
 from procibattle.universe import FACTIONS
 
@@ -375,6 +375,57 @@ def test_hands_in_other_shapes(who):
     assert np.linalg.norm(w.hand(pose, "r")[:3, 3] - goal[:3, 3]) < 0.03
     with pytest.raises(ValueError, match="no shape"):
         people._curled(people.make("human", "crew", 1, 0.5), "r", np.zeros((1, 3)), np.zeros((1, 3)), "spoon")
+
+
+@pytest.mark.parametrize("wear", hands.WEARS)
+def test_hands_to_look_at_closely(wear):
+    fingers = 3 if wear == "shell" else 4
+    reach = {}
+    for shape in hands.SHAPES:
+        a = hands.make(shape, wear, (0.5, 0.35, 0.26), fingers, step=0.0045)
+        assert 4000 < len(a["idx"]) < 16000 and np.isfinite(a["pos"]).all() and a["idx"].max() < len(a["pos"])
+        assert np.allclose(np.linalg.norm(a["nor"], axis=1), 1.0, atol=1e-3)
+        p, n = a["pos"][a["idx"]], a["nor"][a["idx"]].sum(1)
+        out = np.einsum("ij,ij->i", np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), n) > 0
+        assert out.mean() > 0.97                             # (wound the way it faces)
+        assert abs(p).max() < 0.17
+        reach[shape] = a["pos"][:, 2].max()
+    assert reach["open"] > reach["rest"] > reach["hold"] and reach["point"] > reach["fist"] + 0.03
+    if wear in ("skin", "shell"):                            # there's room for a bar in it
+        a = hands.make("hold", wear, (0.5, 0.35, 0.26), fingers, step=0.0045)["pos"]
+        near = np.hypot(a[:, 0], a[:, 2])[np.abs(a[:, 1]) < 0.03]
+        assert 0.008 < near.min() < 0.024
+    with pytest.raises(ValueError, match="no shape"):
+        hands.make("spoon", wear)
+    with pytest.raises(ValueError, match="no hand in"):
+        hands.make("open", "jam")
+
+
+@pytest.mark.parametrize("who", ["human/civilian", "human/suit", "aumbrel/crew", "grown/guard", "human*cyborg/crew"])
+def test_people_with_fine_hands(who):
+    """They're where the plain ones are, go with the same bones, and change shape as those do."""
+    kind, role = who.split("/")
+    w, plain = people.make(kind, role, 1, 0.3, hands="fine"), people.make(kind, role, 1, 0.3, hands="plain")
+    assert w is not plain and people.make(kind, role, 1, 0.3) is plain and set(w.palms) == {"l", "r"}
+    assert people.make(kind, role, 1, 0.3, "fine") is w and not plain.palms
+    ends = {}
+    for shape in hands.SHAPES:
+        got = w.handed(shape)
+        assert len(got["body"]["idx"]) > 1000
+        for s in "lr":
+            a, b = got[s], plain.handed(shape)[s]
+            assert len(a["idx"]) > 5000 and np.allclose(a["weights"].sum(1), 1.0, atol=1e-5)
+            wrist = w.joints[people.AT["hand." + s]]
+            tip = lambda q: np.linalg.norm(q["pos"] - wrist, axis=1).max()                # noqa: E731
+            assert shape == "point" or abs(tip(a) - tip(b)) < 0.06, (shape, s, tip(a), tip(b))
+            assert np.linalg.norm(a["pos"] - wrist, axis=1).min() < 0.045
+            ends[shape, s] = a["pos"]
+    assert len(w.arrays["idx"]) == len(w.handed("rest")["body"]["idx"]) + sum(
+        len(w.handed("rest")[s]["idx"]) for s in "lr")
+    assert np.allclose(ends["open", "l"].min(0)[1], ends["open", "r"].min(0)[1], atol=0.004)  # (one mirrors the other)
+    moves(w, ("idle", "walk", "aim"))
+    with pytest.raises(ValueError, match="unknown hands"):
+        people.make("human", "crew", 1, 0.3, hands="jazz")
 
 
 def test_what_isnt_fixed_to_a_room_is_remembered():

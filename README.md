@@ -4592,6 +4592,16 @@ arrays = ship.body.arrays()                              # positions, normals, t
   player moves, `who.handed("point")` gives the body and each hand apart, its fingers open, round a bar, shut or
   pointing, and `who.grasp(pose, "r", matrix)` closes one on a bar.
 
+From close by, hands are what one sees most of: `hifi.hands` makes them with knuckles, nails, creases and paler palms, in
+anyone's own skin, or in the gloves, spacesuit gloves or metal they'd have. People at `detail=1.0` have them already;
+further off they keep simple ones, which cost a fraction as much.
+
+```python
+who = people.make("human", "crew", 4, detail=0.5, hands="fine")   # or "plain"; None: fine ones at detail 1.0
+who.handed("fist")["r"]                                           # its own right hand, shut: also open, hold, point, rest
+hands.make("hold", "skin", (0.56, 0.38, 0.27))                    # one by itself; "glove", "suit", "shell", "metal"
+```
+
 `hifi.controls` is what a player's own hands work in virtual reality: a flight wheel, a throttle, a stick, a button, a
 switch, a dial, a handle and a small screen, in each people's materials, and the gloved hands that do it.
 

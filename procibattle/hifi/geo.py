@@ -60,6 +60,15 @@ def flat_uv(p, n):
     return np.stack([np.where(a == 0, z, x), np.where(a == 1, z, y)], -1)
 
 
+def sides(p, n, idx, *more):
+    """A smooth surface's corners told apart by the side its triangles face, so that pictures laid on by flat_uv()
+    aren't stretched where one side becomes the next: (places, normals, texture places, triangles, *more)."""
+    face = np.abs(n[idx].sum(1)).argmax(1)
+    use, back = np.unique(idx + face[:, None] * len(p), return_inverse=True)
+    old, side = use % len(p), use // len(p)
+    return (p[old], n[old], flat_uv(p[old], np.eye(3)[side]), back.reshape(-1, 3), *(m[old] for m in more))
+
+
 class Solid:
     """Triangles in the making (see the module doc)."""
 
