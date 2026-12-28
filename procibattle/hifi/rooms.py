@@ -747,11 +747,15 @@ class Interior:
                 s = self._console(1.6, 1)
                 s.lathe([(0, 1.0), (0.05, 1.0), (0.05, 1.25), (0.09, 1.27), (0.09, 1.4), (0, 1.4)],
                         ("metal", (0.7, 0.7, 0.72)), 16, place((0.5, 0, 0.05)))
-                s.box((0.40, 0.05, 0.30), self.kit["dark"], 0.012, (-1.02, 0.80, 0.02))  # (drawers, with a tool on them)
-                s.merge(self._drawers(0.38, 0.77, 0.28), place((-1.02, 0.0, 0.02)))
+                # drawers with a tool on them, at the end that's away from the corner
+                mid, m = self._against(r, side, 0.0, 0.55)[0], place((x, y, z), yaw=yaw)
+                e = min((-1.02, 1.02), key=lambda q: math.dist((m @ (q, 0, 0, 1))[:3], mid))
+                s.box((0.40, 0.05, 0.30), self.kit["dark"], 0.012, (e, 0.80, 0.02))
+                s.merge(self._drawers(0.38, 0.77, 0.28), place((e, 0.0, 0.02)))
                 s.lay("tool", tool("tool", self.style if self.style != "genome" else "league"),
-                      place((-1.08, 0.852, -0.04), yaw=60, roll=90))
+                      place((e - 0.06, 0.852, -0.04), yaw=60, roll=90))
                 self.put(s, (x, y, z), yaw, (0.85, 0.42))
+                self.put(Solid(), (m @ (e, 0, 0.02, 1))[:3], yaw, (0.2, 0.16))
                 self.spot("console", self._against(r, side, 0.25, 1.35)[0], yaw + 180, "crafting", r.name)
 
     def _medbay(self, r):

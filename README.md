@@ -240,7 +240,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `security` | `civic` (8x16) | a camera, a safe, a locker, a vent, a fuse box, a light switch, a beam post, a pedestal: see [Stealth](#stealth) |
 | `dinosaurs` | `alien` | dino (13 kinds; params age, coat, saddle), skeleton (a museum mount on a plinth): see [Dinosaurs and companion pets](#dinosaurs-and-companion-pets) |
 | `pets` | `alien` | pet (17 dogs, cats, small pets, a tortoise and birds; params coat, collar, size), gear (16: beds, bowls, a kennel, a cat tree, cages, an aquarium, toys) |
-| `modern` | `modern` (8x16) | furniture: desks, chairs, sofas, beds, kitchens, bathrooms, shop and roof fittings |
+| `modern` | `modern` (8x16) | furniture: desks, cabinets and wardrobes that open, chairs, sofas, beds, kitchens, bathrooms, shop and roof fittings |
 | `walkable` (megablock) | `mega` (8x16) | megablock: arcology, hab_stack, corp_spire, vertical_slum (100-storey towers, built a few storeys at a time) |
 | `megablock` | `neon` / `mega` | shell (the tower from outside, for the cyber city), furniture: server racks, capsules, stalls, clinics, neon |
 | `tomb` | `tomb` (8x16) | pyramid: stepped, smooth, great; tomb: rock_cut, mastaba, sunken (walkable, with traps), outside, furniture |
@@ -2613,7 +2613,7 @@ fieldstone and grass, so a house, its cellar and the dungeon under it share one 
   mantel; a `light` socket at the fire).
 - `furniture`: 21 pieces: a bar counter, a bottle shelf, long and round tables, stools, pews, a
   lectern, an anvil, a forge, a cupboard and a wardrobe (their doors open), a rug, a
-  chandelier, a keg rack, a display counter, a dresser, a workbench, a goods shelf, a grindstone
+  chandelier, a keg rack, a display counter, a dresser (its drawers slide), a workbench, a goods shelf, a grindstone
   (its wheel turns), a quench tub and a cradle (it rocks). Wall pieces have their back on z = 0.
   Rooms also use the dungeon kit's tables, chairs, benches, beds, chests and barrels.
 - `room`: a furnished `tavern`, `cottage`, `shop`, `smithy`, `chapel` or `bedroom`, its door in
@@ -4584,6 +4584,9 @@ arrays = ship.body.arrays()                              # positions, normals, t
   with the way to the halls at the back.
 - `rooms.Interior` puts rooms side by side with doors between, furnishes them by kind, and says where one can stand
   (`floor`, `move`), how to get somewhere (`way`), and who belongs where (`spots`: counters, seats, consoles, beds).
+- What can be moved in a room is known: `inn.solid.loose` has what isn't fixed down, as `(kind, first corner, last, its
+  matrix)`, and `inn.solid.hung` its locker doors, drawers and the lever by each door that's for the lights: `(kind,
+  first, last, matrix, axis, (shut, open), whether it slides, what it's for)`.
 - People do for first person too: `who.within(pose, pitch)` leaves the head off and turns what's over the waist with the
   eyes, and `who.reach(pose, "r", matrix)` puts a hand where it's wanted (on a gun), elbow and all. For hands that a
   player moves, `who.handed("point")` gives the body and each hand apart, its fingers open, round a bar, shut or

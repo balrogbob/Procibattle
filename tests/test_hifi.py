@@ -410,3 +410,32 @@ def test_what_isnt_fixed_to_a_room_is_remembered():
     assert (of[idx] == of[idx[:, :1]]).all()  # no triangle is half one thing's and half another's
     n = Counter(k for k, *_ in inn.solid.loose)
     assert {"cup", "bottle", "chair", "stool", "box", "tin", "pistol", "rifle", "tool"} <= set(n), n
+
+
+def test_what_hangs_in_a_room_says_how_it_moves():
+    """solid.hung: lockers, drawers and the levers for the lights."""
+    from collections import Counter
+
+    from procibattle.hifi import rooms
+    inn = rooms.Interior("league", 4)
+    a, b = inn.room("quarters", 0, 0, 6, 6), inn.room("workshop", 6.4, 0, 12.4, 6)
+    inn.door(a, b)
+    inn.build()
+    got = inn.solid.arrays()
+    p, idx = got["pos"], got["idx"]
+    of = np.full(len(p), -1)
+    n = Counter(h[0] for h in inn.solid.hung)
+    assert n["lever"] == 2 and n["door"] >= 2 and n["drawer"] >= 6, n
+    assert {h[7] for h in inn.solid.hung if h[0] == "lever"} == {a.name, b.name}
+    for i, (kind, first, last, at, axis, (shut, wide), slide, _) in enumerate(inn.solid.hung):
+        assert (of[first:last] == -1).all() and slide == (kind == "drawer")
+        of[first:last] = i
+        assert abs(np.linalg.det(at[:3, :3]) - 1) < 1e-9 and shut == 0.0 != wide
+        if slide:                                        # out into the room, where there's floor to stand on
+            out = at[:3, :3] @ np.asarray(axis, float)
+            front = at[:3, 3] + out * 1.0
+            assert inn.floor(front[0], front[2], 0.05) is not None, (kind, at[:3, 3])
+            assert (p[first:last] + out * wide)[:, 1].min() > -0.01
+    assert (of[idx] == of[idx[:, :1]]).all()             # no triangle is half one thing's and half another's
+    for _, first, last, _ in inn.solid.loose:            # and what's in a drawer is a thing of its own
+        assert (of[first:last] == -1).all()
