@@ -137,7 +137,8 @@ def test_creatures():
     shy, bold = min(kinds, key=lambda s: s.bold), max(kinds, key=lambda s: s.bold)
     a = w._beast(shy, w.put(w.up, 0.0, -12.0))
     face(w, ds.add(a.p, w.up, shy.size * 0.5 + a.lift))
-    got = go(w, 1.5, scan=True)
+    w.step(1 / 60, scan=True)                       # (one press will do)
+    got = go(w, 1.5)
     assert any(e[0] == "species" for e in got) and shy.key in u.you.found
     a.mode, a.t, far = "flee", 5.0, math.dist(a.p, w.p)
     go(w, 3)
