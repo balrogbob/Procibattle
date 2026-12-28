@@ -50,6 +50,17 @@ class ViewmodelTests(unittest.TestCase):
                         got, want = f.parts[arm].offset, apply(f.world_matrix(hand), wrist)
                         self.assertTrue(all(abs(a - b) < 1e-9 for a, b in zip(got, want)), (v, name, k, arm))
 
+    def test_fists_say_how_they_lie(self):
+        """For finer hands in their place: the handle's middle, in the part that holds it."""
+        for a in ASSETS:
+            m = a.build(a.variants[0], 1)
+            fists = m.meta["fists"]
+            self.assertEqual(set(fists), {n for n in m.parts if n.startswith("hand_")}, a.id)
+            for n, at in fists.items():
+                lo, hi = m.parts[n].mesh.bounds()
+                p = [row[3] for row in at[:3]]
+                self.assertTrue(all(b - 0.02 < q < c + 0.02 for b, q, c in zip(lo, p, hi)), (a.id, n, lo, p, hi))
+
     def test_clips(self):
         expect = {"gun": {"fire", "reload", "aim"}, "bow": {"fire"}, "melee": {"attack", "attack_heavy", "block"},
                   "magic": {"cast"}, "fists": {"attack", "attack_heavy", "block"}}

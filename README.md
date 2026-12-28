@@ -2525,6 +2525,8 @@ The parts are `root` (sway and bob), then `weapon`, which holds `hand_r`, `hand_
 fire rate and magazine size from `rpg`. Blades and tools have a `tip` socket, magic has a
 `focus` socket where spells leave, and the torch and lantern have a `light` socket. `skin` and
 `sleeve` are parameters; plate, chainmail and tech-suit sleeves come with gloves.
+`meta["fists"]` has a 4x4 matrix for each hand, in its part: the middle of what it holds, +Y along
+the handle and +Z ahead over the knuckles, to put finer hands (`hifi.hands`) in their place.
 
 ![clips](docs/fps_clips.png)
 
