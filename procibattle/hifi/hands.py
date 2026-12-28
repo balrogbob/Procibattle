@@ -12,7 +12,7 @@ import functools
 import numpy as np
 
 from . import controls
-from .geo import Solid, sides
+from .geo import Solid, place, sides
 from .sculpt import Field
 
 SHAPES = ("rest", "open", "hold", "fist", "point")
@@ -109,7 +109,7 @@ def _nail(s, f, a, b, back, wide, look, claw=False):
     s.add(q, nor, look, idx, tint=np.clip(tint, 0, 1))
 
 
-def _bare(shape, look, fingers, fat, step):
+def _bare(shape, look, fingers, fat, step, sleeve):
     rows, thumb = joints(shape, fingers)
     f = _field(rows, thumb, fat)
     m = f.mesh(step)
@@ -160,23 +160,48 @@ def _bare(shape, look, fingers, fat, step):
         _nail(s, f, j[2], j[3], -_palm(j), r * fat * 1.32, nail, claw)
     out = np.cross(thumb[3] - thumb[2], (1.0, 0.0, 0.0))  # (a thumb's faces up and out)
     _nail(s, f, thumb[2], thumb[3], out if out[1] > 0 else -out, 0.0088 * fat * 1.45, nail, claw)
+    if sleeve is not None:                               # a cuff, and as much of an arm as there is
+        cuff = place(WRIST + (0.0, -0.001, -0.014), pitch=-90)
+        s.lathe([(0.0275, 0.002), (0.0325, 0.0), (0.0345, 0.004), (0.0345, 0.022), (0.0330, 0.025), (0.0360, 0.060),
+                 (0.0385, 0.125), (0.0350, 0.126), (0.0, 0.126)], ("cloth", tuple(sleeve)), 28, cuff,
+                squash=(0.88, 1.0))
     return s.arrays()
 
 
 @functools.lru_cache(64)
-def make(shape="rest", wear="skin", colour=(0.85, 0.65, 0.52), fingers=4, fat=1.0, step=0.0034):
+def make(shape="rest", wear="skin", colour=(0.85, 0.65, 0.52), fingers=4, fat=1.0, step=0.0034, sleeve=None):
     """A right hand, as arrays(). wear: one of WEARS, in a colour. fingers: 4 or 3, and a thumb. step: how fine
-    (metres). The same arrays each time for the same words: copy what you change."""
+    (metres); sleeve: a colour, for a hand with no arm. The same arrays each time for the same words: copy what you
+    change."""
     if wear not in WEARS:
         raise ValueError(f"no hand in {wear!r}: use one of {', '.join(WEARS)}")
     if shape not in SHAPES:
         raise ValueError(f"no shape {shape!r} for a hand: use one of {', '.join(SHAPES)}")
     if wear in ("skin", "shell"):
-        return _bare(shape, (wear, tuple(colour)), fingers, fat, step)
+        return _bare(shape, (wear, tuple(colour)), fingers, fat, step, sleeve)
     grey = float(np.mean(colour))
     trim = tuple(min(1.0, 0.72 * grey + c) for c in ((0.17, 0.18, 0.20) if grey < 0.4 else (0.02, 0.03, 0.05)))
     return controls.hand.__wrapped__(shape, tuple(colour), trim, None, step, joints(shape),
-                                     1.16 if wear == "suit" else 1.0, False, "metal" if wear == "metal" else "cloth")
+                                     1.16 if wear == "suit" else 1.0, sleeve is not None,
+                                     "metal" if wear == "metal" else "cloth")
+
+
+_SLEEVES = {"brown": (0.30, 0.21, 0.13), "navy": (0.10, 0.13, 0.24), "olive": (0.24, 0.26, 0.14),
+            "maroon": (0.30, 0.08, 0.09), "grey": (0.36, 0.36, 0.37), "camo": (0.24, 0.27, 0.17),
+            "denim": (0.18, 0.26, 0.40), "leather": (0.33, 0.20, 0.11)}
+
+
+def like(skin, sleeve="cloth_brown"):
+    """make()'s wear, colour and sleeve for hands like a character's or an fps/ model's, from the names of their
+    skin and sleeves: ("skin_tan", "cloth_navy")."""
+    glove = {"plate": ("metal", (0.55, 0.57, 0.60)), "chainmail": ("glove", (0.24, 0.16, 0.11)),
+             "tech_suit": ("glove", (0.14, 0.15, 0.17))}.get(sleeve)
+    if glove:
+        return dict(wear=glove[0], colour=glove[1], sleeve=glove[1])
+    from ..folktex import C
+    colour = tuple(round(c / 255.0, 3) for c in C.get(skin, C["skin_tan"]))
+    cloth = next((c for n, c in _SLEEVES.items() if n in sleeve), (0.3, 0.3, 0.3))
+    return dict(wear="skin", colour=colour, sleeve=cloth)
 
 
 def on(person, side, shape="rest"):

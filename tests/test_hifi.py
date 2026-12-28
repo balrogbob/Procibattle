@@ -395,10 +395,23 @@ def test_hands_to_look_at_closely(wear):
         a = hands.make("hold", wear, (0.5, 0.35, 0.26), fingers, step=0.0045)["pos"]
         near = np.hypot(a[:, 0], a[:, 2])[np.abs(a[:, 1]) < 0.03]
         assert 0.008 < near.min() < 0.024
+    long = hands.make("open", wear, (0.5, 0.35, 0.26), fingers, step=0.0045, sleeve=(0.2, 0.2, 0.3))
+    assert long["pos"][:, 2].min() < hands.make("open", wear, (0.5, 0.35, 0.26), fingers, step=0.0045)["pos"].min(0)[2]
     with pytest.raises(ValueError, match="no shape"):
         hands.make("spoon", wear)
     with pytest.raises(ValueError, match="no hand in"):
         hands.make("open", "jam")
+
+
+def test_hands_like_a_first_person_model():
+    from procibattle.kits import viewmodels
+    seen = set()
+    for skin in viewmodels.SKINS:
+        for sleeve in viewmodels.SLEEVES:
+            how = hands.like(skin, sleeve)
+            assert how["wear"] in hands.WEARS and all(0 <= c <= 1 for c in (*how["colour"], *how["sleeve"]))
+            seen.add((how["wear"], how["colour"]))
+    assert len(seen) == len(viewmodels.SKINS) + 3
 
 
 @pytest.mark.parametrize("who", ["human/civilian", "human/suit", "aumbrel/crew", "grown/guard", "human*cyborg/crew"])
