@@ -240,6 +240,9 @@ def test_aboard(style):
         assert deck.screens == (deepspace.CLASSES[kind]["long"] > 180)
         walkable(deck, deck.way_out)
         assert [s.what for s in deck.spots].count("helm") == 1
+        helm = next(s for s in deck.spots if s.what == "helm").at  # (and the pilot's eye is over that chair)
+        eye = np.linalg.inv(deck.frame) @ (*deck.eye, 1.0)
+        assert np.allclose(eye[[0, 2]], (helm[0], helm[2])) and 1.2 < eye[1] - helm[1] < 1.6, kind
 
 
 def test_tools_and_mistakes():
