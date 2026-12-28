@@ -306,3 +306,34 @@ def test_things_afield():
         assert len(afield.make("wall", style["style"]))
     assert "cave" in afield.SITES
     assert not set(O.SITES) - set(afield.SITES) - {"homestead", "vein"}
+
+
+@pytest.mark.parametrize("n", (0, 1))
+def test_nobody_walks_through_a_building(n):
+    """Folk go round what's in their way, strolling or running from you."""
+    u, town, w = land(3, n)
+    folk = [m for m in w.mobs.values() if m.kind == "folk"]
+
+    def inside(m):
+        return math.dist(w._outside(m.p, -0.2), m.p) > 0.05
+
+    houses = [b for b in w.layout(town).places if b.kind in O.OPEN]
+    assert houses and all(math.dist(w._outside(w.put(town.way, *b.at)), w.put(town.way, *b.at)) > 2 for b in houses)
+    for _ in range(300):
+        w.step(0.05)
+        assert not any(inside(m) for m in folk)
+    # straight at the back of a house, from the front of it
+    m, b = folk[0], max(houses, key=lambda b: math.hypot(*b.at))
+    far = math.hypot(*b.at)
+    on = [b.at[i] / far for i in (0, 1)]
+    m.p = w._outside(w.put(town.way, *(b.at[i] - on[i] * b.r for i in (0, 1))))
+    w.p = w.put(town.way, *(b.at[i] - on[i] * (b.r + 8) for i in (0, 1)))
+    began, gone = m.p, 0.0
+    for _ in range(240):
+        for o in folk:
+            o.mode, o.t = "flee", 9.0
+        was = m.p
+        w.step(0.05)
+        gone += math.dist(was, m.p)
+        assert not any(inside(o) for o in folk)
+    assert gone > 40 and math.dist(began, m.p) > b.r  # (it kept running, and got past)
