@@ -343,3 +343,49 @@ def test_a_battlefield():
     assert town.hull - left > slow * 3 > 0
     u = U.Universe.from_dict(json.loads(json.dumps(u.to_dict())))
     assert O.Outland(u, w.body, at=at)._craters() == w._craters()
+
+
+def test_with_a_stick_for_the_legs_and_one_for_the_body():
+    """The body turns without the legs, the legs take it all round, and each side's weapons fire by themselves."""
+    _, _, w = land()
+    seat(w, "heavy")
+    clear(w)
+    way = w.hips
+    w.legs = 0.0
+    go(w, 1.0, look=(0.02, 0.0), move=(0.0, 1.0), run=True)                      # turned right, and straight on
+    assert ds.dot(way, w.hips) > 0.9999 and w.twist == pytest.approx(-0.6, abs=0.01)
+    assert ds.dot(ds.unit(w.vel), w.hips) > 0.99 and w.speed > 3.0
+    was = w.twist
+    w.legs = 1.0
+    go(w, 0.5)
+    right = ds.cross(way, w.up)
+    assert ds.dot(w.hips, right) == pytest.approx(math.sin(0.5 * M.spec("heavy").turn), abs=0.03)
+    assert w.twist == pytest.approx(was, abs=0.02)                                  # (the body's gone with them)
+    w.legs = 0.0
+    assert w.arsenal() == ["", "arms", "chest", "shoulders"]
+
+    def fired(sides, armed=""):
+        w.cool.clear()
+        w.kicks.clear()
+        w.sides, w.armed = sides, armed
+        w.step(1 / 30)
+        w.sides = False, False
+        return {k for k, v in w.kicks.items() if v > 0}
+    assert fired((True, False)) == {"shoulder.l", "chest"} and fired((False, True)) == {"shoulder.r", "hand.r", "chest"}
+    assert fired((True, True), "shoulders") == {"shoulder.l", "shoulder.r"} and fired((True, False), "arms") == set()
+    w.legs = None
+    assert fired((True, True)) == set()                                             # (then it's the buttons' to say)
+
+
+def test_marking_whoever_comes_at_you():
+    _, _, w = land()
+    seat(w, "heavy")
+    clear(w)
+    assert w.mark_next() is None and w.mark_at() is None
+    a, b, c = (w.add_mech("light", "reavers", w.put_flat(w.up, x, y)) for x, y in ((0, 200), (160, 0), (-160, 0)))
+    face(w, w.mobs[b.id].p)
+    seen = [w.mark_next().id for _ in range(4)]
+    assert seen[0] == b.id and set(seen[:3]) == {a.id, b.id, c.id} and seen[3] == b.id
+    assert math.dist(w.mark_at(), b.p) == pytest.approx(b.size / 2, abs=0.1)
+    b.mode = "down"
+    assert w.mark_at() is None and w.marked == 0

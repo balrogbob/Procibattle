@@ -89,3 +89,19 @@ def test_mistakes():
     for f in (C.make, C.hand, C.mark):
         with pytest.raises(ValueError, match="use one of"):
             f("spoon")
+
+
+def test_a_cars_wheel_and_whats_round_its_driver():
+    c, a = C.make("rim"), C.cabin("league")
+    turned = c.at({"steer": 0.5})["rim"]
+    left, right = ((turned @ np.array([*g[1], 1.0]))[:3] for g in sorted(c.grips, key=lambda g: -g[1][0]))
+    assert left[1] > 0.05 > -0.05 > right[1]                                    # clockwise is right (+X's to the left)
+    assert _outward(a) > 0.97 and 1000 < len(a["idx"]) < 9000
+    p = a["pos"]
+    assert np.linalg.norm(p, axis=1).min() > 0.16                               # room for a head
+    ahead = p[(np.abs(p[:, 0]) < 0.45) & (p[:, 2] > 0.3)]
+    assert ahead[ahead[:, 1] < 0.1][:, 1].max() < -0.17                         # and the road to be seen
+    rim = np.array([(C.WHEEL_AT @ np.array([C.RIM * math.cos(t), C.RIM * math.sin(t), 0, 1.0]))[:3]
+                    for t in np.linspace(0, 6.28, 24)])
+    near = np.linalg.norm(p[:, None] - rim[None], axis=2).min()
+    assert near > 0.05                                                          # and round the wheel for hands
