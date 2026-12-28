@@ -7,6 +7,7 @@ import pytest
 from procibattle import deepspace, designing, mechs, prototypes
 from procibattle.hifi import geo, habitat, hulls, hands, people, rooms, stations, surfaces, wild
 from procibattle.hifi import mechs as machines
+from procibattle.hifi.geo import place
 from procibattle.universe import FACTIONS
 
 
@@ -233,6 +234,15 @@ def test_buildings_and_towns(style):
                 assert p.kind == "pad" or max(kind_fits.size) / 2 < p.r * 1.05, (p.kind, kind_fits.size, p.r)
 
 
+def seen_from_the_seat(back, dials):
+    """Two screens before the pilot (+X to the left, +Z ahead), either side of what's steered with, and facing them."""
+    assert len(dials) == 2
+    for (m, wide, high), side in zip(dials, (1, -1)):
+        x, y, z = (back @ m)[:3, 3]
+        assert 0.3 < x * side < 0.5 and -0.6 < y < -0.3 and 0.7 < z < 1.2 and wide > 0.24 and high > 0.2, (x, y, z)
+        assert (back @ m)[:3, 2] @ (x, y, z) < -0.8 * np.linalg.norm((x, y, z))
+
+
 @pytest.mark.parametrize("style", ["league", "cut"])
 def test_aboard(style):
     for kind in hulls.KINDS:
@@ -243,6 +253,13 @@ def test_aboard(style):
         helm = next(s for s in deck.spots if s.what == "helm").at  # (and the pilot's eye is over that chair)
         eye = np.linalg.inv(deck.frame) @ (*deck.eye, 1.0)
         assert np.allclose(eye[[0, 2]], (helm[0], helm[2])) and 1.2 < eye[1] - helm[1] < 1.6, kind
+        seen_from_the_seat(np.linalg.inv(place(eye[:3], yaw=180)), deck.dials)
+
+
+def test_a_pilots_own_screens_under_the_glass():
+    for style in ("league", "grown"):
+        s = hulls.make("fighter", style, 0, 0.2)
+        seen_from_the_seat(np.linalg.inv(place(s.eye)), s.dials)
 
 
 def test_tools_and_mistakes():
