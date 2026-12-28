@@ -66,6 +66,7 @@ class Solid:
     def __init__(self):
         self.parts, self.n = [], 0
         self.loose = []  # what could be picked up: (kind, its first corner, one past its last, its 4x4 matrix)
+        self.hung = []  # doors, drawers and levers: (those four, its axis, its ends, whether it slides, what it's for)
 
     def __len__(self):
         """How many triangles."""
@@ -320,12 +321,20 @@ class Solid:
         if not flip:  # (what's been mirrored can't be put back as it was)
             m = np.eye(4) if matrix is None else np.asarray(matrix, float)
             self.loose += [(kind, a + start, b + start, m @ at) for kind, a, b, at in other.loose]
+            self.hung += [(kind, a + start, b + start, m @ at, *how) for kind, a, b, at, *how in other.hung]
         self.n += other.n
         return self
 
     def lay(self, kind, other, matrix=None):
         """merge(), of something that isn't fixed there: `loose` remembers it."""
         self.loose.append((kind, self.n, self.n + other.n, np.eye(4) if matrix is None else np.asarray(matrix, float)))
+        return self.merge(other, matrix)
+
+    def hang(self, kind, other, matrix, axis=(0, 1, 0), ends=(0.0, 1.8), slide=False, what=""):
+        """merge(), of something that moves where it is: `hung` remembers it. kind: "door", "drawer" or "lever"; axis:
+        what it turns on, or slides along, in its own axes; ends: radians or metres from how it's put in."""
+        self.hung.append((kind, self.n, self.n + other.n, np.asarray(matrix, float), tuple(axis), tuple(ends), slide,
+                          what))
         return self.merge(other, matrix)
 
     def mirrored(self):
