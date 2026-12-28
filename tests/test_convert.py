@@ -362,3 +362,18 @@ def test_it_registers_and_exports_like_the_kits(tmp_path):
         made.forget()
     with pytest.raises(ValueError):
         registry.get("mine/arm")
+
+
+def test_the_command_line(tmp_path, capsys):
+    from procibattle.__main__ import main
+    _arm(tmp_path / "Long Arm.glb")
+    (tmp_path / "bad.fbx").write_bytes(b"Kaydara FBX Binary  \0")
+    main(["convert", str(tmp_path / "Long Arm.glb"), "--height", "2", "--colours"])
+    assert "nearness" in capsys.readouterr().out
+    m = made.load(str(tmp_path / "long_arm.py"))
+    lo, hi = m.bounds()
+    assert abs(hi[1] - lo[1] - 2) < 1e-3
+    main(["convert", str(tmp_path / "Long Arm.glb"), "-o", str(tmp_path / "out")])
+    assert (tmp_path / "out" / "long_arm.py").exists()
+    with pytest.raises(SystemExit, match="Blender"):
+        main(["convert", str(tmp_path / "bad.fbx")])

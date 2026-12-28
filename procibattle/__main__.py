@@ -1301,8 +1301,8 @@ def cmd_convert(args):
     from . import convert, modelin
 
     for path in args.models:
-        out = args.output or None
-        if out and (len(args.models) > 1 or os.path.isdir(out) or not out.endswith(".py")):
+        out = args.output or os.path.dirname(path)
+        if len(args.models) > 1 or os.path.isdir(out) or not out.endswith(".py"):
             out = os.path.join(out, convert.file_name(path))
         try:
             print(convert.convert(path, out, args.name or None, args.height or None, args.scale, args.up, args.place,

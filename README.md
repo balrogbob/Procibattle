@@ -49,6 +49,7 @@ royalty-free. See [License](#license).
 | [Recipes](#recipes) | `recipe` | your own assets: a pack asset plus added assets, primitives and edits, saved as JSON in `recipes/`; a new seed varies every part | stdlib |
 | [GUI](#gui) | `gui` | a local web page: browse every kit, tune seeds and params with a live 3D preview and its animations, build recipes from parts and primitives, make asset packs | stdlib + bundled three.js |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
+| [Models from other programs](#models-from-other-programs) | `convert`, `made`, `modelin`, `shapefit` | a `.glb`, `.gltf` or `.obj` made into Python that builds it, to read and change | numpy |
 | [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
 
@@ -845,6 +846,36 @@ python -m procibattle kit --kits forest --assets patch --variants clearing --par
 ```
 
 ![a swamp and a dune field in the flat style](docs/wilds_flat.png)
+
+### Models from other programs
+
+`convert` makes a program of a `.glb`, `.gltf` or `.obj`: Python that builds the model, to read, change and use like the
+kits' own.
+
+```sh
+python -m procibattle convert chair.glb --height 0.9     # writes chair.py, and says how near it came
+python chair.py out.glb                                  # builds it, as a .glb again (or shows it, with Andopy)
+```
+
+```
+stranger.py: 18 parts, 1740 triangles
+  found: box 10, ball 10, cylinder 3, flat 2, lathe 2; 1126 triangles are in points of their own
+  size: 0.411 x 2 x 0.463 m (across, up, along)
+  nearness: within 0.0036% of its size everywhere, 0.00023% on average
+  clips: idle, walk, run, attack, hit, die
+```
+
+- **Shapes.** Boxes, cylinders, lathes, balls and prisms (`shapefit`) are written as calls with their sizes, places and
+  colours; the same thing many times over becomes a loop. What is none of these stays as points, packed into a text.
+- **Parts, skins and clips.** Nodes that move are parts with joints; soft skins keep two bones a point; clips are keyframes
+  in degrees. Common names ("Rig|Walking") become the kits' own (`walk`).
+- **Colours and pictures.** A picture that is only a palette becomes colours. Others are cut to the piece that's used and
+  packed, at 256 pixels a side at most (`--detail`); `--colours` does without them.
+- **Not kept:** face morphs, clips that change a part's size, glow pictures, see-through blending, compressed (Draco,
+  meshopt) files and `.fbx`: export those as a plain `.glb` first. The report notes what was left out.
+
+`made` is what such a file is written with, and good for writing one by hand: its docstring has an example.
+`made.register("chair.py")` puts it in the registry as `mine/chair`.
 
 ### Coast and underwater
 

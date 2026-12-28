@@ -61,14 +61,14 @@ class Report:
 
 def convert(path, out=None, name=None, height=None, scale=1.0, up="y", place=False, pictures=True, most=MOST,
             detail=made.PICTURE):
-    """Writes out (default: beside the model, with .py for its ending) and returns a Report.
+    """Writes out (default: beside the model: chair.py for Chair.glb) and returns a Report.
 
     height: metres it should be; or scale. up: "z" for a model that lies on its back. place: keep it where it is in the
     file, instead of standing it on the floor in the middle. pictures: False makes colours of them: fewer, plainer and
     easier to change. most: triangles; more are thinned out. detail: pixels a side of a picture, at most (bigger ones make
     a longer file: 256 is some 40 KB of text)."""
     scene = modelin.read(path)
-    out = out or os.path.splitext(path)[0] + ".py"
+    out = out or os.path.join(os.path.dirname(path), file_name(path))
     if os.path.abspath(out) == os.path.abspath(path):
         raise ValueError("that would write over the model")
     name = made.Made(name or os.path.splitext(os.path.basename(path))[0], {}).name
