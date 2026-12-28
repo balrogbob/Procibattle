@@ -77,8 +77,8 @@ def _palm(j):
     return side / np.linalg.norm(side)
 
 
-def _nail(s, f, a, b, back, wide, look, claw=False):
-    """A nail on the end of a finger from a to b: a sheet that lies on what's under it."""
+def _nail(s, f, curl, a, b, back, wide, look, claw=False):
+    """A nail on the end of a finger from a to b: a sheet that lies on what's under it, and is bent as that is."""
     way = (b - a) / np.linalg.norm(b - a)
     back = back - way * (back @ way)
     back = back / np.linalg.norm(back)
@@ -106,11 +106,14 @@ def _nail(s, f, a, b, back, wide, look, claw=False):
     if not claw:                                         # paler where it ends, and where it grows
         end = np.clip((v.reshape(-1) - 0.74) * 8, 0, 1) + 0.6 * np.clip((-0.72 - v.reshape(-1)) * 5, 0, 1)
         tint = tint + (np.minimum(tint * 0.5 + 0.42, 0.95) - tint) * end[:, None] * 0.8
+    q, nor = curl.bend(q, nor)
     s.add(q, nor, look, idx, tint=np.clip(tint, 0, 1))
 
 
 def _bare(shape, look, fingers, fat, step, sleeve):
     rows, thumb = joints(shape, fingers)
+    made, curl = _field(rows, thumb, fat), controls.Curl([j for j, _ in rows], thumb, [r * fat for _, r in rows])
+    rows, thumb = [(j, r) for j, (_, r) in zip(curl.rows, rows)], curl.thumb       # (straight, to begin with)
     f = _field(rows, thumb, fat)
     m = f.mesh(step)
     p, n = m["pos"], m["nor"]
@@ -123,8 +126,6 @@ def _bare(shape, look, fingers, fat, step, sleeve):
     dark = float(np.clip(1.25 - base.mean() * 1.3, 0.0, 1.0))    # (a dark skin's palm is much lighter than its back)
     red = base * (1.03, 0.80, 0.76)
     palm = np.clip(n[:, 0:1] * 1.6 + 0.1, 0, 1) * np.clip((p[:, 2:3] - WRIST[2] + 0.004) / 0.02, 0, 1)
-    if shape in ("fist", "hold"):                        # (it's the inside of the fingers, whichever way that is now)
-        palm = palm * 0.5
     pale = np.minimum(base * (1.0 + 0.55 * dark) + (0.05 + 0.10 * dark), 0.95) * (1.0, 0.90, 0.86)
     tint += (pale - tint) * palm * 0.6
     for i, (j, r) in enumerate([*rows, ([thumb[0], *thumb[1:]], 0.0105)]):
@@ -142,24 +143,24 @@ def _bare(shape, look, fingers, fat, step, sleeve):
                 fold = np.exp(-(along / (r * 0.13))**2)[:, None] * near(a + soft * r, r * 1.1)
                 tint *= 1.0 - 0.26 * fold
         tint += (red - tint) * near(j[3] + soft * r * 0.5, r * 1.2) * 0.45
-    if shape in ("open", "rest", "point"):               # the lines of its palm
-        for a, b in (((0, 0.026, 0.004), (0, -0.026, -0.004)), ((0, 0.026, -0.008), (0, -0.016, -0.036)),
-                     ((0, 0.018, -0.016), (0, 0.000, -0.064))):
-            a, b = np.array(a, float), np.array(b, float)
-            flat = p * (0.0, 1.0, 1.0)
-            t = np.clip((flat - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
-            q = flat - a - t[:, None] * (b - a)
-            far = np.linalg.norm(q + np.array([0, 1, 0.4]) * (0.004 * np.sin(t * 3.1))[:, None], axis=1)
-            tint *= 1.0 - 0.22 * (np.exp(-(far / 0.0010)**2) * np.clip(n[:, 0] * 2 - 0.4, 0, 1))[:, None]
-    q, n, uv, idx, light, tint = sides(p, n, m["idx"], m["open"], np.clip(tint, 0, 1))
-    s = Solid().add(q, n, look, idx, uv * (PORES if look[0] == "skin" else 1.0), light, tint)
+    for a, b in (((0, 0.026, 0.004), (0, -0.026, -0.004)), ((0, 0.026, -0.008), (0, -0.016, -0.036)),
+                 ((0, 0.018, -0.016), (0, 0.000, -0.064))):                    # the lines of its palm
+        a, b = np.array(a, float), np.array(b, float)
+        flat = p * (0.0, 1.0, 1.0)
+        t = np.clip((flat - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+        q = flat - a - t[:, None] * (b - a)
+        far = np.linalg.norm(q + np.array([0, 1, 0.4]) * (0.004 * np.sin(t * 3.1))[:, None], axis=1)
+        tint *= 1.0 - 0.22 * (np.exp(-(far / 0.0010)**2) * np.clip(n[:, 0] * 2 - 0.4, 0, 1))[:, None]
+    q, n, uv, idx, tint = sides(p, n, m["idx"], np.clip(tint, 0, 1))
+    q, n = curl.bend(q, n)
+    s = Solid().add(q, n, look, idx, uv * (PORES if look[0] == "skin" else 1.0), controls.shade(made, q, n), tint)
     claw = look[0] == "shell"
     pink = np.minimum(base * (0.82, 0.70, 0.70) + (0.27, 0.22, 0.20), 0.97)
     nail = ("shell", tuple(base * 0.35)) if claw else ("paint", tuple(pink))
     for j, r in rows:
-        _nail(s, f, j[2], j[3], -_palm(j), r * fat * 1.32, nail, claw)
+        _nail(s, f, curl, j[2], j[3], -_palm(j), r * fat * 1.32, nail, claw)
     out = np.cross(thumb[3] - thumb[2], (1.0, 0.0, 0.0))  # (a thumb's faces up and out)
-    _nail(s, f, thumb[2], thumb[3], out if out[1] > 0 else -out, 0.0088 * fat * 1.45, nail, claw)
+    _nail(s, f, curl, thumb[2], thumb[3], out if out[1] > 0 else -out, 0.0088 * fat * 1.45, nail, claw)
     if sleeve is not None:                               # a cuff, and as much of an arm as there is
         cuff = place(WRIST + (0.0, -0.001, -0.014), pitch=-90)
         s.lathe([(0.0275, 0.002), (0.0325, 0.0), (0.0345, 0.004), (0.0345, 0.022), (0.0330, 0.025), (0.0360, 0.060),
