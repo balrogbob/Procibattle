@@ -7451,6 +7451,29 @@ for e in w.pop_events(): ...                # shot, burst, dead, built, made, le
 ![building sites, wrecks, ore and obstacles](docs/warfront_rest.png)
 ![battlefields](docs/warfront_fields.png)
 
+## Cliffs to climb
+
+`procibattle.crag` makes a cliff to be climbed by hand, out of cubes a sixteenth of a metre across: the rock, ledges to
+rest on, a way up it that can be climbed, more holds beside that, and crystals off the way. Nothing in it is drawn, but
+the mesh it gives is ready to be. Game Maker's climbing games are played on them.
+
+```python
+from procibattle import crag
+c = crag.Crag({"seed": 4, "grade": 2, "rock": "sandstone", "tall": 18})   # crag.PLAN has all there is to say
+c.solid, c.stuff                            # [x, y, z] cubes, and what each is: a colour of crag.ROCKS
+c.mesh()                                    # all of it as one mesh, faces alike made one: pos, nor, rock, idx
+c.air(sun=(0.3, 0.8, 0.5))                  # how open each place is to the sky, and to the sun, for the light
+c.grip((0.3, 1.7, 0.1))                     # what a hand there could hold, and for how long; or None
+c.climb()                                   # how high a chain of holds in reach of each other goes (c.top: all the way)
+plan = c.plan()                             # what the seed made of it, to change by hand: holds, ledges, bumps, crystals
+crag.problems(plan)                         # what's wrong with one, in words
+```
+
+What can be held is worked out from the cubes: a lip two of them deep, or a crack a hand goes into. So a ledge or a
+broken corner does as well as a hold, and a hold that's put where the rock buries it doesn't. There are five rocks
+(granite, sandstone in beds, limestone, basalt in columns, ice) and five grades, from gentle to fierce.
+`crag.greedy(cubes)` is the mesher by itself, for any box of voxels.
+
 ## Stealth
 
 `procibattle.stealth` is a sneaking game's rules with nothing drawn: one of the walkable venues at night with side
