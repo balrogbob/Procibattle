@@ -1,4 +1,5 @@
-"""Corridors: for levels that are more way than room. The long ones run on from chunk to chunk along x; others cross them.
+"""Corridors: for levels that are more way than room. The long ones run on from chunk to chunk along x; others cross
+them.
 
     edge(level, e, rng, wide)               # an edge's openings: mostly in line with those of its row
     lay(p, rng, wide)                       # carves what joins them; p.data["ways"] says where: (x0, z0, x1, z1, axis)
@@ -96,8 +97,9 @@ def doors(p, rng, chance=1.0):
         if rng.random() < chance:
             cells = [(x, z) for x in range(gap[0], gap[2]) for z in range(gap[1], gap[3])]
             for x, z in cells:
-                p.shut[x, z] = True
-            p.spot("room_door", (gap[0] + gap[2]) / 2 * c, 0.0, (gap[1] + gap[3]) / 2 * c, math.atan2(-dx, -dz), cells=cells)
+                p.shut[x, z] = p.blind[x, z] = True
+            p.spot("room_door", (gap[0] + gap[2]) / 2 * c, 0.0, (gap[1] + gap[3]) / 2 * c, math.atan2(-dx, -dz),
+                   cells=cells)
 
 
 def lamps(p, every, off=0):

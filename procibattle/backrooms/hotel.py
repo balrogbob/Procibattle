@@ -96,7 +96,8 @@ class Hotel(Level):
         cells = []
         for a in (-1, 0, 1):
             for b in range(3):
-                i, j = (mid + a, (z1 - 1 - b) if dz > 0 else z0 + b) if dz else ((x1 - 1 - b) if dx > 0 else x0 + b, mid + a)
+                i, j = (mid + a, (z1 - 1 - b) if dz > 0 else z0 + b) if dz else ((x1 - 1 - b) if dx > 0 else x0 + b,
+                                                                                 mid + a)
                 cells.append((i, j))
         for i, j in cells:
             p.low[i, j] = True
@@ -121,8 +122,10 @@ class Hotel(Level):
             a = k * math.pi / 3
             p.lamp(mx + 0.8 * math.cos(a), 3.4, mz + 0.8 * math.sin(a), (1.3, 0.97, 0.56), 11.0)
         self.floor_mark(p, "rug", mx, mz, 6.6)
-        for i, j in ((x0 + 1, z0 + 1), (x1 - 2, z0 + 1), (x0 + 1, z1 - 2), (x1 - 2, z1 - 2), (x0 + 7, z0 + 4), (x1 - 8, z1 - 5)):
-            if p.what[i, j] == OPEN and not any(q[0] - 1 <= i < q[2] + 1 and q[1] - 1 <= j < q[3] + 1 for q in p.data["ways"]):
+        for i, j in ((x0 + 1, z0 + 1), (x1 - 2, z0 + 1), (x0 + 1, z1 - 2), (x1 - 2, z1 - 2), (x0 + 7, z0 + 4),
+                     (x1 - 8, z1 - 5)):
+            if p.what[i, j] == OPEN and not any(q[0] - 1 <= i < q[2] + 1 and q[1] - 1 <= j < q[3] + 1
+                                                for q in p.data["ways"]):
                 p.low[i, j] = True
                 p.data["palms"].append((*p.middle(i, j), float(rng.uniform(0, 6)), float(rng.uniform(1.7, 2.3))))
         for i, j, yaw in ((x0 + 8, z0 + 11, math.pi / 2), (x1 - 9, z0 + 11, -math.pi / 2), (x0 + 11, z0 + 8, 0.0)):
@@ -139,7 +142,8 @@ class Hotel(Level):
                 p.data["furniture"].append(("painting", a + dx * c / 2, b + dz * c / 2, math.atan2(-dx, -dz)))
 
     def fixture(self, p, rng, what, x, z, dx, dz):
-        if p.data["lobby"] and what in ("front", "bell"):    # against the lobby's own wall, where there's room before it
+        # against the lobby's own wall, where there's room before it
+        if p.data["lobby"] and what in ("front", "bell"):
             ahead = lambda w: all(p.free(w[0] - w[2] * k, w[1] - w[3] * k) for k in range(6))
             spots = [w for w in p.walls(1, 4.0) if ahead(w)] or p.walls(1, 4.0)
             if spots:
@@ -182,13 +186,15 @@ class Hotel(Level):
         for k in range(n):                               # panels of red silk, but where there's a door
             t = (k + 0.5) * run["long"] / n
             x, z = run["x"] + ux * t, run["z"] + uz * t
-            if any(abs((q[0] - x) * ux + (q[1] - z) * uz) < 1.05 and abs((q[0] - x) * run["nx"] + (q[1] - z) * run["nz"]) < c
+            if any(abs((q[0] - x) * ux + (q[1] - z) * uz) < 1.05
+                   and abs((q[0] - x) * run["nx"] + (q[1] - z) * run["nz"]) < c
                    for q in taken):
                 continue
             wide = min(0.92, run["long"] / n - 0.22)
             m = m0 @ place((t, 0, 0))
             things.on(s, m, 0, 1.42, 0.010, wide, 1.80, "red_silk", fit=False)
-            for a, b, u, v in ((0, 0.51, wide + 0.05, 0.05), (0, 2.33, wide + 0.05, 0.05), (-wide / 2, 1.42, 0.05, 1.86),
+            for a, b, u, v in ((0, 0.51, wide + 0.05, 0.05), (0, 2.33, wide + 0.05, 0.05),
+                               (-wide / 2, 1.42, 0.05, 1.86),
                                (wide / 2, 1.42, 0.05, 1.86)):
                 s.box((a, b, 0.012), (u, v, 0.024), "cream", CREAM, matrix=m, faces="lrudf")
 
@@ -243,15 +249,18 @@ class Hotel(Level):
             s.box(((x0 + x1) / 2, y - 0.24, z * c), (x1 - x0, 0.48, 0.55), "painted", faces="dbf")
         for x in np.arange(x0 + 0.6, x1, 0.95):
             s.box((x, y - 0.09, (z0 + z1) / 2), (0.16, 0.18, z1 - z0), "dark_wood", (2.6, 2.0, 1.5), faces="lrd")
-        for x in (LOBBY[0] + 5, LOBBY[2] - 7):           # red marble round the pillars, with gilt at their heads and feet
+        # red marble round the pillars, with gilt at their heads and feet
+        for x in (LOBBY[0] + 5, LOBBY[2] - 7):
             for z in (LOBBY[1] + 5, LOBBY[3] - 7):
                 a, b, w = (x + 1) * c, (z + 1) * c, 2 * c
                 s.box((a, 2.25, b), (w + 0.03, 4.5, w + 0.03), "marble", faces="lrfb")
                 for h, out, high in ((0.12, 0.16, 0.24), (0.27, 0.10, 0.06), (4.10, 0.10, 0.08), (4.30, 0.20, 0.30)):
-                    s.box((a, h, b), (w + out, high, w + out), "gilt" if high < 0.24 or h > 4 else "dark_wood", faces="lrudfb")
+                    s.box((a, h, b), (w + out, high, w + out), "gilt" if high < 0.24 or h > 4 else "dark_wood",
+                          faces="lrudfb")
                 for i in (-1, 1):
                     for j in (-1, 1):
-                        s.tube((a + i * w / 2, 0.24, b + j * w / 2), (a + i * w / 2, 4.2, b + j * w / 2), 0.035, "gilt", 7)
+                        s.tube((a + i * w / 2, 0.24, b + j * w / 2), (a + i * w / 2, 4.2, b + j * w / 2), 0.035,
+                               "gilt", 7)
 
 
 SEGMENTS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc",
@@ -261,8 +270,10 @@ SEGMENTS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "
 def figures(s, m, number, y, z, high=0.066):
     """A number on a door, its strokes cut like a stencil's."""
     w, t = high * 0.5, high * 0.13
-    parts = {"a": (0, high / 2, w, t), "g": (0, 0, w, t), "d": (0, -high / 2, w, t), "b": (w / 2, high / 4, t, high / 2),
-             "c": (w / 2, -high / 4, t, high / 2), "f": (-w / 2, high / 4, t, high / 2), "e": (-w / 2, -high / 4, t, high / 2)}
+    parts = {"a": (0, high / 2, w, t), "g": (0, 0, w, t), "d": (0, -high / 2, w, t),
+             "b": (w / 2, high / 4, t, high / 2),
+             "c": (w / 2, -high / 4, t, high / 2), "f": (-w / 2, high / 4, t, high / 2),
+             "e": (-w / 2, -high / 4, t, high / 2)}
     text = str(number)
     for i, ch in enumerate(text):
         at = (i - (len(text) - 1) / 2) * high * 0.82
@@ -313,9 +324,11 @@ def _chair(s, soft, m):
             m @ place((0, 1.10, -0.29), 0, math.pi / 2))
     for x in (-0.36, 0.36):
         s.box((x, 0.46, 0.0), (0.12, 0.36, 0.60), "cloth", cloth, matrix=m)
-        s.tube(m[:3, :3] @ (x, 0.65, -0.28) + m[:3, 3], m[:3, :3] @ (x, 0.65, 0.33) + m[:3, 3], 0.075, "cloth", 9, cloth, caps=True)
+        s.tube(m[:3, :3] @ (x, 0.65, -0.28) + m[:3, 3], m[:3, :3] @ (x, 0.65, 0.33) + m[:3, 3], 0.075, "cloth", 9,
+               cloth, caps=True)
         for z in (-0.26, 0.26):
-            s.tube(m[:3, :3] @ (x * 0.85, 0.0, z) + m[:3, 3], m[:3, :3] @ (x * 0.85, 0.22, z) + m[:3, 3], 0.018, "dark_wood", 6,
+            s.tube(m[:3, :3] @ (x * 0.85, 0.0, z) + m[:3, 3], m[:3, :3] @ (x * 0.85, 0.22, z) + m[:3, 3], 0.018,
+                   "dark_wood", 6,
                    (1.6, 1.5, 1.4), r2=0.03)
 
 
@@ -324,7 +337,8 @@ def _chandelier(s, soft, m):
     s.tube(at + (0, 0.5, 0), at + (0, 1.85, 0), 0.012, "gilt", 6)
     s.lathe([(0, -0.25), (0.05, -0.2), (0.11, -0.05), (0.04, 0.1), (0.07, 0.3), (0.03, 0.55)], "gilt", 12, place(at))
     for r, h, n in ((0.85, 0.0, 10), (0.48, 0.34, 6)):
-        s.pipe([at + (r * math.sin(k * math.pi / 12), h, r * math.cos(k * math.pi / 12)) for k in range(25)], 0.018, "gilt", 6)
+        s.pipe([at + (r * math.sin(k * math.pi / 12), h, r * math.cos(k * math.pi / 12)) for k in range(25)], 0.018,
+               "gilt", 6)
         for k in range(n):
             a = k * 2 * math.pi / n
             q = at + (r * math.sin(a), h, r * math.cos(a))
@@ -340,7 +354,8 @@ FURNITURE = {"bed": _bed, "bedside": _bedside, "shade": _shade, "picture": _hung
 
 
 def _palm(s, soft, x, z, turn, tall):
-    s.lathe([(0.17, 0.0), (0.24, 0.42), (0.25, 0.46), (0.21, 0.46), (0.20, 0.40), (0.0, 0.40)], "dark_wood", 10, place((x, 0, z)),
+    s.lathe([(0.17, 0.0), (0.24, 0.42), (0.25, 0.46), (0.21, 0.46), (0.20, 0.40), (0.0, 0.40)], "dark_wood", 10,
+            place((x, 0, z)),
             (2.0, 1.8, 1.6))
     for k in range(4):
         a = turn + k * 1.7

@@ -28,7 +28,8 @@ class Level:
     height, ground, tall = 2.7, 0.0, 2.7    # its ceiling, its floor, and its highest ceiling anywhere
     deep = 0.0                          # its lowest floor
     slices = 4                          # how many layers of light it has from top to bottom
-    bands = [(0.0, None, "plain", 0.0)]     # its walls: from, to (None: the top), of what, how far it stands out[, tint]
+    # its walls: from, to (None: the top), of what, how far it stands out[, tint]
+    bands = [(0.0, None, "plain", 0.0)]
     floor_look, ceiling_look = "plain", "plain"
     lane = 2                            # how many cells wide a way is that has to be cut
     lamp = (1.0, 0.95, 0.8)             # its lamps' colour
@@ -44,6 +45,8 @@ class Level:
     exits = "door"                      # how one leaves: ghost, door, stairs, hatch, lift
     exit_words = ""
     work, need = None, 0                # what has to be done before the exit opens (valve, switch), and how often
+    mire = 0.0                          # how much what lies on its floor slows one down (0 to 1)
+    water = None                        # how high its water stands, if it has any
     outages = 0.0                       # how often its lamps go out for a while
 
     def __init__(self):
@@ -91,7 +94,8 @@ class Level:
                 s.quad((x, y1, z), (ux * run["long"], 0, uz * run["long"]), (-nx * out, 0, -nz * out), look, tint,
                        start=start)
             s.quad((run["x"], y0, run["z"]), (nx * out, 0, nz * out), (0, y1 - y0, 0), look, tint)
-            s.quad((x + ux * run["long"], y0, z + uz * run["long"]), (-nx * out, 0, -nz * out), (0, y1 - y0, 0), look, tint)
+            s.quad((x + ux * run["long"], y0, z + uz * run["long"]), (-nx * out, 0, -nz * out), (0, y1 - y0, 0), look,
+                   tint)
 
     def floors(self, p):
         """(an array of numbers from 1, 0 for none; {number: (look, tint)}) for the floor."""
@@ -108,7 +112,8 @@ class Level:
             return
         spots = p.walls(1) or p.walls(0)
         if "ways" in p.data:                             # in a corridor sooner than in a room off it
-            spots = [w for w in spots if any(q[0] <= w[0] < q[2] and q[1] <= w[1] < q[3] for q in p.data["ways"])] or spots
+            spots = [w for w in spots if any(q[0] <= w[0] < q[2] and q[1] <= w[1] < q[3]
+                                             for q in p.data["ways"])] or spots
         near = sorted(spots, key=lambda w: (abs(w[0] - N / 2) + abs(w[1] - N / 2) + rng.uniform(0, 6)))
         if not near:                                     # nothing but floor: a stub of wall to put it on
             x = z = N // 2
@@ -122,7 +127,8 @@ class Level:
         """Something let into the wall towards (dx, dz) of a cell. Its spot faces away from the wall."""
         mx, mz = p.middle(x, z)
         c = p.world.cell
-        s = p.spot(what, mx + dx * c / 2, p.floor[x, z], mz + dz * c / 2, math.atan2(-dx, -dz), cell=(x, z), wall=(dx, dz))
+        s = p.spot(what, mx + dx * c / 2, p.floor[x, z], mz + dz * c / 2, math.atan2(-dx, -dz), cell=(x, z),
+                   wall=(dx, dz))
         for k in (-1, 0, 1):                             # nothing gets put in front of it
             i, j = x + k * abs(dz), z + k * abs(dx)
             for far in (0, 1):
@@ -174,7 +180,8 @@ class Level:
         for x, z, dx, dz in walls[:many]:
             mx, mz = p.middle(int(x), int(z))
             ux, uz = -dz, dx                             # to the right, for whoever looks at that wall
-            gx, gz = tx * N * p.world.cell + p.world.cell * N / 2 - mx, tz * N * p.world.cell + p.world.cell * N / 2 - mz
+            side = N * p.world.cell
+            gx, gz = (tx + 0.5) * side - mx, (tz + 0.5) * side - mz
             right = gx * ux + gz * uz > 0
             if abs(gx * ux + gz * uz) < 0.35 * math.hypot(gx, gz):
                 continue                                 # it would only show the wall's other side
@@ -182,7 +189,8 @@ class Level:
             self.mark(p, "arrow_thin" if lie else "arrow", x, z, dx, dz, high + rng.uniform(-0.1, 0.25), 0.62, 0.62,
                       flip=right == lie, tilt=rng.uniform(-0.12, 0.12))
 
-    def mark(self, p, look, x, z, dx, dz, y, wide, high, flip=False, tint=(1.0, 1.0, 1.0), tilt=0.0, glow=0.0, off=0.006):
+    def mark(self, p, look, x, z, dx, dz, y, wide, high, flip=False, tint=(1.0, 1.0, 1.0), tilt=0.0, glow=0.0,
+             off=0.006):
         """Something laid on the wall towards (dx, dz) of a cell, its middle y up."""
         mx, mz = p.middle(int(x), int(z))
         c = p.world.cell / 2 - off

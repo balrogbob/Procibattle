@@ -18,17 +18,23 @@ from .shape import Shape, place
 
 KINDS = {
     "hushabout": {"name": "the Hushabout", "tall": 2.35, "r": 0.42, "walk": 0.9, "run": 3.3, "hears": 1.0, "sees": 13.0,
-                  "wide": 0.1, "still": 0.55, "step": "chair_leg", "every": 0.55, "call": "hum_wrong", "hunt": "paper_tear"},
+                  "wide": 0.1, "still": 0.55, "step": "chair_leg", "every": 0.55, "call": "hum_wrong",
+                  "hunt": "paper_tear"},
     "castor": {"name": "Old Castor", "tall": 1.45, "r": 0.50, "walk": 1.0, "run": 3.7, "hears": 1.15, "sees": 11.0,
-               "wide": 0.2, "still": 0.25, "step": "castor_squeak", "every": 0.9, "call": "wet_breath", "hunt": "castor_rush"},
+               "wide": 0.2, "still": 0.25, "step": "castor_squeak", "every": 0.9, "call": "wet_breath",
+               "hunt": "castor_rush"},
     "tappet": {"name": "the Tappet", "tall": 0.75, "r": 0.40, "walk": 1.1, "run": 3.6, "hears": 1.6, "sees": 5.0,
-               "wide": 0.3, "still": 0.35, "step": "pipe_tap", "every": 0.42, "call": "pipe_knock", "hunt": "steam_shriek"},
+               "wide": 0.3, "still": 0.35, "step": "pipe_tap", "every": 0.42, "call": "pipe_knock",
+               "hunt": "steam_shriek"},
     "turnkey": {"name": "the Turnkey", "tall": 2.25, "r": 0.40, "walk": 1.15, "run": 3.5, "hears": 0.85, "sees": 19.0,
-                "wide": 0.86, "still": 0.2, "step": "iron_step", "every": 0.72, "call": "keys_jangle", "hunt": "gate_slam"},
+                "wide": 0.86, "still": 0.2, "step": "iron_step", "every": 0.72, "call": "keys_jangle",
+                "hunt": "gate_slam"},
     "clerk": {"name": "the Late Clerk", "tall": 1.75, "r": 0.42, "walk": 1.3, "run": 3.9, "hears": 1.35, "sees": 9.0,
               "wide": 0.3, "still": 0.6, "step": "chair_roll", "every": 1.1, "call": "typing", "hunt": "drawer_slam"},
-    "porter": {"name": "the Night Porter", "tall": 1.95, "r": 0.42, "walk": 1.25, "run": 3.2, "hears": 1.2, "sees": 15.0,
-               "wide": 0.35, "still": 0.15, "step": "trolley_squeak", "every": 1.0, "call": "far_bell", "hunt": "brass_cough"},
+    "porter": {"name": "the Night Porter", "tall": 1.95, "r": 0.42, "walk": 1.25, "run": 3.2, "hears": 1.2,
+               "sees": 15.0,
+               "wide": 0.35, "still": 0.15, "step": "trolley_squeak", "every": 1.0, "call": "far_bell",
+               "hunt": "brass_cough"},
 }
 
 
@@ -49,7 +55,8 @@ class _Body(Shape):
 def _hand(s, y, tint, long=0.16, look="plain"):
     for k in range(4):
         a = (k - 1.5) * 0.22
-        s.tube((0.018 * (k - 1.5), y, 0), (0.018 * (k - 1.5) + math.sin(a) * long, y - long * math.cos(a), -0.02), 0.011, look, 5,
+        s.tube((0.018 * (k - 1.5), y, 0), (0.018 * (k - 1.5) + math.sin(a) * long, y - long * math.cos(a), -0.02),
+               0.011, look, 5,
                tint, r2=0.004)
 
 
@@ -66,7 +73,8 @@ def _hushabout(s):
         for x in (0.0, 0.52):
             s.box((x, 0, 0), (0.035, 1.34, 0.045), "plain", wood, matrix=m)
         for i in range(4):
-            s.quad(m[:3, :3] @ (0.06 + 0.1 * i, -0.66, 0.018) + m[:3, 3], (0.07, 0, 0), (0, -0.16 - 0.06 * ((i + k) % 3), 0), paper,
+            s.quad(m[:3, :3] @ (0.06 + 0.1 * i, -0.66, 0.018) + m[:3, 3], (0.07, 0, 0),
+                   (0, -0.16 - 0.06 * ((i + k) % 3), 0), paper,
                    (0.7, 0.68, 0.58))
     s.part()                                             # and a dead lamp to look with
     turn = place((0, 0, 0), 0, -math.pi / 2)
@@ -78,13 +86,15 @@ def _hushabout(s):
 def _castor(s):
     tarp, wet = (0.085, 0.105, 0.085), (0.05, 0.06, 0.055)
     s.part()                                             # a heap of wet tarpaulin
-    for x, y, z, r, q in ((0, 0.42, 0.0, 0.46, (1, 0.72, 1.1)), (0.20, 0.62, 0.14, 0.34, (1, 0.8, 1)), (-0.22, 0.58, 0.10, 0.36, (1, 0.8, 1)),
+    for x, y, z, r, q in ((0, 0.42, 0.0, 0.46, (1, 0.72, 1.1)), (0.20, 0.62, 0.14, 0.34, (1, 0.8, 1)),
+                          (-0.22, 0.58, 0.10, 0.36, (1, 0.8, 1)),
                           (0.02, 0.36, 0.38, 0.33, (1.1, 0.7, 1)), (0.0, 0.30, -0.33, 0.30, (1.2, 0.7, 1))):
         s.ball((x, y, z), r, "cloth", tarp, squash=q, rows=8, sides=12)
     for k in range(9):
         a = k * 0.7
         s.box((0, 0.24, 0.45), (0.30, 0.34, 0.012), "cloth", wet, matrix=place((0, 0, 0), a))
-    for x, z, r in ((0.33, 0.30, 0.07), (-0.34, 0.27, 0.05), (0.30, -0.30, 0.055), (-0.28, -0.33, 0.075), (0.0, 0.46, 0.045)):
+    for x, z, r in ((0.33, 0.30, 0.07), (-0.34, 0.27, 0.05), (0.30, -0.30, 0.055), (-0.28, -0.33, 0.075),
+                    (0.0, 0.46, 0.045)):
         s.tube((x - 0.014, r, z), (x + 0.014, r, z), r, "plain", 10, (0.05, 0.05, 0.05), caps=True)
         s.tube((x, r, z), (x, 0.24, z), 0.012, "metal", 6, (0.4, 0.4, 0.38))
     s.part()                                             # what's under it, when it looks up
@@ -125,7 +135,8 @@ def _figure(s, look, tint, leg, torso, wide, hand):
         s.part().limb(leg, 0.075, 0.055, look, tint)
         s.box((0, -leg, -0.05), (0.11, 0.07, 0.27), "plain", (0.02, 0.02, 0.02))
     s.part()
-    s.lathe([(0.0, 0.0), (wide * 0.62, 0.0), (wide * 0.55, torso * 0.4), (wide * 0.95, torso * 0.92), (wide * 0.4, torso),
+    s.lathe([(0.0, 0.0), (wide * 0.62, 0.0), (wide * 0.55, torso * 0.4), (wide * 0.95, torso * 0.92),
+             (wide * 0.4, torso),
              (0.0, torso)], look, 10, np.diag((1.0, 1.0, 0.58, 1.0)), tint)
     for _ in range(2):
         s.part().limb(0.40, 0.058, 0.048, look, tint)
@@ -138,19 +149,22 @@ def _turnkey(s):
     black = (0.8, 0.8, 0.8) if iron == "enamel" else (0.07, 0.07, 0.075)
     _figure(s, iron, black, 1.02, 0.78, 0.25, (0.10, 0.10, 0.10))
     s.part()                                             # a lamp in a cage
-    s.lathe([(0.0, -0.10), (0.07, -0.09), (0.12, 0.0), (0.11, 0.12), (0.0, 0.17)], "lamp", 12, tint=(1.0, 0.72, 0.36), glow=2.6)
+    s.lathe([(0.0, -0.10), (0.07, -0.09), (0.12, 0.0), (0.11, 0.12), (0.0, 0.17)], "lamp", 12, tint=(1.0, 0.72, 0.36),
+            glow=2.6)
     for k in range(6):
         a = k * math.pi / 3
         s.pipe([(0.05 * math.sin(a), -0.15, 0.05 * math.cos(a)), (0.155 * math.sin(a), -0.04, 0.155 * math.cos(a)),
                 (0.15 * math.sin(a), 0.13, 0.15 * math.cos(a)), (0, 0.21, 0)], 0.009, "metal", 5, (0.12, 0.12, 0.12))
     s.lathe([(0.152, 0.03), (0.152, 0.05)], "metal", 12, tint=(0.12, 0.12, 0.12))
     s.part()                                             # and everybody's keys
-    s.pipe([(0.10 * math.sin(k * math.pi / 8), -0.10 + 0.10 * math.cos(k * math.pi / 8), 0) for k in range(17)], 0.006, "metal", 5,
+    s.pipe([(0.10 * math.sin(k * math.pi / 8), -0.10 + 0.10 * math.cos(k * math.pi / 8), 0) for k in range(17)],
+           0.006, "metal", 5,
            (0.5, 0.5, 0.48))
     for k in range(9):
         a = math.pi * (0.55 + 0.9 * k / 8)
         x, y = 0.10 * math.sin(a), -0.10 + 0.10 * math.cos(a)
-        s.box((x, y - 0.07, 0.01 * (k % 3 - 1)), (0.014, 0.13, 0.006), "metal", ((0.8, 0.58, 0.26), (0.5, 0.5, 0.48))[k % 2])
+        s.box((x, y - 0.07, 0.01 * (k % 3 - 1)), (0.014, 0.13, 0.006), "metal",
+              ((0.8, 0.58, 0.26), (0.5, 0.5, 0.48))[k % 2])
 
 
 def _clerk(s):
@@ -166,7 +180,8 @@ def _clerk(s):
     s.box((0, 0.0, 0), (0.48, 0.09, 0.46), "cloth", (0.10, 0.13, 0.20))
     s.box((0, 0.46, 0.24), (0.44, 0.52, 0.07), "cloth", (0.10, 0.13, 0.20))
     s.part()                                             # a jacket somebody left on the back of it
-    s.lathe([(0.20, 0.0), (0.17, 0.32), (0.27, 0.64), (0.10, 0.74), (0.0, 0.74)], "cloth", 12, np.diag((1.0, 1.0, 0.55, 1.0)), grey)
+    s.lathe([(0.20, 0.0), (0.17, 0.32), (0.27, 0.64), (0.10, 0.74), (0.0, 0.74)], "cloth", 12,
+            np.diag((1.0, 1.0, 0.55, 1.0)), grey)
     s.box((0, 0.42, -0.135), (0.07, 0.44, 0.012), "plain", (0.72, 0.70, 0.66))
     s.box((0, 0.44, -0.146), (0.045, 0.36, 0.010), "cloth", (0.35, 0.05, 0.05))
     for _ in range(2):
@@ -197,10 +212,12 @@ def _porter(s):
         for z in (-0.42, 0.42):
             s.tube((x - 0.015, 0.09, z), (x + 0.015, 0.09, z), 0.09, "plain", 12, black, caps=True)
     for z in (-0.48, 0.48):
-        s.pipe([(-0.27, 0.2, z), (-0.27, 1.35, z), (-0.14, 1.60, z), (0.14, 1.60, z), (0.27, 1.35, z), (0.27, 0.2, z)], 0.016, "metal", 7,
+        s.pipe([(-0.27, 0.2, z), (-0.27, 1.35, z), (-0.14, 1.60, z), (0.14, 1.60, z), (0.27, 1.35, z),
+                (0.27, 0.2, z)], 0.016, "metal", 7,
                brass)
     s.tube((0, 1.60, -0.48), (0, 1.60, 0.48), 0.016, "metal", 7, brass)
-    for (x, y, z), size, tint in (((0.02, 0.36, 0.20), (0.46, 0.27, 0.40), (0.16, 0.08, 0.04)), ((-0.04, 0.34, -0.26), (0.40, 0.23, 0.36), (0.05, 0.08, 0.06)),
+    for (x, y, z), size, tint in (((0.02, 0.36, 0.20), (0.46, 0.27, 0.40), (0.16, 0.08, 0.04)),
+                                  ((-0.04, 0.34, -0.26), (0.40, 0.23, 0.36), (0.05, 0.08, 0.06)),
                                   ((0.03, 0.57, 0.16), (0.38, 0.15, 0.32), (0.22, 0.15, 0.08))):
         s.box((x, y, z), size, "cloth", tint)
         s.box((x, y, z - size[2] / 2 - 0.008), (0.09, 0.03, 0.02), "metal", brass)
@@ -242,7 +259,8 @@ def pose(kind, t, gait=0.0, state="drift", k=1.0):
         out = []
         for i, (x, z) in enumerate(((-0.30, -0.20), (0.30, -0.20), (-0.30, 0.22), (0.30, 0.22))):
             a = g + (0, math.pi, math.pi, 0)[i]
-            out.append(place((x, 1.02 + 0.07 * max(0.0, math.sin(a)) * k, z), 0, 0.42 * math.cos(a) * k, 0.05 * (1 if x < 0 else -1)))
+            out.append(place((x, 1.02 + 0.07 * max(0.0, math.sin(a)) * k, z), 0, 0.42 * math.cos(a) * k,
+                             0.05 * (1 if x < 0 else -1)))
         fold = 0.55 + (0.35 if hunt else 0.0) + 0.05 * math.sin(t * 1.1)
         mid = base @ place((-0.26, 0.0, 0.05))
         out.append(mid)
@@ -255,24 +273,28 @@ def pose(kind, t, gait=0.0, state="drift", k=1.0):
         g, reach = gait * 3.4, 1.0 if hunt else 0.0
         shake = 0.02 * math.sin(gait * 21) * k
         out = [place((0, 0.015 * math.sin(t * 1.7), 0), 0.10 * math.sin(g) * k, 0, shake),
-               place((0, 0.98 + 0.05 * math.sin(t * 1.7) + 0.16 * reach, -0.20), 0.4 * math.sin(t * 0.6) * (1 - k), -0.05)]
+               place((0, 0.98 + 0.05 * math.sin(t * 1.7) + 0.16 * reach, -0.20), 0.4 * math.sin(t * 0.6) * (1 - k),
+                     -0.05)]
         for side in (-1, 1):
             a = g + (math.pi if side > 0 else 0)
-            top = place((side * 0.36, 0.86 + 0.1 * reach, -0.14), side * -0.2, 0.75 + 0.45 * math.sin(a) * k + 0.45 * reach, side * 0.35)
+            top = place((side * 0.36, 0.86 + 0.1 * reach, -0.14), side * -0.2,
+                        0.75 + 0.45 * math.sin(a) * k + 0.45 * reach, side * 0.35)
             out += [top, top @ place((0, -0.62, 0), 0, 0.15 + 0.5 * max(0.0, math.cos(a)) * k, 0)]
         return out
     if kind == "tappet":
         g, out, spine = gait * 9.0, [], []
         for i in range(4):
             z = -0.52 + 0.35 * i
-            spine.append((0.05 * math.sin(g * 0.5 - i * 0.9) * k, 0.40 + 0.03 * math.sin(t * 2 + i) + (0.16 if hunt and i == 0 else 0), z))
+            spine.append((0.05 * math.sin(g * 0.5 - i * 0.9) * k,
+                          0.40 + 0.03 * math.sin(t * 2 + i) + (0.16 if hunt and i == 0 else 0), z))
         for i in range(4):
             a, b = spine[max(0, i - 1)], spine[min(3, i + 1)]
             out.append(place(spine[i], math.atan2(b[0] - a[0], b[2] - a[2]), -math.atan2(b[1] - a[1], b[2] - a[2])))
         for i in range(6):
             side, row = (-1 if i % 2 else 1), i // 2
             a = g + math.pi * ((row + i % 2) % 2)
-            m = place((side * 0.12, 0.38 + 0.05 * max(0.0, math.sin(a)) * k, -0.42 + 0.36 * row), 0.45 * math.cos(a) * k * side)
+            m = place((side * 0.12, 0.38 + 0.05 * max(0.0, math.sin(a)) * k, -0.42 + 0.36 * row),
+                      0.45 * math.cos(a) * k * side)
             out.append(m if side > 0 else m @ place((0, 0, 0), math.pi))
         out.append(out[0] @ place((0, 0.02, -0.22), 0.5 * math.sin(t * 0.8) * (1 - k), 0.25 if hunt else 0.1))
         return out
@@ -331,7 +353,8 @@ class Lurker:
             return 0.0
         dx, dz = prey["x"] - self.x, prey["z"] - self.z
         far = math.hypot(dx, dz)
-        reach = self.k["sees"] * (0.75 + 0.25 * self.keen) * (0.35 + 0.65 * prey["seen"]) * (1.35 if self.state == "hunt" else 1.0)
+        reach = self.k["sees"] * (0.75 + 0.25 * self.keen) * (0.35 + 0.65 * prey["seen"])
+        reach *= 1.35 if self.state == "hunt" else 1.0
         if far > reach:
             return 0.0
         ahead = (-math.sin(self.yaw) * dx - math.cos(self.yaw) * dz) / max(far, 1e-6)
@@ -363,7 +386,8 @@ class Lurker:
         heard = None
         for x, z, carry in noises:
             d = math.hypot(x - self.x, z - self.z)
-            if d < carry * k["hears"] * (0.8 + 0.2 * self.keen) * (1.0 if self.world.clear(self.x, self.z, x, z) else 0.65):
+            if d < carry * k["hears"] * (0.8 + 0.2 * self.keen) * (1.0 if self.world.clear(self.x, self.z, x, z)
+                                                                   else 0.65):
                 if heard is None or d < heard[2]:
                     heard = (x, z, d)
         if self.sure > 0.55 and seen:
@@ -400,7 +424,8 @@ class Lurker:
                 self._wander(4.0 if self.state != "drift" else 13.0)
         want = 0.0
         if self.goal is not None and self.state != "listen" and not self.stun:
-            want = k["run"] * (0.82 + 0.18 * self.keen) if self.state == "hunt" else k["walk"] * (1.5 if self.state == "seek" else 1.0)
+            fast = k["walk"] * (1.5 if self.state == "seek" else 1.0)
+            want = k["run"] * (0.82 + 0.18 * self.keen) if self.state == "hunt" else fast
         self.speed += (want - self.speed) * min(1.0, dt * (3.0 if want > self.speed else 6.0))
         if self.goal is not None and self.state != "listen":
             self._move(dt)
@@ -409,7 +434,8 @@ class Lurker:
             if getattr(self, name) <= 0:
                 if name == "call" or self.speed > 0.2:
                     out.append(("sound", k[at], 0.75 if name == "trod" else 0.9))
-                self.trod, self.call = (k["every"], self.call) if name == "trod" else (self.trod, self.rng.uniform(5, 14))
+                self.trod, self.call = (k["every"], self.call) if name == "trod" else (self.trod,
+                                                                                       self.rng.uniform(5, 14))
         if self.state == "hunt" and far < k["r"] + 0.42 and not prey.get("hidden") and not self.stun:
             out.append(("caught", ))
         return out

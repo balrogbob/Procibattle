@@ -1,5 +1,5 @@
-"""What the backrooms' levels are made of: pictures that tile, each in its own colours, and pictures laid on once (arrows
-on a wall, stains, a sign). All of it is drawn from scratch.
+"""What the backrooms' levels are made of: pictures that tile, each in its own colours, and pictures laid on once
+(arrows on a wall, stains, a sign). All of it is drawn from scratch.
 
     shade, relief = pictures(names, 512)     # (len(names), 512, 512, 4) of uint8 each, their first row at the bottom
         shade: RGB, and how solid it is (for what's laid on); relief: the normal's x and y, roughness, metal
@@ -45,7 +45,8 @@ MATERIALS = {
     # level 5
     "hotel_carpet": (2.4, 2.4, 0.96, 0.0), "cream": (2.4, 2.4, 0.6, 0.0), "red_silk": (0.8, 0.8, 0.55, 0.0),
     "moulding": (1.0, 0.25, 0.5, 0.0), "dark_wood": (1.6, 1.6, 0.38, 0.0), "gilt": (0.8, 0.8, 0.35, 0.9),
-    "marble": (2.4, 2.4, 0.15, 0.0), "rug": (1, 1, 0.95, 0.0), "painted": (1.6, 0.4, 0.5, 0.0), "leaf": (1, 1, 0.5, 0.0),
+    "marble": (2.4, 2.4, 0.15, 0.0), "rug": (1, 1, 0.95, 0.0), "painted": (1.6, 0.4, 0.5, 0.0),
+             "leaf": (1, 1, 0.5, 0.0),
     "hotel_door": (1, 1, 0.35, 0.0), "painting": (1, 1, 0.45, 0.0),
     # the poolrooms
     "pool_floor": (1.2, 1.2, 0.2, 0.0), "pool_edge": (1.2, 1.2, 0.15, 0.0), "beach_ball": (1, 1, 0.3, 0.0)
@@ -157,7 +158,8 @@ def _metal(m):
 
 def _cloth(m):
     w = np.sin(m.x * 2 * np.pi * 40) * np.sin(m.y * 2 * np.pi * 40)
-    return rgb((0.9, 0.9, 0.9), 0.85 + 0.10 * w + 0.12 * m.noise(1, 8)), 0.5 + 0.2 * w + 0.4 * m.noise(1, 6), 0.95, 0.0, 1.2
+    c = rgb((0.9, 0.9, 0.9), 0.85 + 0.10 * w + 0.12 * m.noise(1, 8))
+    return c, 0.5 + 0.2 * w + 0.4 * m.noise(1, 6), 0.95, 0.0, 1.2
 
 
 def _arrow(m, thin=False):
@@ -242,7 +244,8 @@ def _battery(m):
 def _drink(m):
     c = np.where((np.abs(m.y - 0.5) < 0.30)[..., None], (0.86, 0.88, 0.86), (0.16, 0.46, 0.52))
     c = mix(c, (0.93, 0.72, 0.20), (np.hypot(m.x - 0.5, m.y - 0.5) < 0.27).astype(float))
-    return write(m, c, "BARLEY FIZZ", (0.5, 0.5), 0.16, (0.10, 0.22, 0.30), "rounded", 0.9), _ones(m) * 0.5, 0.35, 0.4, 0.0
+    return write(m, c, "BARLEY FIZZ", (0.5, 0.5), 0.16, (0.10, 0.22, 0.30), "rounded",
+                 0.9), _ones(m) * 0.5, 0.35, 0.4, 0.0
 
 
 def _party(m):

@@ -43,7 +43,8 @@ class Tunnels(Level):
             state = "dead" if r < 0.12 else "wink" if r < 0.20 else "on"
             lamps.append((x, z, axis, state))
         for x0, z0, x1, z1, _, _ in p.data["rooms"]:
-            lamps.append(((x0 + x1) / 2 * p.world.cell, (z0 + z1) / 2 * p.world.cell, 0, "on" if rng.random() < 0.6 else "dead"))
+            lamps.append(((x0 + x1) / 2 * p.world.cell, (z0 + z1) / 2 * p.world.cell, 0,
+                          "on" if rng.random() < 0.6 else "dead"))
         for x, z, axis, state in lamps:
             if state != "dead":
                 p.lamp(x, self.height - 0.12, z, self.lamp, 7.0, float(state == "wink"))
@@ -116,7 +117,8 @@ class Tunnels(Level):
             s.box((x, y - 0.035, z), (wide, 0.07, deep), "metal", (0.40, 0.38, 0.33), faces="lrdbf")
             glow = 0.0 if state == "dead" else 5.0
             s.sort = FLICKER if state == "wink" else PLAIN
-            a, b = (np.array((x + k * (0.56 if axis == 0 else 0), y - 0.105, z + k * (0.56 if axis else 0))) for k in (-1, 1))
+            a, b = (np.array((x + k * (0.56 if axis == 0 else 0), y - 0.105, z + k * (0.56 if axis else 0)))
+                    for k in (-1, 1))
             s.tube(a, b, 0.024, "lamp", 8, (1.0, 0.88, 0.62) if glow else (0.3, 0.28, 0.24), caps=True, glow=glow)
             s.sort = PLAIN
             if glow:

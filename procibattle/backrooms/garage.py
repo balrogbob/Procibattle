@@ -64,7 +64,8 @@ class Garage(Level):
                 gx, gz = p.cx * N + x, p.cz * N + z
                 dx, dz = ((1, 0), (0, 1), (-1, 0), (0, -1))[(gx // BAY + 3 * (gz // BAY)) % 4]
                 for far in (1, -1):                      # on two of a pillar's sides, in turn
-                    i, j = (x if dx * far > 0 else x - 2 if dx else x - 1), (z if dz * far > 0 else z - 2 if dz else z - 1)
+                    i, j = (x if dx * far > 0 else x - 2 if dx else x - 1), (z if dz * far > 0 else z - 2 if dz
+                                                                             else z - 1)
                     i, j = i + (dx * far > 0), j + (dz * far > 0)
                     if not (0 <= i < N and 0 <= j < N) or p.what[i, j] != OPEN:
                         continue
@@ -90,17 +91,20 @@ class Garage(Level):
         c, top = p.world.cell, self.height
         for x, z, dx, dz, wink in p.data["tubes"]:
             y0, y1 = 0.95, 2.75
-            s.box((x + dx * 0.035, (y0 + y1) / 2, z + dz * 0.035), (0.10 if dz else 0.07, y1 - y0 + 0.12, 0.10 if dx else 0.07),
+            s.box((x + dx * 0.035, (y0 + y1) / 2, z + dz * 0.035),
+                  (0.10 if dz else 0.07, y1 - y0 + 0.12, 0.10 if dx else 0.07),
                   "metal", (0.35, 0.36, 0.36))
             s.sort = FLICKER if wink else PLAIN
             at = (x + dx * 0.095, z + dz * 0.095)
             s.tube((at[0], y0, at[1]), (at[0], y1, at[1]), 0.026, "lamp", 8, (0.90, 1.0, 0.98), glow=4.5)
             s.sort = PLAIN
             for y in (1.2, 1.85, 2.5):
-                soft.halo((x + dx * 0.16, y, z + dz * 0.16), 0.85, (0.75, 0.95, 0.95), 0.12, HALO_FLICKER if wink else HALO)
+                soft.halo((x + dx * 0.16, y, z + dz * 0.16), 0.85, (0.75, 0.95, 0.95), 0.12,
+                          HALO_FLICKER if wink else HALO)
             s.tube((x + dx * 0.03, y1, z + dz * 0.03), (x + dx * 0.03, top, z + dz * 0.03), 0.016, "conduit", 6)
         long = N * c
-        for k in range(0, N, BAY):                       # beams, and what runs under the ceiling, on from chunk to chunk
+        # beams, and what runs under the ceiling, on from chunk to chunk
+        for k in range(0, N, BAY):
             z = k * c
             row = (p.cz * N + k) // BAY
             s.box((long / 2, top - 0.16, z), (long, 0.32, 0.5), "soffit", faces="dbf")

@@ -147,7 +147,8 @@ class Yellow(Level):
             s.quad((a + e, y - 0.012, b + e), (wide - 2 * e, 0, 0), (0, 0, wide - 2 * e), "lamp_panel",
                    (1.0, 0.93, 0.68) if glow else (0.42, 0.38, 0.26), glow, fit=True)
             s.sort = PLAIN
-            for u, v, wu, wv in ((a, b, wide, e), (a, b + wide - e, wide, e), (a, b, e, wide), (a + wide - e, b, e, wide)):
+            for u, v, wu, wv in ((a, b, wide, e), (a, b + wide - e, wide, e), (a, b, e, wide),
+                                 (a + wide - e, b, e, wide)):
                 s.box((u + wu / 2, y - 0.015, v + wv / 2), (wu, 0.03, wv), "metal", (0.75, 0.70, 0.52), faces="lrdbf")
             if glow:
                 soft.halo((a + wide / 2, y - 0.12, b + wide / 2), 1.5, (1.0, 0.88, 0.56), 0.16,

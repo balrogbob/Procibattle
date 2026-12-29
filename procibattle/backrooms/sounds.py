@@ -1,5 +1,5 @@
-"""What the backrooms sound like: steps on carpet and wet concrete, lamps and pipes that hum, and who lives there, always
-heard before they're seen. They're part of sfx.SOUNDS like all the others: sfx.make("hum_lamps") loops without a seam.
+"""What the backrooms sound like: steps on carpet and wet concrete, lamps and pipes that hum, and who lives there,
+always heard before they're seen. They're part of sfx.SOUNDS like all the others: sfx.make("hum_lamps") loops without a seam.
 """
 import numpy as np
 
@@ -75,7 +75,8 @@ def _mains(rng, seconds, amps, base=50.0, drift=0.0):
 def hum_lamps(rng, pitch=1.0):
     s = LONG + 0.5
     hum = _mains(rng, s, ((2, 1.0), (4, 0.65), (6, 0.35), (8, 0.18), (12, 0.12), (24, 0.05)), 60 * pitch)
-    fizz = band(noise(s, rng), 5200, 900) * (0.6 + 0.4 * np.sin(2 * np.pi * 120 * _t(s))) * swell(rng, s, 2.0, 0.5) * 0.25
+    fizz = band(noise(s, rng), 5200, 900) * (0.6 + 0.4 * np.sin(2 * np.pi * 120 * _t(s))) * swell(rng, s, 2.0,
+                                                                                                  0.5) * 0.25
     return _wrap(hum + fizz)
 
 
@@ -117,7 +118,8 @@ def hum_hotel(rng, pitch=1.0):
     s = LONG + 0.5
     hush = low(noise(s, rng, "brown"), 200) * 0.6
     notes = [220.0, 261.6, 246.9, 196.0]
-    tune = _knocks(s, np.arange(8) * s / 8, lambda k: osc(notes[k % 4] * pitch, 1.1, "triangle") * env(1.1, 0.12, 0.8, 0.0))
+    tune = _knocks(s, np.arange(8) * s / 8, lambda k: osc(notes[k % 4] * pitch, 1.1, "triangle")
+                   * env(1.1, 0.12, 0.8, 0.0))
     warble = 1 + 0.25 * np.sin(2 * np.pi * 0.9 * _t(s))
     return _wrap(hush + low(reverb(tune, rng, 1.2, 0.6, 0.0)[:_n(s)] * warble, 380) * 0.5)
 
@@ -151,7 +153,8 @@ def castor_squeak(rng, pitch=1.0):
     f = 1450 * _vary(rng, pitch, 0.14) * 2 ** (0.18 * np.sin(np.pi * _t(d) / d) + 0.02 * np.sin(2 * np.pi * 31 * _t(d)))
     x = osc(f, shape="triangle") + 0.4 * osc(f * 2.02)
     rumble = low(noise(d, rng, "brown"), 160) * 0.8
-    return normalize(reverb(x * env(d, 0.10, 0.4, 0.0) * 0.6 + rumble * env(d, 0.05, 0.4, 0.2, 0.1), rng, 1.0, 0.4, 0.4), 0.7)
+    return normalize(reverb(x * env(d, 0.10, 0.4, 0.0) * 0.6 + rumble * env(d, 0.05, 0.4, 0.2, 0.1), rng, 1.0, 0.4,
+                            0.4), 0.7)
 
 
 def wet_breath(rng, pitch=1.0):
@@ -197,7 +200,8 @@ def steam_shriek(rng, pitch=1.0):
 def iron_step(rng, pitch=1.0):
     d = 0.72
     p = _vary(rng, pitch * 0.7)
-    x = _step(rng, d, 380, 1500, 0.3, 0.03, p) + ring([170 * p, 393 * p, 811 * p], d, [0.14, 0.09, 0.04], [0.8, 0.5, 0.3], rng)
+    x = _step(rng, d, 380, 1500, 0.3, 0.03, p) + ring([170 * p, 393 * p, 811 * p], d, [0.14, 0.09, 0.04],
+                                                      [0.8, 0.5, 0.3], rng)
     return normalize(reverb(x, rng, 1.1, 0.35, 0.4), 0.85)
 
 
@@ -219,7 +223,8 @@ def gate_slam(rng, pitch=1.0):
 def chair_roll(rng, pitch=1.0):
     d = 1.0
     roll = low(noise(d, rng, "brown"), 300) * env(d, 0.12, 0.8, 0.0)
-    tick = _knocks(d, np.cumsum(rng.uniform(0.06, 0.13, 8)), lambda k: _step(rng, 0.08, 700, 2500, 0.3, 0.008, pitch)) * 0.25
+    tick = _knocks(d, np.cumsum(rng.uniform(0.06, 0.13, 8)),
+                   lambda k: _step(rng, 0.08, 700, 2500, 0.3, 0.008, pitch)) * 0.25
     return normalize(roll + tick, 0.7)
 
 
@@ -227,7 +232,8 @@ def typing(rng, pitch=1.0):
     """Quick, and then not, and then the end of a line."""
     d = 2.6
     times = np.cumsum(rng.uniform(0.07, 0.17, 15))
-    x = _knocks(d, times[times < 2.0], lambda k: _step(rng, 0.09, 1500, 4200, 0.4, 0.007, _vary(rng, pitch)) * rng.uniform(0.6, 1))
+    x = _knocks(d, times[times < 2.0], lambda k: _step(rng, 0.09, 1500, 4200, 0.4, 0.007, _vary(rng, pitch))
+                * rng.uniform(0.6, 1))
     x += _knocks(d, (2.05, ), lambda k: ring([2350 * pitch, 4710 * pitch], 0.5, [0.2, 0.1], [0.5, 0.25], rng))
     return normalize(x, 0.6)
 
@@ -265,7 +271,8 @@ def far_bell(rng, pitch=1.0):
 def brass_cough(rng, pitch=1.0):
     d = 1.1
     p = 150 * pitch
-    x = _knocks(d, (0.0, 0.34), lambda k: voice(0.45, rng, p * (1 - 0.12 * k), "uh", 0.9, -0.5, 0.9) * env(0.45, 0.02, 0.35, 0.0))
+    x = _knocks(d, (0.0, 0.34), lambda k: voice(0.45, rng, p * (1 - 0.12 * k), "uh", 0.9, -0.5, 0.9)
+                * env(0.45, 0.02, 0.35, 0.0))
     horn = osc(np.linspace(311, 220, _n(d)) * pitch, shape="saw") * env(d, 0.1, 0.8, 0.0)
     return normalize(reverb(normalize(x) + low(horn, 1200) * 0.45, rng, 1.0, 0.35, 0.4))
 
@@ -279,7 +286,8 @@ def valve_turn(rng, pitch=1.0):
 
 
 def torch_click(rng, pitch=1.0):
-    return normalize(_knocks(0.12, (0.0, 0.035), lambda k: ring([2700 * pitch, 5100 * pitch], 0.05, [0.006, 0.003], None, rng)), 0.5)
+    return normalize(_knocks(0.12, (0.0, 0.035), lambda k: ring([2700 * pitch, 5100 * pitch], 0.05, [0.006, 0.003],
+                                                                None, rng)), 0.5)
 
 
 def lamps_out(rng, pitch=1.0):
@@ -293,7 +301,8 @@ def lamps_out(rng, pitch=1.0):
 
 def heartbeat(rng, pitch=1.0):
     d = 0.72
-    return normalize(_knocks(d, (0.0, 0.21), lambda k: osc(np.geomspace(75, 38, _n(0.3)) * pitch) * exp_decay(0.3, 0.07) *
+    return normalize(_knocks(d, (0.0, 0.21), lambda k: osc(np.geomspace(75, 38, _n(0.3)) * pitch)
+                             * exp_decay(0.3, 0.07) *
                              (1 - 0.3 * k)), 0.85)
 
 
@@ -328,7 +337,8 @@ def place_shift(rng, pitch=1.0):
 # -- the poolrooms, and the hall of balls -----------------------------------------------------------------------------
 def hum_pools(rng, pitch=1.0):
     s = LONG + 0.5
-    laps = _knocks(s, np.sort(rng.uniform(0, s - 1.2, 9)), lambda k: whoosh(1.0, rng, 380, 950, 0.35) * rng.uniform(0.3, 0.8))
+    laps = _knocks(s, np.sort(rng.uniform(0, s - 1.2, 9)),
+                   lambda k: whoosh(1.0, rng, 380, 950, 0.35) * rng.uniform(0.3, 0.8))
     drips = _events(s, rng, 5, _drip)
     air = band(noise(s, rng), 240 * pitch, 110) * swell(rng, s, 0.2, 0.4) * 0.5
     return _wrap(reverb(laps * 0.8 + drips * 0.6, rng, 2.4, 0.75, 0.0)[:_n(s)] + air)
@@ -337,14 +347,16 @@ def hum_pools(rng, pitch=1.0):
 def swim_stroke(rng, pitch=1.0):
     d = 1.1
     pull = whoosh(d, rng, 260 * pitch, 1300 * pitch, 0.4)
-    bubbles = _knocks(d, rng.uniform(0.15, 0.8, 7), lambda k: osc(np.geomspace(330, 760, _n(0.06)) * rng.uniform(0.7, 1.5)) *
+    bubbles = _knocks(d, rng.uniform(0.15, 0.8, 7),
+                      lambda k: osc(np.geomspace(330, 760, _n(0.06)) * rng.uniform(0.7, 1.5)) *
                       env(0.06, 0.01, 0.04, 0.0)) * 0.25
     return normalize(reverb(normalize(pull) + bubbles, rng, 1.6, 0.45, 0.4), 0.7)
 
 
 def pool_splash(rng, pitch=1.0):
     d = 1.5
-    x = band(noise(d, rng), 1500 * pitch, 1100) * env(d, 0.01, 0.5, 0.0) + low(noise(d, rng), 380) * env(d, 0.01, 0.2, 0.0)
+    x = band(noise(d, rng), 1500 * pitch, 1100) * env(d, 0.01, 0.5, 0.0) + low(noise(d, rng), 380) * env(d, 0.01, 0.2,
+                                                                                                         0.0)
     drops = _events(d, rng, 7, _drip)
     return normalize(reverb(x + drops * 0.3, rng, 2.2, 0.5, 0.5), 0.85)
 
@@ -353,7 +365,8 @@ def balls_wade(rng, pitch=1.0):
     """Hollow plastic, a great deal of it, getting out of the way."""
     d = 0.8
     x = _knocks(d, np.sort(rng.beta(1.6, 3.0, 22)) * 0.7, lambda k: ring(
-        [rng.uniform(420, 900) * pitch, rng.uniform(1100, 2100) * pitch], 0.10, [0.016, 0.008], [1, 0.4], rng) * rng.uniform(0.3, 1))
+        [rng.uniform(420, 900) * pitch, rng.uniform(1100, 2100) * pitch], 0.10, [0.016, 0.008], [1, 0.4], rng)
+                * rng.uniform(0.3, 1))
     return normalize(x, 0.7)
 
 
@@ -361,16 +374,21 @@ def reed_sigh(rng, pitch=1.0):
     """Something long under the water breathes out."""
     d = 2.8
     x = voice(d, rng, 62 * pitch, "o", 0.25, 0.35, 0.8) * env(d, 0.9, 1.6, 0.3, 1.0)
-    bubbles = _knocks(d, rng.uniform(0.4, 2.3, 16), lambda k: osc(np.geomspace(170, 420, _n(0.09)) * rng.uniform(0.7, 1.4)) *
+    bubbles = _knocks(d, rng.uniform(0.4, 2.3, 16),
+                      lambda k: osc(np.geomspace(170, 420, _n(0.09)) * rng.uniform(0.7, 1.4)) *
                       env(0.09, 0.02, 0.06, 0.0)) * 0.3
     return normalize(reverb(low(normalize(x), 700) + bubbles, rng, 2.4, 0.6, 0.6), 0.75)
 
 
 SOUNDS = {f.__name__: f for f in (
-    footstep_carpet, footstep_wet, footstep_grit, footstep_tile, hum_lamps, hum_tubes, hum_pipes, hum_machines, hum_office,
-    hum_hotel, chair_leg, hum_wrong, paper_tear, castor_squeak, wet_breath, castor_rush, pipe_tap, pipe_knock, steam_shriek,
-    iron_step, keys_jangle, gate_slam, chair_roll, typing, drawer_slam, trolley_squeak, desk_bell, far_bell, brass_cough,
-    valve_turn, torch_click, lamps_out, heartbeat, anchor_hum, anchor_set, steam_jet, place_shift, hum_pools, swim_stroke,
+    footstep_carpet, footstep_wet, footstep_grit, footstep_tile, hum_lamps, hum_tubes, hum_pipes, hum_machines,
+                                  hum_office,
+    hum_hotel, chair_leg, hum_wrong, paper_tear, castor_squeak, wet_breath, castor_rush, pipe_tap, pipe_knock,
+                                  steam_shriek,
+    iron_step, keys_jangle, gate_slam, chair_roll, typing, drawer_slam, trolley_squeak, desk_bell, far_bell,
+                                  brass_cough,
+    valve_turn, torch_click, lamps_out, heartbeat, anchor_hum, anchor_set, steam_jet, place_shift, hum_pools,
+                                  swim_stroke,
     pool_splash, balls_wade, reed_sigh)}
 LOOPING = {n for n in SOUNDS if n.startswith("hum_") and n != "hum_wrong"} | {"anchor_hum", "steam_jet"}
 

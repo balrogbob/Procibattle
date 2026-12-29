@@ -6,8 +6,8 @@
     b["light"]      # (colour, way): (slices, 64, 64, 4) of uint8 each, [height, z, x]: how light it is in the air
 
 The light is worked out beforehand, for the whole of the air and not for the walls: at each point its colour (the square
-root of it over LIGHT; alpha: how much of that is from lamps that flicker) and which way it mostly comes from (alpha: how
-open it is there). So whatever moves through the place is lit by the same lamps as the place itself.
+root of it over LIGHT; alpha: how much of that is from lamps that flicker) and which way it mostly comes from (alpha:
+how open it is there). So whatever moves through the place is lit by the same lamps as the place itself.
 """
 import math
 
@@ -46,7 +46,8 @@ def _runs(p):
     gx, gz = p.corner
     what, floor, top = (np.empty((N + 1, N + 1), a.dtype) for a in (p.what, p.floor, p.top))
     e, s = p.edges[1, 0], p.edges[0, 1]
-    for big, own, from_e, from_s, corner in ((what, p.what, ~e.open, ~s.open, WALL), (floor, p.floor, e.floor, s.floor, 0),
+    for big, own, from_e, from_s, corner in ((what, p.what, ~e.open, ~s.open, WALL),
+                                             (floor, p.floor, e.floor, s.floor, 0),
                                              (top, p.top, e.top, s.top, 0)):
         big[:N, :N], big[N, :N], big[:N, N], big[N, N] = own, from_e, from_s, corner
     out = []
@@ -79,7 +80,8 @@ def _runs(p):
                             first = lo if ux + uz > 0 else hi
                             x, z = (at, first) if dx else (first, at)
                             out.append({"x": x, "z": z, "gx": x + gx % 96.0, "gz": z + gz % 96.0, "long": hi - lo,
-                                        "y0": float(y0), "y1": float(y1), "nx": nx, "nz": nz, "sort": sort, "look": look,
+                                        "y0": float(y0), "y1": float(y1), "nx": nx, "nz": nz, "sort": sort,
+                                        "look": look,
                                         "ghost": bool(ghost),
                                         "on": (run[1] == 0, b == N) if ux + uz > 0 else (b == N, run[1] == 0)})
                         run = None
@@ -107,9 +109,11 @@ def structure(p, s):
             look, tint, *glow = looks[int(marks[x0, z0])]
             y, wide, deep = float(high[x0, z0]), (x1 - x0) * c, (z1 - z0) * c
             if up:
-                s.quad((x0 * c, y, z1 * c), (wide, 0, 0), (0, 0, -deep), look, tint, *glow, start=(gx + x0 * c, 96 - gz - z1 * c))
+                s.quad((x0 * c, y, z1 * c), (wide, 0, 0), (0, 0, -deep), look, tint, *glow,
+                       start=(gx + x0 * c, 96 - gz - z1 * c))
             else:
-                s.quad((x0 * c, y, z0 * c), (wide, 0, 0), (0, 0, deep), look, tint, *glow, start=(gx + x0 * c, gz + z0 * c))
+                s.quad((x0 * c, y, z0 * c), (wide, 0, 0), (0, 0, deep), look, tint, *glow,
+                       start=(gx + x0 * c, gz + z0 * c))
     for run in _runs(p):
         level.wall(p, s, run)
 
@@ -181,7 +185,8 @@ def light(world, cx, cz):
     way = way * world.tune["light"] / np.maximum((whole + bounce.sum(-1) * 0.35) / 3, 1e-4)[..., None]
     total = total + bounce * 0.35 + np.array(level.ambient, np.float32)
     airy = _blur(open_, 2)
-    for a, axes in ((total, 3), (way, 3)):               # walls take after the air beside them, so that none leaks through
+    # walls take after the air beside them, so that none leaks through
+    for a, axes in ((total, 3), (way, 3)):
         w = np.maximum(_blur(open_, 1), 1e-3)
         for i in range(axes):
             spread = _blur(a[..., i] * open_, 1) / w

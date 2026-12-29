@@ -6,8 +6,8 @@
     mesh = backrooms.build(w, 0, 0)                     # build.py: corners and triangles, what's laid on, the light
     shade, relief = backrooms.surfaces.pictures(w.level.looks)
 
-LEVELS holds the levels, by name: one class each, in a module of its own (levels.py says what's in one). Another is added
-by writing the class and calling add().
+LEVELS holds the levels, by name: one class each, in a module of its own (levels.py says what's in one). Another is
+added by writing the class and calling add().
 """
 from . import surfaces
 from .levels import Level

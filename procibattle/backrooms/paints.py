@@ -32,7 +32,8 @@ def _poured(m, name):
 
 def _conduit(m):
     s = m.noise(3, 30)
-    return rgb((0.50, 0.51, 0.50), 0.9 + 0.12 * s + 0.05 * m.noise(30, 120, 0.2)), 0.5 + 0.05 * s, 0.45 + 0.15 * s, 0.8, 0.4
+    return rgb((0.50, 0.51, 0.50), 0.9 + 0.12 * s + 0.05
+               * m.noise(30, 120, 0.2)), 0.5 + 0.05 * s, 0.45 + 0.15 * s, 0.8, 0.4
 
 
 def _bay_line(m):
@@ -113,7 +114,8 @@ def _brick(m):
     c = c * (1 + 0.085 * light + 0.05 * m.noise(4, 40))[..., None]
     c = mix(c, (0.32, 0.13, 0.05), speck * 1.2 + np.clip(m.noise(8, 40) - 0.9, 0, 1))
     c = mix(rgb((0.33, 0.25, 0.15), 0.9 + 0.2 * m.noise(20, 90, 0.2)), c, t)
-    return c, 0.25 + 0.45 * step(0.0, 0.014, far) + 0.03 * m.noise(6, 40), 0.22 + 0.65 * (1 - t) + 0.05 * light, 0.0, 1.5
+    return c, 0.25 + 0.45 * step(0.0, 0.014, far) + 0.03 * m.noise(6,
+                                                                   40), 0.22 + 0.65 * (1 - t) + 0.05 * light, 0.0, 1.5
 
 
 def _band(m):
@@ -261,7 +263,8 @@ def _hotel_carpet(m):
 
 def _cream(m):
     k = 0.95 + 0.05 * m.noise(1, 6) + 0.03 * m.noise(20, 120, 0.3)
-    c = mix(rgb((0.80, 0.755, 0.60), k), (0.50, 0.42, 0.28), fall(m, 14, 0.5) * 0.25 + np.clip(m.noise(2, 14) - 0.9, 0, 1))
+    c = mix(rgb((0.80, 0.755, 0.60), k), (0.50, 0.42, 0.28),
+            fall(m, 14, 0.5) * 0.25 + np.clip(m.noise(2, 14) - 0.9, 0, 1))
     return c, 0.5 + 0.04 * m.noise(10, 90), 0.6, 0.0, 0.6
 
 
@@ -277,7 +280,8 @@ def _red_silk(m):
 def _moulding(m):
     """A rail seen from the front: rolls and hollows."""
     y = m.y
-    h = 0.5 + 0.35 * np.sin(np.clip((y - 0.62) / 0.3, 0, 1) * np.pi) + 0.18 * np.sin(np.clip((y - 0.1) / 0.3, 0, 1) * np.pi)
+    h = 0.5 + 0.35 * np.sin(np.clip((y - 0.62) / 0.3, 0, 1) * np.pi) + 0.18 * np.sin(np.clip((y - 0.1) / 0.3, 0, 1)
+                                                                                     * np.pi)
     c = rgb((0.80, 0.755, 0.60), 0.72 + 0.34 * h + 0.03 * m.noise(4, 40) - 0.25 * step(0.05, 0.0, np.abs(y - 0.5)))
     return c, h, 0.5, 0.0, 2.2
 
@@ -287,8 +291,8 @@ def _dark_wood(m):
 
 
 def _gilt(m):
-    return rgb((0.86, 0.60, 0.24), 0.9 + 0.12 * m.noise(4, 40)), 0.5 + 0.15 * m.noise(6, 30), 0.35 + 0.1 * m.noise(3, 20), \
-        0.9, 0.8
+    c = rgb((0.86, 0.60, 0.24), 0.9 + 0.12 * m.noise(4, 40))
+    return c, 0.5 + 0.15 * m.noise(6, 30), 0.35 + 0.1 * m.noise(3, 20), 0.9, 0.8
 
 
 def _marble(m):
@@ -308,10 +312,13 @@ def _rug(m):
     u, v = (m.x * 6) % 1 - 0.5, (m.y * 6) % 1 - 0.5
     d = np.abs(u) + np.abs(v)
     odd = (np.floor(m.x * 6) + np.floor(m.y * 6)) % 2
-    c = np.where((d < 0.5)[..., None], np.where(odd[..., None] > 0, (0.42, 0.30, 0.13), (0.30, 0.31, 0.20)), (0.62, 0.50, 0.31))
-    for lo, hi, hue in ((0.38, 0.42, (0.36, 0.06, 0.05)), (0.24, 0.30, (0.62, 0.50, 0.31)), (0.0, 0.12, (0.48, 0.09, 0.07))):
+    c = np.where((d < 0.5)[..., None], np.where(odd[..., None] > 0, (0.42, 0.30, 0.13), (0.30, 0.31, 0.20)),
+                 (0.62, 0.50, 0.31))
+    for lo, hi, hue in ((0.38, 0.42, (0.36, 0.06, 0.05)), (0.24, 0.30, (0.62, 0.50, 0.31)),
+                        (0.0, 0.12, (0.48, 0.09, 0.07))):
         c = mix(c, hue, ((d >= lo) & (d < hi)).astype(float))
-    for lo, hi, hue in ((0.40, 0.50, (0.62, 0.52, 0.34)), (0.415, 0.435, (0.36, 0.06, 0.05)), (0.455, 0.5, (0.46, 0.05, 0.05))):
+    for lo, hi, hue in ((0.40, 0.50, (0.62, 0.52, 0.34)), (0.415, 0.435, (0.36, 0.06, 0.05)),
+                        (0.455, 0.5, (0.46, 0.05, 0.05))):
         c = mix(c, hue, ((edge >= lo) & (edge < hi)).astype(float))
     pile = m.noise(60, 256, 0.1)
     return c * (0.92 + 0.14 * pile + 0.08 * m.noise(1, 8))[..., None], 0.5 + 0.2 * pile, 0.95, 0.0, 0.8
@@ -348,7 +355,8 @@ def _leaf(m):
 def _hotel_door(m):
     """Dark, four panels."""
     c, h = _grain(m, (0.14, 0.085, 0.06), 0.28), _ones(m) * 0.7
-    for x0, x1, y0, y1 in ((0.13, 0.46, 0.08, 0.42), (0.54, 0.87, 0.08, 0.42), (0.13, 0.46, 0.50, 0.93), (0.54, 0.87, 0.50, 0.93)):
+    for x0, x1, y0, y1 in ((0.13, 0.46, 0.08, 0.42), (0.54, 0.87, 0.08, 0.42), (0.13, 0.46, 0.50, 0.93),
+                           (0.54, 0.87, 0.50, 0.93)):
         d = np.minimum(np.minimum(m.x - x0, x1 - m.x), np.minimum(m.y - y0, y1 - m.y) * 1.8)
         h = h - 0.45 * step(0.0, 0.014, d) + 0.35 * step(0.03, 0.065, d)
         c = c * (1 - 0.45 * step(0.0, 0.006, d) * step(0.020, 0.012, d))[..., None]
@@ -394,7 +402,8 @@ MAKERS.update({
     "office_blue": lambda m: _office_paint(m, (0.40, 0.575, 0.655)), "office_carpet": _office_carpet, "vent": _vent,
     "drawers": _drawers, "blind": _blind, "radiator": _radiator, "wood_door": _wood_door, "hotel_carpet": _hotel_carpet,
     "cream": _cream, "red_silk": _red_silk, "moulding": _moulding, "dark_wood": _dark_wood, "gilt": _gilt,
-    "marble": _marble, "rug": _rug, "painted": _painted, "leaf": _leaf, "hotel_door": _hotel_door, "painting": _painting,
+    "marble": _marble, "rug": _rug, "painted": _painted, "leaf": _leaf, "hotel_door": _hotel_door,
+               "painting": _painting,
     "pool_tile": lambda m: _pool(m, (0.86, 0.86, 0.78)), "pool_floor": lambda m: _pool(m, (0.80, 0.86, 0.80)),
     "pool_edge": lambda m: _pool(m, (0.45, 0.66, 0.60), 12, 0.13), "beach_ball": _beach_ball
 })

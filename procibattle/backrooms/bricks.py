@@ -85,7 +85,8 @@ class Bricks(Level):
             wide, deep = (0.62, 0.34) if axis == 0 else (0.34, 0.62)
             glow = 0.0 if state == "dead" else 3.2
             s.sort = FLICKER if state == "wink" else PLAIN
-            s.box((x, y - 0.085, z), (wide, 0.13, deep), "lamp", (1.0, 0.90, 0.70) if glow else (0.16, 0.15, 0.13), glow,
+            s.box((x, y - 0.085, z), (wide, 0.13, deep), "lamp", (1.0, 0.90, 0.70) if glow else (0.16, 0.15, 0.13),
+                  glow,
                   faces="lrdbf")
             s.sort = PLAIN
             s.box((x, y - 0.012, z), (wide + 0.06, 0.024, deep + 0.06), "enamel", faces="lrdbf")
@@ -103,7 +104,8 @@ class Bricks(Level):
         for x, z, dx, dz in p.data["doors"]:
             mx, mz = p.middle(x, z)
             m = facing((mx + dx * c / 2, 0.0, mz + dz * c / 2), -dx, -dz)
-            s.box((0, 1.04, 0.015), (0.98, 2.08, 0.05), "steel_door", (0.62, 0.62, 0.62), matrix=m, faces="lruf", fit=True)
+            s.box((0, 1.04, 0.015), (0.98, 2.08, 0.05), "steel_door", (0.62, 0.62, 0.62), matrix=m, faces="lruf",
+                  fit=True)
             for k in (-0.53, 0.53):
                 s.box((k, 1.06, 0.03), (0.08, 2.14, 0.08), "enamel", matrix=m, faces="lruf")
             s.box((0, 2.12, 0.03), (1.14, 0.08, 0.08), "enamel", matrix=m, faces="lrudf")
@@ -111,8 +113,10 @@ class Bricks(Level):
         if not p.data["dark"]:
             return
         for x0, z0, x1, z1, axis in p.data["ways"]:      # what the dark stretches are for
-            for off, r, h, look, tint in ((0.45, 0.07, 0.20, "metal", (0.35, 0.33, 0.30)), (0.70, 0.045, 0.16, "metal", (0.40, 0.22, 0.14)),
-                                          (-0.50, 0.012, 0.13, "plain", (0.03, 0.03, 0.03)), (-0.55, 0.012, 0.15, "plain", (0.03, 0.03, 0.03)),
+            for off, r, h, look, tint in ((0.45, 0.07, 0.20, "metal", (0.35, 0.33, 0.30)),
+                                          (0.70, 0.045, 0.16, "metal", (0.40, 0.22, 0.14)),
+                                          (-0.50, 0.012, 0.13, "plain", (0.03, 0.03, 0.03)),
+                                          (-0.55, 0.012, 0.15, "plain", (0.03, 0.03, 0.03)),
                                           (-0.60, 0.012, 0.13, "plain", (0.06, 0.02, 0.02))):
                 if axis == 0:
                     z = (z0 + z1) / 2 * c + off

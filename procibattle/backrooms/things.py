@@ -20,7 +20,8 @@ PARTY = ((0.85, 0.12, 0.16), (0.08, 0.35, 0.75), (0.95, 0.62, 0.05), (0.15, 0.60
 LOCKERS = ((0.32, 0.40, 0.42), (0.42, 0.36, 0.28), (0.36, 0.38, 0.30))
 
 HOLD = {"door": (0.38, 1.02, 0.09), "lift": (0.0, 1.15, 0.06), "front": (0.06, 1.05, 0.10), "hatch": (0.0, 1.35, 0.14),
-        "valve": (0.0, 1.12, 0.36), "switch": (0.13, 1.30, 0.34), "bell": (0.32, 1.06, 0.36), "locker": (0.17, 1.02, 0.24),
+        "valve": (0.0, 1.12, 0.36), "switch": (0.13, 1.30, 0.34), "bell": (0.32, 1.06, 0.36),
+        "locker": (0.17, 1.02, 0.24),
         "funrooms": (0.36, 0.98, 0.09), "poolrooms": (0.0, 1.05, 0.05), "gate": (0.0, 1.10, 0.05),
         "drawers": (0.0, 0.88, 0.50), "room_door": (0.38, 1.02, 0.06), "ghost": (0.0, 1.3, 0.0)}
 LIES = ("battery", "drink", "note", "loose", "anchor", "key", "torch")
@@ -44,7 +45,8 @@ def _case(s, m, wide, high, deep, thick, look, tint):
 def on(s, m, x, y, z, wide, high, look, tint=(1, 1, 1), glow=0.0, fit=True):
     """A flat picture facing out of the wall, x and y being its middle."""
     r = m[:3, :3]
-    s.quad(r @ (x - wide / 2, y - high / 2, z) + m[:3, 3], r @ (wide, 0, 0), r @ (0, high, 0), look, tint, glow, fit=fit)
+    s.quad(r @ (x - wide / 2, y - high / 2, z) + m[:3, 3], r @ (wide, 0, 0), r @ (0, high, 0), look, tint, glow,
+           fit=fit)
 
 
 def _at(m, *p):
@@ -158,7 +160,8 @@ def _funrooms(s, soft, m, spot, plan):
     on(s, m, 0, 1.30, 0.020, 2.0, 2.5, "party", fit=False)
     for k in range(9):                                   # bricks of a toy's colours round it
         for x in (-0.53, 0.53):
-            s.box((x, 0.15 + 0.235 * k, 0.06), (0.12, 0.22, 0.12), "plain", PARTY[(k + (x > 0)) % 5], matrix=m, faces="lrudf")
+            s.box((x, 0.15 + 0.235 * k, 0.06), (0.12, 0.22, 0.12), "plain", PARTY[(k + (x > 0)) % 5], matrix=m,
+                  faces="lrudf")
     for k in range(5):
         s.box((-0.44 + 0.22 * k, 2.20, 0.06), (0.21, 0.13, 0.12), "plain", PARTY[(k + 2) % 5], matrix=m, faces="lrudf")
     on(s, m, 0, 1.03, 0.024, 0.94, 2.08, "plain", (1.0, 0.75, 0.45), 1.2)
@@ -184,8 +187,10 @@ def _poolrooms(s, soft, m, spot, plan):
     soft.halo(_at(m, 0, 1.2, 0.4), 1.7, (0.2, 1.0, 0.8), 0.26)
 
 
-STILL = {"door": _door, "hatch": _hatch, "lift": _lift, "front": _front, "valve": _valve, "switch": _switch, "bell": _bell,
-         "locker": _locker, "drawers": _drawers, "room_door": _room_door, "funrooms": _funrooms, "poolrooms": _poolrooms}
+STILL = {"door": _door, "hatch": _hatch, "lift": _lift, "front": _front, "valve": _valve, "switch": _switch,
+         "bell": _bell,
+         "locker": _locker, "drawers": _drawers, "room_door": _room_door, "funrooms": _funrooms,
+         "poolrooms": _poolrooms}
 # how far out of the wall and how high its lamp is, its colour, and how far it reaches
 LAMPS = {"door": (0.25, 2.3, (0.10, 0.45, 0.25), 3.0), "hatch": (0.5, 2.6, (0.9, 1.2, 1.6), 5.0),
          "funrooms": (0.6, 1.6, (1.5, 1.0, 0.6), 5.0), "poolrooms": (0.6, 1.2, (0.15, 1.6, 1.25), 6.0),
@@ -248,7 +253,8 @@ def _loose(s, which):
     name = LOOSE[which % len(LOOSE)]
     if name == "mug":
         tint = PARTY[which // 7 % 5]
-        s.lathe([(0.0, -0.045), (0.036, -0.045), (0.040, 0.045), (0.036, 0.045), (0.033, -0.038), (0.0, -0.038)], "plain", 16,
+        s.lathe([(0.0, -0.045), (0.036, -0.045), (0.040, 0.045), (0.036, 0.045), (0.033, -0.038), (0.0, -0.038)],
+                "plain", 16,
                 tint=tint)
         s.pipe([(0.038, 0.028, 0), (0.066, 0.018, 0), (0.066, -0.014, 0), (0.038, -0.028, 0)], 0.006, "plain", 6, tint)
     elif name == "bottle":
@@ -263,7 +269,8 @@ def _loose(s, which):
         s.ball((0, 0, 0), 0.036, "cloth", (0.62, 0.70, 0.10), rows=8, sides=12)
     else:
         s.box((0, 0, 0), (0.022, 0.012, 0.17), "metal", STEEL)
-        s.lathe([(0.016, -0.007), (0.026, -0.007), (0.026, 0.007), (0.016, 0.007)], "metal", 12, place((0, 0, 0.095)), STEEL)
+        s.lathe([(0.016, -0.007), (0.026, -0.007), (0.026, 0.007), (0.016, 0.007)], "metal", 12, place((0, 0, 0.095)),
+                STEEL)
         for x in (-1, 1):
             s.box((x * 0.017, 0, -0.10), (0.014, 0.014, 0.036), "metal", STEEL)
 
@@ -272,13 +279,15 @@ def _device(s):
     """An anchor: three brass feet, a stem, and a weight that hangs still in two hoops."""
     for k in range(3):
         a = k * 2 * math.pi / 3
-        s.pipe([(0.15 * math.sin(a), 0.0, 0.15 * math.cos(a)), (0.09 * math.sin(a), 0.07, 0.09 * math.cos(a)), (0, 0.10, 0)],
+        s.pipe([(0.15 * math.sin(a), 0.0, 0.15 * math.cos(a)), (0.09 * math.sin(a), 0.07, 0.09 * math.cos(a)),
+                (0, 0.10, 0)],
                0.010, "metal", 7, BRASS)
     s.lathe([(0.03, 0.08), (0.018, 0.11), (0.018, 0.20), (0.03, 0.21)], "metal", 12, tint=BRASS)
     n = 18
     for yaw in (0.0, math.pi / 2):
         m = place((0, 0.31, 0), yaw)
-        s.pipe([_at(m, 0.10 * math.sin(k * 2 * math.pi / n), 0.10 * math.cos(k * 2 * math.pi / n), 0) for k in range(n + 1)],
+        s.pipe([_at(m, 0.10 * math.sin(k * 2 * math.pi / n), 0.10 * math.cos(k * 2 * math.pi / n), 0)
+                for k in range(n + 1)],
                0.006, "metal", 6, BRASS)
     s.ball((0, 0.31, 0), 0.045, "lamp", (0.35, 0.75, 1.0), 1.5, rows=8, sides=12)
     s.tube((0, 0.265, 0), (0, 0.41, 0), 0.004, "metal", 5, BRASS)
@@ -309,7 +318,8 @@ def moving(kind, s, which=0):
     elif kind == "funrooms":
         s.box((0.46, 1.03, 0), (0.92, 2.04, 0.045), "plain", PARTY[1])
         for k in range(4):
-            s.ball((0.24 + 0.42 * (k % 2), 0.55 + 0.85 * (k // 2), 0.02), 0.13, "plain", PARTY[(k * 2) % 5], squash=(1, 1, 0.12))
+            s.ball((0.24 + 0.42 * (k % 2), 0.55 + 0.85 * (k // 2), 0.02), 0.13, "plain", PARTY[(k * 2) % 5],
+                   squash=(1, 1, 0.12))
         s.ball((0.83, 1.0, 0.055), 0.042, "plain", PARTY[2], rows=8, sides=12)
     elif kind == "lift":
         s.box((0.31, 1.04, 0), (0.61, 2.07, 0.03), "metal", (0.55, 0.55, 0.56))
@@ -346,7 +356,8 @@ def moving(kind, s, which=0):
             m = place((x, 0, 0))
             s.lathe([(0, -0.032), (0.0165, -0.032)], "metal", 12, m)
             s.lathe([(0.0165, -0.032), (0.0165, 0.012)], "plain", 12, m, (0.03, 0.03, 0.035))
-            s.lathe([(0.0165, 0.012), (0.0165, 0.030), (0.006, 0.030), (0.006, 0.035), (0, 0.035)], "metal", 12, m, BRASS)
+            s.lathe([(0.0165, 0.012), (0.0165, 0.030), (0.006, 0.030), (0.006, 0.035), (0, 0.035)], "metal", 12, m,
+                    BRASS)
     elif kind == "drink":
         s.lathe([(0.0, -0.062), (0.028, -0.062), (0.033, -0.054)], "metal", 16, tint=STEEL)
         _can(s, 0.033, 0.054, "drink")

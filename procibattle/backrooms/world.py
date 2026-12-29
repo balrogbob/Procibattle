@@ -5,14 +5,14 @@
     w.plan(cx, cz)                      # a standing chunk's plan: which cells are solid, its lamps, what's in it
     w.solid(x, z), w.floor(x, z)        # what's at a place, in metres
 
-A chunk is N by N cells of CELL metres. What's in it follows from numbers alone: the level, the seed in force when it was
-made (the seed, and one more for every period that has gone by on the clock: its shift), where it is, and what it was
+A chunk is N by N cells of CELL metres. What's in it follows from numbers alone: the level, the seed in force when it
+was made (the seed, and one more for every period that has gone by on the clock: its shift), where it is, and what it was
 asked to hold (its recipe, a small dict: that's all a host has to send, or a base to save). Chunks farther than KEEP
 from everybody are let go; made again after the clock has moved on, they're another place.
 
 What two chunks share is an Edge: the line of cells between them, with its own shift. It stands for as long as either
-of them does, so that a new chunk always meets an old one's openings; and inside a chunk every opening is joined to every
-other. So nobody is ever sealed in, whatever was made when.
+of them does, so that a new chunk always meets an old one's openings; and inside a chunk every opening is joined to
+every other. So nobody is ever sealed in, whatever was made when.
 
 An anchor pins the chunks about it: they stay, whoever goes how far, until it's taken up again.
 """
@@ -57,6 +57,7 @@ class Plan:
         self.what = np.zeros((N, N), np.uint8)          # OPEN, WALL or GHOST
         self.low = np.zeros((N, N), bool)               # something stands there that can be seen over
         self.shut = np.zeros((N, N), bool)              # a gate or the like bars the way, till it's opened
+        self.blind = np.zeros((N, N), bool)             # and that's a door, which can't be seen through either
         self.floor = np.full((N, N), self.level.ground, np.float32)
         self.top = np.full((N, N), self.level.height, np.float32)
         self.look = np.zeros((N, N), np.uint8)          # a mark for the level's own use: which paper, which floor
@@ -170,7 +171,8 @@ class Plan:
         """Stands something in an open cell, if everybody can still get everywhere: True if it did."""
         if not (1 < x < N - 2 and 1 < z < N - 2) or not self.free(x, z):
             return False
-        ring = [self.free(x + i, z + j) for i, j in ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0))]
+        ring = [self.free(x + i, z + j) for i, j in ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1),
+                                                     (-1, 0))]
         if sum(ring[k] != ring[k - 1] for k in range(8)) > 2:
             return False
         self.low[x, z] = True
@@ -215,7 +217,8 @@ class Plan:
 
     def spot(self, kind, x, y, z, yaw=0.0, **more):
         """Something that can be used, at a place in metres from the chunk's corner."""
-        s = {"kind": kind, "id": len(self.spots), "x": float(x), "y": float(y), "z": float(z), "yaw": float(yaw), **more}
+        s = {"kind": kind, "id": len(self.spots), "x": float(x), "y": float(y), "z": float(z), "yaw": float(yaw),
+             **more}
         self.spots.append(s)
         return s
 
@@ -226,7 +229,8 @@ class Plan:
 class World:
     """See the module's doc."""
 
-    def __init__(self, level, seed=1, clock=None, period=3.0, cell=CELL, luck=0.0, size=4, ways=("funrooms", "poolrooms"),
+    def __init__(self, level, seed=1, clock=None, period=3.0, cell=CELL, luck=0.0, size=4,
+                 ways=("funrooms", "poolrooms"),
                  **tune):
         from . import level as find
         self.level = find(level)
@@ -259,12 +263,14 @@ class World:
         here = [self.at(x, z) for x, z in players]
         if not self.walked or self.walked[-1] != here[0]:
             self.walked = (self.walked + [here[0]])[-200:]
-        near = sorted({(x + i, z + j) for x, z in here for i in range(-MAKE, MAKE + 1) for j in range(-MAKE, MAKE + 1)} |
+        near = sorted({(x + i, z + j) for x, z in here for i in range(-MAKE, MAKE + 1)
+                       for j in range(-MAKE, MAKE + 1)} |
                       set(self.pinned()), key=lambda c: (min(max(abs(c[0] - x), abs(c[1] - z)) for x, z in here), c))
         new = [c for c in near if c not in self.recipes]
         for c in new:
             self.accept(c, self.decide(c))
-        gone = [c for c in self.recipes if c not in near and all(max(abs(c[0] - x), abs(c[1] - z)) > KEEP for x, z in here)]
+        gone = [c for c in self.recipes if c not in near
+                and all(max(abs(c[0] - x), abs(c[1] - z)) > KEEP for x, z in here)]
         for c in gone:
             self.drop(c)
         return new, gone
@@ -332,7 +338,8 @@ class World:
         meshed: chunks that are being shown, which are never touched. Gives where, as a chunk."""
         far = self.size if far is None else far
         n = len(self.walked)
-        rng = rng_for("backrooms-goal", self.level.name, self.seed + self.shift, kind, n, *(self.walked[-1] if n else (0, 0)))
+        rng = rng_for("backrooms-goal", self.level.name, self.seed + self.shift, kind, n,
+                      *(self.walked[-1] if n else (0, 0)))
         here = self.walked[-1] if n else (0, 0)
         a = rng.uniform(0, 2 * math.pi)
         if n > 3:
@@ -372,7 +379,8 @@ class World:
         out = set()
         for a in self.anchors if anchor is None else [anchor]:
             x, z = self.at(a["x"], a["z"])
-            out |= {(x + i, z + j) for i in range(-a["reach"], a["reach"] + 1) for j in range(-a["reach"], a["reach"] + 1)}
+            out |= {(x + i, z + j) for i in range(-a["reach"], a["reach"] + 1)
+                    for j in range(-a["reach"], a["reach"] + 1)}
         return out
 
     def anchor(self, x, z, reach=1):
@@ -408,6 +416,31 @@ class World:
         """Whether a place can't be stood in (low: things that can be seen over count)."""
         p, i, j = self.cell_at(x, z)
         return p is None or p.what[i, j] == WALL or bool(low and (p.low[i, j] or p.shut[i, j]))
+
+    def near(self, x, z, far):
+        """[(the chunk, a spot, where it is in the world)] of what's within so many metres."""
+        s, out = N * self.cell, []
+        for a in range(math.floor((x - far) / s), math.floor((x + far) / s) + 1):
+            for b in range(math.floor((z - far) / s), math.floor((z + far) / s) + 1):
+                p = self.plan(a, b)
+                for spot in p.spots if p is not None else ():
+                    at = (a * s + spot["x"], spot["y"], b * s + spot["z"])
+                    if (at[0] - x) ** 2 + (at[2] - z) ** 2 < far * far:
+                        out.append(((a, b), spot, at))
+        return out
+
+    def bright(self, x, z, y=1.4, power=1.0):
+        """How light it is somewhere: 0 (dark) to 1."""
+        s, got = N * self.cell, max(self.level.ambient)
+        a, b = self.at(x, z)
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                p = self.plan(a + i, b + j)
+                for lx, ly, lz, r, g, bl, reach, _ in p.lamps if p is not None else ():
+                    d = math.dist((x, y, z), ((a + i) * s + lx, ly, (b + j) * s + lz))
+                    if d < reach and self.clear(x, z, (a + i) * s + lx, (b + j) * s + lz, 0.35):
+                        got += max(r, g, bl) * (1 - d / reach) ** 2 * power
+        return 1 - math.exp(-1.6 * got * self.tune["light"])
 
     def floor(self, x, z):
         p, i, j = self.cell_at(x, z)
@@ -451,13 +484,14 @@ class World:
         n = max(1, int(math.hypot(bx - ax, bz - az) / step))
         for k in range(1, n):
             p, i, j = self.cell_at(ax + (bx - ax) * k / n, az + (bz - az) * k / n)
-            if p is None or p.what[i, j] != OPEN or low and p.low[i, j]:
+            if p is None or p.what[i, j] != OPEN or p.blind[i, j] and p.shut[i, j] or low and p.low[i, j]:
                 return False
         return True
 
-    def path(self, a, b, wide=1, most=4000):
-        """Places from a to b (metres) that can be walked, the first being the next to go to; [] if there's no way within
-        `most` cells. wide=2 for what doesn't fit through a gap of one cell."""
+    def path(self, a, b, wide=1, most=4000, doors=False, partly=False):
+        """Places from a to b (metres) that can be walked, the first being the next to go to; [] if there's no way
+        within `most` cells. wide=2 for what doesn't fit through a gap of one cell; doors: for somebody who opens them;
+        partly: as near as one can get, if one can't get there."""
         c = self.cell
         cache = {}
 
@@ -465,13 +499,14 @@ class World:
             if (i, j) not in cache:
                 p = self.plan(i // N, j // N)
                 cache[i, j] = p is not None and p.what[i % N, j % N] == OPEN and \
-                    not p.low[i % N, j % N] and not p.shut[i % N, j % N]
+                    not p.low[i % N, j % N] and (not p.shut[i % N, j % N] or doors and bool(p.blind[i % N, j % N]))
             return cache[i, j]
 
         def fits(i, j):
             if not ok(i, j):
                 return False
-            return wide < 2 or any(all(ok(i + p, j + q) for p in (0, u) for q in (0, v)) for u in (-1, 1) for v in (-1, 1))
+            return wide < 2 or any(all(ok(i + p, j + q) for p in (0, u) for q in (0, v)) for u in (-1, 1)
+                                   for v in (-1, 1))
 
         start, goal = (tuple(math.floor(q / c) for q in p) for p in (a, b))
         came, todo = {start: None}, [(0, 0, start)]
@@ -489,7 +524,7 @@ class World:
                     h = abs(to[0] - goal[0]) + abs(to[1] - goal[1])
                     best = min(best, (h, to))
                     heapq.heappush(todo, (g + 1 + h, g + 1, to))
-        at = goal if goal in came else None
+        at = goal if goal in came else best[1] if partly else None
         if at is None:
             return []
         out = []
