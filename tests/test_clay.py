@@ -103,6 +103,30 @@ def test_chunks_meet():
         assert (np.einsum("ij,ij->i", face, n[t].mean(1)) > -1e-9).mean() > 0.98 and c.min() >= 0 and c.max() < 3
 
 
+def test_big_ones_chunk_by_chunk(monkeypatch):
+    """What's done chunk by chunk is what would be done in one go."""
+    way = [(0.3 * np.cos(k * 0.4), 0.02 * k, 0.3 * np.sin(k * 0.4)) for k in range(24)]
+    for name, args, more in (("stroke", (way, 0.03), dict(end=0.01, melt=0.03)), ("box", ((0, 0.2, 0), 0.5), {}),
+                             ("ball", ((0, 0.2, 0), (0.3, 0.2, 0.25)), dict(melt=0.02)),
+                             ("can", ((0, 0.2, 0), 0.3), {})):
+        seen = []
+        for big in (True, False):
+            b = Piece("it", COLOURS, grid=0.01).part()
+            b.ball((0.3, 0.1, 0), 0.1, "steel")
+            if not big:
+                monkeypatch.setattr(clay.Part, "_shape_big", None)
+                monkeypatch.setattr(clay.np, "prod", lambda q: 1)
+            getattr(b, name)(*args, "red", **more)
+            getattr(b, name)(np.array(args[0]) + 0.02, args[1], how="cut", **more)
+            monkeypatch.undo()
+            seen.append(b.clay.take((-50, -40, -50), (50, 70, 50)))
+        assert np.abs(seen[0][0] - seen[1][0]).max() < 1e-6 and np.array_equal(seen[0][1], seen[1][1])
+    b = Piece("it", COLOURS, grid=0.004).part()
+    t = time.perf_counter()
+    b.stroke([(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5), (0.5, 0.5, -0.5)], 0.02, "red")       # (15 million places)
+    assert time.perf_counter() - t < 5 and closed(b.shapes(10 ** 9))
+
+
 def test_mirror():
     for name, args in (("ball", ((0.1, 0, 0), 0.03)), ("stroke", ([(0.05, 0, 0), (0.1, 0.05, 0.05)], 0.02))):
         for how in ("add", "hard"):

@@ -199,13 +199,15 @@ def _can(q, low, top, high):
     return np.where(inside, -1.0, 1.0) * np.sqrt(np.minimum(ax * ax + ay * ay, bx * bx + by * by))
 
 
-def _stroke(q, points, r0, r1):
+def _stroke(q, points, r0, r1, some=None):
+    """some: only these of its pieces."""
     if len(points) == 1:
         return np.linalg.norm(q - points[0], axis=1) - r0
     long_ = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))])
     whole = max(long_[-1], 1e-9)
     out = np.full(len(q), 1e9)
-    for a, b, s0, s1 in zip(points[:-1], points[1:], long_[:-1] / whole, long_[1:] / whole):
+    for k in range(len(points) - 1) if some is None else some:
+        a, b, s0, s1 = points[k], points[k + 1], long_[k] / whole, long_[k + 1] / whole
         v, e = b - a, q - a
         t = np.clip(e @ v / max(float(v @ v), 1e-12), 0.0, 1.0)
         e = e - t[:, None] * v
@@ -554,18 +556,61 @@ class Part:
         for flip in (1.0, -1.0)[:1 + bool(s.get("mirror"))]:
             side = np.array((flip, 1.0, 1.0))
             ends = np.array((a * side, b * side))
-            lo, hi = self._region(ends.min(0), ends.max(0), g if how == "paint" else band + melt,
-                                  1 + len(s.numbers) // 30)
+            far = g if how == "paint" else band + melt
+            many = np.prod((np.ptp(ends, 0) + 2 * far) / g + 2) * (1 + len(s.numbers) // 60)
+            if many > 150_000:
+                self._shape_big(s, side, ends, far, was)
+                continue
+            lo, hi = self._region(ends.min(0), ends.max(0), far, 1 + len(s.numbers) // 30)
             d, c = self.clay.take(lo, hi)
             off = _off(s, self._places(lo, hi) * side).reshape(d.shape)
-            if how == "paint":
-                c = np.where(off < 0, s.colour, c).astype(np.uint8)
-            elif how == "cut":
-                d = -_soft_min(-d, off, melt)
-            else:
-                c = np.where(off < d, s.colour, c).astype(np.uint8)
-                d = _soft_min(d, off, melt)
-            self.clay.put(lo, (np.clip(d, -band, band).astype(np.float32), c), was)
+            self.clay.put(lo, self._mixed(s, d, c, off, melt), was)
+
+    def _mixed(self, s, d, c, off, melt):
+        """What the clay (d, c) is with a shape in it whose surface is so far off."""
+        band = BAND * self.piece.grid
+        if s.how == "paint":
+            return d, np.where(off < 0, s.colour, c).astype(np.uint8)
+        if s.how == "cut":
+            d = -_soft_min(-d, off, melt)
+        else:
+            c = np.where(off < d, s.colour, c).astype(np.uint8)
+            d = _soft_min(d, off, melt)
+        return np.clip(d, -band, band).astype(np.float32), c
+
+    def _shape_big(self, s, side, ends, far, was):
+        """_shape, chunk by chunk: only those that it comes near to."""
+        g, wide = self.piece.grid, C * self.piece.grid
+        lo, hi = np.floor((ends.min(0) - far) / wide).astype(int), np.floor((ends.max(0) + far) / wide).astype(int) + 1
+        if np.prod((hi - lo).astype(float)) > 40_000:
+            raise ClayError("that's too big for how fine the clay is: make it coarser")
+        keys = np.stack(np.meshgrid(*[np.arange(a, b) for a, b in zip(lo, hi)], indexing="ij"), -1).reshape(-1, 3)
+        mid = (keys * wide + (C - 1) / 2 * g) * side
+        reach = math.sqrt(3) * (C - 1) / 2 * g + far
+        pieces = None
+        if s.name == "stroke" and len(s.get("points")) > 1:
+            n = len(s.get("points")) - 1
+            r0, r1 = s.get("radius"), s.get("end")
+            pieces = np.stack([_stroke(mid, s.get("points"), r0, r1, [k]) for k in range(n)]) < reach
+            near = pieces.any(0)
+        elif s.name == "ball" and s.numbers[3] != s.numbers[4] or s.name == "ball" and s.numbers[4] != s.numbers[5]:
+            near = np.ones(len(keys), bool)              # (how far off an egg is, is only known near it)
+        else:
+            near = _off(s, mid) < reach
+        rows = np.flatnonzero(near)
+        times = 1 if pieces is None else float(pieces[:, rows].sum()) / max(1, len(rows))
+        if len(rows) > MOST_CHUNKS:
+            raise ClayError("that's too big for how fine the clay is: make it coarser")
+        self._worked(0, 0)
+        self.work += len(rows) * C ** 3 * times
+        unit = np.stack(np.meshgrid(*[np.arange(C)] * 3, indexing="ij"), -1).reshape(-1, 3)
+        for i in rows:
+            at = keys[i] * C
+            q = (at + unit) * g * side
+            off = _off(s, q) if pieces is None else _stroke(q, s.get("points"), s.get("radius"), s.get("end"),
+                                                            np.flatnonzero(pieces[:, i]))
+            d, c = self.clay.take(at, at + C)
+            self.clay.put(at, self._mixed(s, d, c, off.reshape(d.shape), min(s.get("melt"), BAND * g)), was)
 
     def _rub(self, s, flip, was):
         at, r = s.get("at") * ((-1.0 if flip else 1.0), 1.0, 1.0), s.get("radius")
