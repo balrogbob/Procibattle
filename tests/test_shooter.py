@@ -197,3 +197,17 @@ def test_endless_goes_round():
     assert (run.stage, run.loop, run.theme) == (0, 1, "ocean") and run.rank > rank
     with pytest.raises(ValueError):
         S.Run(ship="kite")
+
+
+def test_one_more_ship():
+    """Run.ask: a game may give one more ship when the last one's gone, and clear_stage() wins the stage."""
+    run, said = S.Run(1), []
+    run.ask = lambda die, live: said.append((die, live))
+    run.lives, run.player.dead = 0, 0.01
+    run.step(1 / 60)
+    assert said and run.state == "play"
+    said[-1][1]()
+    run.step(1 / 60)
+    assert run.state == "play" and run.lives == 1 and run.player.dead <= 0
+    run.clear_stage()
+    assert run.state == "clear" and not run.orbs
