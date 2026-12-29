@@ -4652,7 +4652,8 @@ arrays = ship.body.arrays()                              # positions, normals, t
 - People do for first person too: `who.within(pose, pitch)` leaves the head off and turns what's over the waist with the
   eyes, and `who.reach(pose, "r", matrix)` puts a hand where it's wanted (on a gun), elbow and all. For hands that a
   player moves, `who.handed("point")` gives the body and each hand apart, its fingers open, round a bar, shut or
-  pointing, and `who.grasp(pose, "r", matrix)` closes one on a bar.
+  pointing, and `who.grasp(pose, "r", matrix)` closes one on a bar
+  (`straight=0.7` puts the elbow about where the wrist needn't bend for it).
 
 From close by, hands are what one sees most of: `hifi.hands` makes them with knuckles, nails, creases and paler palms, in
 anyone's own skin, or in the gloves, spacesuit gloves or metal they'd have. People at `detail=1.0` have them already;

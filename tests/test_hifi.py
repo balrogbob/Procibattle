@@ -390,6 +390,15 @@ def test_hands_in_other_shapes(who):
     goal[:3, 3] = w.joint(pose, "chest") + (-0.15, 0.0, 0.30)
     w.grasp(pose, "r", goal)
     assert np.linalg.norm(w.hand(pose, "r")[:3, 3] - goal[:3, 3]) < 0.03
+    bent = []
+    for straight in (0.0, 0.7):                          # with its elbow where the wrist needn't bend for it
+        w.grasp(pose, "r", goal, straight)
+        assert np.linalg.norm(w.hand(pose, "r")[:3, 3] - goal[:3, 3]) < 0.03
+        way = w.joint(pose, "hand.r") - w.joint(pose, "fore.r")
+        j = w.joints
+        want = pose[w.index["hand.r"], :, :3] @ (j[w.index["hand.r"]] - j[w.index["fore.r"]])
+        bent.append(float(way @ want / np.linalg.norm(way) / np.linalg.norm(want)))
+    assert bent[1] > bent[0]
     with pytest.raises(ValueError, match="no shape"):
         people._curled(people.make("human", "crew", 1, 0.5), "r", np.zeros((1, 3)), np.zeros((1, 3)), "spoon")
 
