@@ -70,6 +70,31 @@ def test_walking_running_and_flying_a_little():
     assert w.on and w.f["jet"] == 1.0
 
 
+def test_arms_that_pull_through_water():
+    """Swimming by hand: ahead with a pull that way, and under for as long as you mean to be."""
+    for seed in range(1, 9):
+        u = U.Universe(seed)
+        towns = [p for p in u.spots() if p.kind == "town"]
+        w = next((w for w in (O.Outland(u, p.body, at=p) for p in towns) if w.sea), None)
+        if w is not None:
+            break
+    w.mobs, w.high = {}, lambda d: -60.0                 # (out at sea)
+    w._floor = lambda p: None
+    w.p, w.vel = ds.mul(w.up, w.R - 1.4), O.ZERO
+    go(w, 3)
+    floats, a = w.water, w.p
+    assert 1.1 < floats < 1.6
+    w.pull = ds.mul(w.ahead, 1.5)
+    go(w, 2)
+    assert 1.5 < math.dist(a, w.p) < 4 and w.water < 1.7
+    w.pull = ds.mul(w.up, -1.5)
+    go(w, 3)
+    assert w.water > floats + 2.5
+    w.pull = O.ZERO
+    go(w, 8)
+    assert abs(w.water - floats) < 0.3
+
+
 def test_mining_and_making():
     u, town, w = land(1)
     w.go_to(w.put_flat(town.way, 600.0, 300.0))
