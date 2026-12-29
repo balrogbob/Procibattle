@@ -214,3 +214,73 @@ def test_pictures():
         assert shade.shape == relief.shape == (len(B.level(name).looks), 64, 64, 4)
     with pytest.raises(ValueError):
         B.level("nowhere")
+
+
+def test_sounds():
+    from procibattle import sfx
+    from procibattle.backrooms import sounds
+    for name in sounds.SOUNDS:
+        a = sfx.make(name, 1)
+        assert np.isfinite(a).all() and 0.2 < abs(a).max() <= 1.0, name
+        if name in sounds.LOOPING:
+            assert name in sfx.LOOPING and abs(float(a[0]) - float(a[-1])) < 0.35, name
+    for k in B.lurkers.KINDS.values():
+        assert {k["step"], k["call"], k["hunt"]} <= set(sfx.SOUNDS)
+    for level in B.LEVELS.values():
+        assert {level.step, level.hum} <= set(sfx.SOUNDS)
+
+
+def test_lurkers_are_whole():
+    for kind in B.lurkers.KINDS:
+        s = B.lurkers.body(kind, B.level("hotel").index)
+        a = s.arrays()
+        for state in ("drift", "hunt"):
+            parts = B.lurkers.pose(kind, 1.3, 2.0, state)
+            assert len(parts) == int(a["mat"][:, 1].max()) + 1, kind
+            assert all(np.isfinite(m).all() and m.shape == (4, 4) for m in parts)
+
+
+def _room(seed=1):
+    w = B.World("garage", seed=seed)
+    w.walk([(5.0, 5.0)])
+    x, z, yaw = B.start(w)
+    return w, x, z, yaw
+
+
+def test_a_lurker_goes_to_what_it_hears_and_hunts_what_it_sees():
+    import math
+    w, x, z, yaw = _room()
+    ahead = (-math.sin(yaw), -math.cos(yaw))
+    one = B.lurkers.Lurker(w, "castor", x + ahead[0] * 5, z + ahead[1] * 5, np.random.default_rng(1))
+    one.yaw = yaw                                        # its back to whoever starts there
+    away = {"x": x, "z": z, "seen": 0.5, "hidden": True}
+    words = one.step(0.05, away, [(x, z, 9.0)])
+    assert ("state", "listen") in words
+    states = set()
+    for _ in range(400):
+        states |= {m[1] for m in one.step(0.05, away) if m[0] == "state"}
+        if math.hypot(one.x - x, one.z - z) < 1.2:
+            break
+    assert "seek" in states and "hunt" not in states and math.hypot(one.x - x, one.z - z) < 1.2
+    out, caught = {"x": x, "z": z, "seen": 1.0}, False
+    one.yaw = math.atan2(one.x - x, one.z - z)
+    for _ in range(200):
+        caught = caught or ("caught", ) in one.step(0.05, out)
+    assert one.state == "hunt" and caught
+
+
+def test_a_lurker_does_not_know_what_it_cannot():
+    w, x, z, yaw = _room(3)
+    one = B.lurkers.Lurker(w, "castor", x, z, np.random.default_rng(2))
+    far = {"x": x + 60.0, "z": z, "seen": 1.0}
+    for _ in range(1200):
+        assert not any(m[0] == "caught" or m == ("state", "hunt") for m in one.step(0.05, far))
+        assert not w.solid(one.x, one.z)
+
+
+def test_notes():
+    import re
+    for name, own in B.notes.LEVEL.items():
+        for t in (*own, *B.notes.ANYWHERE):
+            assert 20 < len(t) < 220 and re.fullmatch(r"[\w\s.,:;'!?()&-]+", t), t
+    assert B.notes.text("yellow", 7) == B.notes.text("yellow", 7)

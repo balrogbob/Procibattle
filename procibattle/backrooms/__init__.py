@@ -38,6 +38,7 @@ def level(name):
 from .build import build, start  # noqa: E402
 from .shape import Shape  # noqa: E402
 from .world import CELL, KEEP, MAKE, N, Edge, Plan, World  # noqa: E402
+from . import lurkers, notes, sounds, things  # noqa: E402
 from . import bricks, garage, hotel, offices, tunnels, yellow  # noqa: E402
 
 for _m in (yellow, garage, tunnels, bricks, offices, hotel):
@@ -45,4 +46,4 @@ for _m in (yellow, garage, tunnels, bricks, offices, hotel):
         add(_c)
 
 __all__ = ["CELL", "KEEP", "LEVELS", "MAKE", "N", "ORDER", "Edge", "Level", "Plan", "Shape", "World", "add", "build",
-           "level", "start", "surfaces"]
+           "level", "lurkers", "notes", "sounds", "start", "surfaces", "things"]
