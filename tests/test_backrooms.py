@@ -330,3 +330,12 @@ def test_what_swims_stays_in_the_deep():
         far = max(far, abs(one.x - x) + abs(one.z - z))
         assert w.depth(one.x, one.z) >= 0.6 and one.floor == w.level.water
     assert far > 0.5
+
+
+@pytest.mark.parametrize("first", ["voices", "foley", "sfx", "backrooms", "backrooms.sounds"])
+def test_sounds_are_there_whatever_is_imported_first(first):
+    import subprocess
+    import sys
+    code = f"import procibattle.{first}; from procibattle import sfx; assert 'reed_sigh' in sfx.SOUNDS and " \
+           "'hum_pools' in sfx.LOOPING"
+    subprocess.run([sys.executable, "-c", code], check=True)
