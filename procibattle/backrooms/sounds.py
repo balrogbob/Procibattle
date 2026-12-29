@@ -1,5 +1,6 @@
 """What the backrooms sound like: steps on carpet and wet concrete, lamps and pipes that hum, and who lives there,
-always heard before they're seen. They're part of sfx.SOUNDS like all the others: sfx.make("hum_lamps") loops without a seam.
+always heard before they're seen. They're part of sfx.SOUNDS like all the others: sfx.make("hum_lamps") loops without
+a seam.
 """
 import numpy as np
 

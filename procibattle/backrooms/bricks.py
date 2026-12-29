@@ -15,7 +15,7 @@ MACHINES = (0.20, 0.21, 0.22)
 class Bricks(Level):
     name, number, title = "bricks", 3, "The brick corridors"
     about = "Glazed brick, steel doors and bars. Switches bring the power back, a stretch at a time; the lift needs it."
-    first = "Bare feet of brick, mile after mile. Something in the walls is running."
+    first = "Brick, and then more brick. Something in the walls is running."
     looks = COMMON + ["brick", "band", "floor_tile", "black_skirting", "enamel", "cabinet"]
     height = tall = 3.0
     bands = [(0.0, 2.0, "brick", 0.0), (2.0, None, "band", 0.0), (0.0, 0.17, "black_skirting", 0.012),

@@ -3,6 +3,7 @@
     b = build(world, cx, cz)
     b["hard"]       # pos, nor, uv, col, mat, idx (shape.Shape.arrays): what's solid, in metres from the chunk's corner
     b["soft"]       # the same for what's blended over it: marks on walls, the glow about lamps
+    b["over"]       # the water, or what else one wades in: its surface
     b["light"]      # (colour, way): (slices, 64, 64, 4) of uint8 each, [height, z, x]: how light it is in the air
 
 The light is worked out beforehand, for the whole of the air and not for the walls: at each point its colour (the square
@@ -209,14 +210,21 @@ def build(world, cx, cz, lit=True):
     world.level.dress(p, hard, soft)
     for look, at, u, v, flip, tint, glow in p.marks:
         soft.quad(at, u, v, look, tint, glow, fit=True, flip=flip)
-    return {"hard": hard.arrays(), "soft": soft.arrays(), "light": light(world, cx, cz) if lit else None}
+    over, lies = Shape({"plain": 0}), world.level.surface(p)
+    if lies is not None:
+        c = world.cell
+        for x0, z0, x1, z1, _ in _rects(np.asarray(lies[0]).astype(int)):
+            over.quad((x0 * c, lies[1], z1 * c), ((x1 - x0) * c, 0, 0), (0, 0, (z0 - z1) * c), "plain",
+                      *lies[2:])
+    return {"hard": hard.arrays(), "soft": soft.arrays(), "over": over.arrays(),
+            "light": light(world, cx, cz) if lit else None}
 
 
 def start(world, near=(0, 0)):
-    """Where somebody can begin: (x, z, which way to look), with room before them."""
+    """Where somebody can begin: (x, z, which way to look), with room before them, and some light."""
     p = world.plan(*near)
     x0, z0 = p.corner
-    best = None
+    spots = []
     for i in range(3, N - 3):
         for j in range(3, N - 3):
             if not (p.what[i - 1:i + 2, j - 1:j + 2] == OPEN).all() or p.low[i - 1:i + 2, j - 1:j + 2].any() or \
@@ -228,14 +236,15 @@ def start(world, near=(0, 0)):
                 while k < 24 and not world.solid(x0 + mx + dx * k * world.cell, z0 + mz + dz * k * world.cell):
                     k += 1
                 room = (p.what[max(0, i - 3):i + 4, max(0, j - 3):j + 4] == OPEN).mean()
-                got = (k + 14 * room - 0.25 * (abs(i - N / 2) + abs(j - N / 2)), x0 + mx, z0 + mz, math.atan2(-dx, -dz))
-                if best is None or got[0] > best[0] + 1e-9:
-                    best = got
-    if best is None:
+                spots.append((k + 14 * room - 0.25 * (abs(i - N / 2) + abs(j - N / 2)), x0 + mx, z0 + mz, dx, dz))
+    if not spots:
         i, j = min(zip(*np.nonzero((p.what == OPEN) & ~p.low)), key=lambda c: abs(c[0] - N / 2) + abs(c[1] - N / 2))
         mx, mz = p.middle(int(i), int(j))
         return x0 + mx, z0 + mz, 0.0
-    return best[1:]
+    lit = lambda q: 16 * world.bright(q[1], q[2]) + 10 * world.bright(q[1] + 2.4 * q[3], q[2] + 2.4 * q[4])
+    spots = sorted(spots, key=lambda q: -round(q[0], 6))[:90]
+    _, x, z, dx, dz = max(spots, key=lambda q: round(q[0] + lit(q), 6))
+    return x, z, math.atan2(-dx, -dz)
 
 
 __all__ = ["FLICKER", "LIGHT", "build", "light", "start", "structure"]

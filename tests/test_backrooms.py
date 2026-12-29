@@ -284,3 +284,49 @@ def test_notes():
         for t in (*own, *B.notes.ANYWHERE):
             assert 20 < len(t) < 220 and re.fullmatch(r"[\w\s.,:;'!?()&-]+", t), t
     assert B.notes.text("yellow", 7) == B.notes.text("yellow", 7)
+
+
+def test_places_without_a_number():
+    """The poolrooms and the playrooms are found, never walked down to; what's waded in lies where the floor's low."""
+    assert "pools" not in B.ORDER and "playrooms" not in B.ORDER
+    kinds, doors = set(), 0
+    for seed in range(3):
+        w = B.World("pools", seed=seed)
+        w.ask("exit", 2)
+        w.walk([(5.0, 5.0)])
+        for c in w.recipes:
+            p = w.plan(*c)
+            kinds.add(p.data["kind"])
+            wet, high = w.level.surface(p)
+            assert high == w.level.water and wet.any() and (p.floor[wet] < high).all()
+            for s in p.spots:
+                if s["kind"] == "door":
+                    doors += 1
+                    assert s["y"] > w.level.water - 0.2
+    assert kinds == {"hall", "columns", "doors", "well", "court"} and doors == 3
+    x, z = next(((i + 0.5) * w.cell, (j + 0.5) * w.cell) for i in range(-60, 60) for j in range(-60, 60)
+                if w.floor((i + 0.5) * w.cell, (j + 0.5) * w.cell) < -2)
+    assert w.depth(x, z) > 2 and B.World("yellow", seed=1).depth(1.0, 1.0) == 0.0
+    b = B.build(w, *w.at(x, z), lit=False)
+    assert len(b["over"]["idx"]) and np.allclose(b["over"]["pos"][:, 1], w.level.water)
+    w = B.World("playrooms", seed=2)
+    w.ask("exit", 2)
+    w.walk([(5.0, 5.0)])
+    spots = [s["kind"] for c in w.recipes for s in w.plan(*c).spots]
+    assert spots.count("slide") == 1 and "door" in spots
+    assert {bool(w.plan(*c).data["great"]) for c in w.recipes} == {True, False}
+
+
+def test_what_swims_stays_in_the_deep():
+    w = B.World("pools", seed=2)
+    w.walk([(5.0, 5.0)])
+    x, z = next(((i + 0.5) * w.cell, (j + 0.5) * w.cell) for i in range(-60, 60) for j in range(-60, 60)
+                if all(w.floor((i + 0.5 + a) * w.cell, (j + 0.5 + b) * w.cell) < -2 for a in (-2, 0, 2)
+                       for b in (-2, 0, 2)))
+    one = B.lurkers.Lurker(w, "bather", x, z, np.random.default_rng(1))
+    far = 0.0
+    for k in range(1500):
+        one.step(0.05, {"x": x + 30.0, "z": z, "seen": 1.0}, [(x + 30.0, z, 60.0)] if k % 50 == 0 else ())
+        far = max(far, abs(one.x - x) + abs(one.z - z))
+        assert w.depth(one.x, one.z) >= 0.6 and one.floor == w.level.water
+    assert far > 0.5
