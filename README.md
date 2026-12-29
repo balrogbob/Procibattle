@@ -2298,7 +2298,11 @@ necklace, lanyard, watch, fins), `eyewear`, `mask=("domino", "hero_red")` (or co
 **Clips.** `figure.PEOPLE_CLIPS` are talk, sit_talk, phone, read, cheer, clap, point, shrug, think,
 dance and skip. `figure.HERO_CLIPS` are hero_pose, hover, fly (lying forward, the origin at the
 hips), dash, landing (out of the sky onto one knee), blast and slam; the last three carry `contact`,
-the frame when it lands. `figure.clips_for(age, kinds)` keeps the clips that suit an age.
+the frame when it lands. `figure.BRAWL_CLIPS` are a fist fight, for a side-scrolling brawl: guard and
+advance (standing and walking with the fists up), jab, cross, uppercut, high_kick, flying_kick (its
+last frame is held till they land), grab and heave (up and over, to throw somebody behind), each from
+the guard and back to it, the blows with their `contact`. `figure.clips_for(age, kinds)` keeps the clips
+that suit an age.
 
 ![what people do, and what heroes do](docs/people_clips.png)
 
