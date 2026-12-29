@@ -6514,7 +6514,7 @@ Seven more are for racing games:
 | group | sounds |
 |---|---|
 | combat | `sword_swing`, `sword_hit`, `blunt_hit`, `flesh_hit`, `shield_block`, `bow_shot`, `arrow_hit`, `trap_spikes` |
-| footsteps | `footstep_stone`, `footstep_wood`, `footstep_grass`, `footstep_gravel`, `footstep_water` |
+| footsteps | `footstep_stone`, `footstep_wood`, `footstep_grass`, `footstep_gravel`, `footstep_water`, `footstep_carpet`, `footstep_tile`, `footstep_wet`, `footstep_grit` |
 | doors and chests | `door_creak`, `door_slam`, `gate_rattle`, `chest_open`, `lever` |
 | items | `coin`, `pickup`, `potion_drink`, `equip`, `page_turn` |
 | magic | `spell_cast`, `magic_bolt`, `fireball`, `heal`, `curse`, `magic_explosion` |
@@ -6528,6 +6528,7 @@ Seven more are for racing games:
 | far futures | `laser`, `plasma_bolt`, `ray` (a beam held), `energy_blade`, `arc_weld`, `acid_spit`, `splatter`, `warp_in`, `burrow` |
 | platformers | `jump`, `stomp` (landing on a foe), `bump` (a head on a block), `spring`, `gem` |
 | table games | `card_flip`, `card_slide`, `shuffle`, `piece_tap` (a piece set on a board), `dice_roll`, `chips`, `match_chime` |
+| the backrooms | `hum_lamps`, `hum_tubes`, `hum_pipes`, `hum_machines`, `hum_office`, `hum_hotel`, `hum_pools`, `anchor_hum`, `steam_jet` (loops), `lamps_out`, `valve_turn`, `torch_click`, `anchor_set`, `place_shift`, `swim_stroke`, `pool_splash`, `balls_wade`, and what's made by who lives there: `chair_leg`, `castor_squeak`, `pipe_knock`, `keys_jangle`, `reed_sigh`... |
 | jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
 | weather | `thunder` (a close crack, then a roll), `thunder_far` (a low rumble far off) |
 | ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_rain_roof` (rain heard from under a roof), `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle`, `amb_farm`, `amb_forge`, `amb_mine`, `amb_crowd` (a crowd at a match, with cheers) |
@@ -7508,6 +7509,30 @@ What can be held is worked out from the cubes: a lip two of them deep, or a crac
 broken corner does as well as a hold, and a hold that's put where the rock buries it doesn't. There are five rocks
 (granite, sandstone in beds, limestone, basalt in columns, ice) and five grades, from gentle to fierce.
 `crag.greedy(cubes)` is the mesher by itself, for any box of voxels.
+
+## Rooms without end
+
+`procibattle.backrooms` makes places that go on for ever and don't stay as they were: yellow rooms, a wet garage, pipe
+tunnels, brick corridors, an empty office, a hotel, and two that have no number, the poolrooms and the playrooms. They're
+made a chunk of 19 m at a time round whoever's in there and let go of behind them. Every so many hours by the clock
+they're made from the next seed, always so that the chunks still standing can be walked into. Nothing in it is drawn,
+but all of it is ready to be. Game Maker's backrooms games are played in them.
+
+```python
+from procibattle import backrooms as B
+w = B.World("garage", seed=7, clock=lambda: hours, period=3.0)     # clock: hours; after each period it shifts
+new, gone = w.walk([(x, z)])                # where everybody is: the chunks that were made, and those let go of
+w.ask("exit")                               # puts the way on somewhere, a few chunks off
+w.plan(0, 0)                                # a chunk's cells, floors, lamps and spots
+b = B.build(w, 0, 0)                        # its meshes, and how light its air is: b["hard"], ["soft"], ["over"], ["light"]
+w.solid(x, z), w.push(x, z, 0.24), w.path(a, b), w.clear(ax, az, bx, bz), w.bright(x, z), w.depth(x, z)
+a = w.anchor(x, z)                          # the chunks round this stay; w.base(a) is all that needs saving
+one = B.lurkers.Lurker(w, "castor", x, z, rng)      # who lives there, and goes by what it hears and sees
+one.step(dt, {"x": x, "z": z, "seen": 0.6}, noises=[(x, z, 8.0)])
+shade, relief = B.surfaces.pictures(B.level("garage").looks, 512)
+```
+
+A level is a class: `backrooms/levels.py` says how to add one with `B.add`.
 
 ## Stealth
 
