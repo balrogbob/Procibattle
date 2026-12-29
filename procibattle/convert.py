@@ -99,6 +99,40 @@ def file_name(path):
     return _word(os.path.splitext(os.path.basename(path))[0], "model") + ".py"
 
 
+# --------------------------------------------------------------------------- the command line
+
+def arguments(sp):
+    """Gives an argparse parser convert's options (procibattle convert, andopy import)."""
+    sp.add_argument("models", nargs="+", help=".glb, .gltf or .obj files")
+    sp.add_argument("-o", "--output", default="", help="the .py to write, or a folder (default: beside the model)")
+    sp.add_argument("--name", default="", help="what to call it (default: the file's name)")
+    sp.add_argument("--height", type=float, default=0.0, help="metres it should be")
+    sp.add_argument("--scale", type=float, default=1.0, help="or how many times its size")
+    sp.add_argument("--up", choices=("y", "z"), default="y", help="z: for a model that lies on its back")
+    sp.add_argument("--place", action="store_true", help="keep it where it is, not on the floor in the middle")
+    sp.add_argument("--colours", action="store_true", help="colours instead of pictures: plainer, easier to change")
+    sp.add_argument("--triangles", type=int, default=MOST, help="thin it out above so many (default %(default)s)")
+    sp.add_argument("--detail", type=int, default=made.PICTURE, help="pixels a side of a picture (default %(default)s)")
+    sp.set_defaults(func=run)
+
+
+def run(args):
+    """Does what arguments' options say, and prints the reports. Returns the files written."""
+    written = []
+    for path in args.models:
+        out = args.output or os.path.dirname(path)
+        if len(args.models) > 1 or os.path.isdir(out) or not out.endswith(".py"):
+            out = os.path.join(out, file_name(path))
+        try:
+            r = convert(path, out, args.name or None, args.height or None, args.scale, args.up, args.place,
+                        not args.colours, args.triangles, args.detail)
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"{path}: {e}")
+        print(r)
+        written.append(r.path)
+    return written
+
+
 # --------------------------------------------------------------------------- small things
 
 def _rigid(m):
