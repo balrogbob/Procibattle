@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from procibattle import deepspace, designing, mechs, prototypes
-from procibattle.hifi import geo, habitat, hulls, hands, people, rooms, stations, surfaces, wild
+from procibattle.hifi import controls, geo, habitat, hulls, hands, people, rooms, stations, surfaces, wild
 from procibattle.hifi import mechs as machines
 from procibattle.hifi.geo import place
 from procibattle.universe import FACTIONS
@@ -520,3 +520,19 @@ def test_what_hangs_in_a_room_says_how_it_moves():
     assert (of[idx] == of[idx[:, :1]]).all()             # no triangle is half one thing's and half another's
     for _, first, last, _ in inn.solid.loose:            # and what's in a drawer is a thing of its own
         assert (of[first:last] == -1).all()
+
+
+def test_nothing_shows_under_a_console():
+    """Whoever sits in a cockpit sees no way past it, down where their feet are: that'd be the hull from its inside."""
+    way = np.radians([(y, p) for p in range(-88, -37, 4) for y in range(0, 360, 6)])
+    way = np.stack([np.sin(way[:, 0]) * np.cos(way[:, 1]), np.sin(way[:, 1]), np.cos(way[:, 0]) * np.cos(way[:, 1])], 1)
+    ship, mech = hulls.make("scout", "league", 0, 0.3), machines.make("light")
+    for a, eye in ((ship.parts["tub"].arrays(), ship.sat), (mech.tub.arrays(), mech.sat), (controls.cabin(), (0, 0, 0))):
+        t = np.asarray(a["pos"], float)[np.asarray(a["idx"]).reshape(-1, 3)] - np.asarray(eye, float)
+        a, e, f = t[:, 0], t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]
+        for d in way:                                    # (Möller and Trumbore's: a ray from the eye, every triangle)
+            h, q = np.cross(d, f), np.cross(-a, e)
+            k = (e * h).sum(1)
+            k = np.where(abs(k) < 1e-12, np.inf, k)
+            u, v, far = -(a * h).sum(1) / k, q @ d / k, (f * q).sum(1) / k
+            assert ((u >= 0) & (v >= 0) & (u + v <= 1) & (far > 1e-4)).any(), np.round(d, 2)
