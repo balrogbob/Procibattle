@@ -365,3 +365,32 @@ def test_nothing_stands_where_the_ship_does(outpost):
     shut = lambda at: at[0] > 3.0  # noqa: E731
     f = sc.storm_within(outpost, shut=shut)
     assert not any(shut((a * S.STEP, b * S.STEP)) for a, b in f.ways)
+
+
+def test_low_and_round_corners(rooms):
+    """Kneeling, you're harder to hit; what you're behind stops shots; and round a corner there's a head to see."""
+    f = aboard(rooms)[-1]
+    foe = f.up("theirs")[0]
+    y, hits = f.y, []
+    f.hurt = lambda n, by="": hits.append(n)
+    foe.at, d = f.at, 6.0
+
+    def rate(**how):
+        f.low, f.lean, f.cover = how.get("low", 0.0), how.get("lean", (0.0, 0.0)), how.get("cover")
+        hits.clear()
+        f.events.clear()
+        f.rng.seed(4)
+        for _ in range(1500):
+            f._fires(foe, f, d)
+        return len(hits)
+    up, down = rate(), rate(low=0.7)
+    assert 0.45 * up < down < 0.65 * up
+    assert min(e[2][1] for e in f.events) < y + 0.7  # (they aim lower)
+    behind = lambda a, b: (1.0, 2.0, 3.0) if b[1] < y + 0.9 else None  # noqa: E731  (a crate)
+    assert rate(cover=behind) == up and rate(low=0.7, cover=behind) == 0
+    assert all(e[2] == (1.0, 2.0, 3.0) for e in f.events)
+    assert f.eye()[1] == pytest.approx(y + 0.92)
+    f.low, f.sees = 0.0, lambda a, b: b != f.at  # (a wall in front of you, not of what's a step aside)
+    assert f.spied((0.0, 0.0)) == 0
+    peek = rate(lean=(0.4, 0.0))
+    assert f.spied((0.0, 0.0)) == 1 and 0.35 * up < peek < 0.65 * up

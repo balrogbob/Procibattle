@@ -355,3 +355,25 @@ def test_nobody_walks_through_a_building(n):
         gone += math.dist(was, m.p)
         assert not any(inside(o) for o in folk)
     assert gone > 40 and math.dist(began, m.p) > b.r  # (it kept running, and got past)
+
+
+def test_low_and_round_corners():
+    """What somebody can shoot at of you, and how near they must be to notice."""
+    _, _, w = land()
+    e = ds.cross(w.up, w.ahead)
+    a = ds.add(ds.add(w.p, e, 12.0), w.up, 1.4)
+    w.hidden = lambda a, b: False
+    b, easy, clear = w.meant(a)
+    assert easy == 1.0 and clear and math.dist(b, ds.add(w.p, w.up, 1.1)) < 1e-6 and w.sights() == w.eye()
+    w.low = 0.7
+    b, easy, clear = w.meant(a)
+    assert easy == pytest.approx(0.55) and ds.dot(ds.sub(b, w.p), w.up) == pytest.approx(0.54)
+    assert ds.dot(ds.sub(w.eye(), w.sights()), w.up) == pytest.approx(0.7) and w._hushed() < 1
+    w.cover = lambda a, b: (1.0, 2.0, 3.0)
+    assert w.meant(a) == ((1.0, 2.0, 3.0), 0.0, False)
+    w.cover, w.low = None, 0.0
+    w.hidden = lambda a, b: ds.dot(ds.sub(b, w.p), e) < 0.2  # (behind a corner)
+    assert w.meant(a) is None
+    w.lean = ds.mul(e, 0.4)
+    b, easy, clear = w.meant(a)
+    assert easy == 0.5 and clear and ds.dot(ds.sub(b, w.p), e) == pytest.approx(0.4)
