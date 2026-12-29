@@ -50,6 +50,7 @@ royalty-free. See [License](#license).
 | [GUI](#gui) | `gui` | a local web page: browse every kit, tune seeds and params with a live 3D preview and its animations, build recipes from parts and primitives, make asset packs | stdlib + bundled three.js |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
 | [Models from other programs](#models-from-other-programs) | `convert`, `made`, `modelin`, `shapefit` | a `.glb`, `.gltf` or `.obj` made into Python that builds it, to read and change | numpy |
+| [Models worked by hand](#models-worked-by-hand) | `clay`, `signing` | sculpting with clay strokes and cubes, every stroke a step; the steps written out as a Python file; safe to pass on as names and numbers, signed | numpy |
 | [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
 
@@ -876,6 +877,32 @@ stranger.py: 18 parts, 1740 triangles
 
 `made` is what such a file is written with, and good for writing one by hand: its docstring has an example.
 `made.register("chair.py")` puts it in the registry as `mine/chair`.
+
+### Models worked by hand
+
+`clay` is the engine of a sculpting tool (Andopy's hub has one, for a headset). Every stroke is a step, and the steps are
+the model: `Piece.text()` writes them out as a program, a function for each part, with a line for each stroke.
+
+```python
+from procibattle.clay import Piece, rebuild, strip
+
+p = Piece("mug", {"red": ("paint", (0.7, 0.1, 0.1)), "steel": ("metal", (0.6, 0.6, 0.65))}, grid=0.004)
+b = p.part("body")
+b.can((0, 0.05, 0), (0.04, 0.045, 0.10), "red")
+b.can((0, 0.06, 0), (0.034, 0.039, 0.10), how="cut")
+b.stroke([(0.04, 0.08, 0), (0.07, 0.07, 0), (0.04, 0.03, 0)], 0.007, "steel", melt=0.01)
+open("mug.py", "w").write(p.text())     # python mug.py shows it; made.register("mug.py") makes it mine/mug
+```
+
+- **Steps.** Balls, boxes, cans and strokes that are added (and melt together), cut, painted or laid beside as hard shapes;
+  smoothing and pulling; blocks of cubes; meshes from the kits (`clay.kit("city/bench")`) or a `.glb` by way of `convert`.
+- **Clay to cubes and back.** `part.to_blocks()` and `part.to_clay()` turn either into the other, meshes too.
+- **Live.** `part.do`, `undo` and `redo` touch only the chunks round a stroke; `part.dirty` says which are to be drawn anew,
+  and `part.chunk` makes their triangles.
+- **Fewer steps.** `p.tidy()` leaves out the strokes that no longer show, and joins cubes into larger boxes.
+- **To others.** `strip(p, "Robin", key)` gives the names of the steps and their numbers, to send as JSON. `rebuild` checks
+  each of them and builds the piece from its own code: nothing that was sent is ever run. With a key of the maker's own
+  (`signing.new_key()`, Ed25519) `signed(d)` tells whose it is, and refuses one that was changed after.
 
 ### Coast and underwater
 
