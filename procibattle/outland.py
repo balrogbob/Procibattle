@@ -1949,7 +1949,8 @@ class Outland(Delver, Tamer, Pilots, Barrage, strongholds.Footholds, citywork.Fi
             m.t, m.mode, m.goal = r.uniform(1.0, 2.0), "roam", add(self.p, unit(sub(m.p, self.p), self.ahead), 1.6)
         if m.t <= 0:
             m.t = r.uniform(2.5, 8.0)
-            if m.mode != "fight" and s.bold > 0.55 and d < (26 + 10 * s.bold) * self._hushed() and not self.in_shelter():
+            if m.mode != "fight" and s.bold > 0.55 and not self.in_shelter() and \
+                    d < (26 + 10 * s.bold) * self._hushed():
                 m.mode, m.t = "fight", 12.0
                 self.events.append(("growl", m.id))
             elif s.bold < 0.35 and d < (12 + 14 * (0.35 - s.bold) + (6 if self.speed > 4 else 0)) * self._hushed():
@@ -2036,7 +2037,8 @@ class Outland(Delver, Tamer, Pilots, Barrage, strongholds.Footholds, citywork.Fi
             if seen is None:
                 return
             b, easy, clear = seen
-            odds = 0.62 * easy * (1 - d / (far * 1.3)) * (0.55 if self.speed > 4 else 1.0) * (0.8 if not self.on else 1.0)
+            odds = 0.62 * easy * (1 - d / (far * 1.3)) * (0.55 if self.speed > 4 else 1.0) * \
+                (0.8 if not self.on else 1.0)
             hit = r.random() < odds
             miss = add(b, (r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1)), 1.6) if clear else b
             self.events.append(("shot", a, b if hit else miss, m.kind, -1 if hit else 0))
