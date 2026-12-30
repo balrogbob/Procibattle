@@ -4561,6 +4561,11 @@ base = land.found("Lowfield")                  # a base: floors, walls, roofs, s
 land.build(base, dict(kind="wall", x=0, y=0, z=0, r=1))
 ```
 
+If your player has hands, `land.touch(mob)`, `land.hold(mob)`, `land.drag(mob, place)` and `land.let(mob, speed)` (and the
+same on a `Deck`) say what comes of them: people turn round, shy creatures run and bold ones don't take it kindly; small
+ones can be picked up and thrown (they land on their feet), and the rest are held for a moment by an arm or a leg, and
+don't shoot meanwhile (`procibattle.touching`).
+
 What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
 them: a station's concourse, a shop, a bar, or your own ship with her crew at their places (`crew=ship.crew`). `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
 skiff to ride, gates, cargo pods, missiles and more. Give a `Scene` the planet's ground, and ships land on it anywhere:

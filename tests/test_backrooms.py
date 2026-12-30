@@ -1,4 +1,6 @@
 """The backrooms: chunks that join, can be walked, shift with the clock and are let go of; bases that stay."""
+import math
+
 import numpy as np
 import pytest
 
@@ -339,3 +341,19 @@ def test_sounds_are_there_whatever_is_imported_first(first):
     code = f"import procibattle.{first}; from procibattle import sfx; assert 'reed_sigh' in sfx.SOUNDS and " \
            "'hum_pools' in sfx.LOOPING"
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_one_gets_to_the_playrooms_on_dry_ground():
+    """Whenever one comes: out of the balls, with room to walk, and no slide so low that a head's in it."""
+    from procibattle.backrooms import playrooms
+    for seed in range(40):
+        w = B.World("playrooms", seed=seed)
+        w.walk([(0.1, 0.1)])
+        x, z, _ = B.start(w)
+        assert w.floor(x, z) > w.level.balls, seed
+        for a in range(8):
+            to = x + math.cos(a * math.pi / 4) * 0.4, z + math.sin(a * math.pi / 4) * 0.4
+            assert math.dist(w.push(*to, 0.24, w.floor(x, z)), to) < 0.01, (seed, a)
+        for c in w.recipes:
+            for pts, wide, _ in w.plan(*c).data["slides"]:
+                assert min(q[1] for q in pts) - wide >= playrooms.HEAD, (seed, c)
