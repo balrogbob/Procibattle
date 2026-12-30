@@ -143,3 +143,43 @@ def test_a_foe_aboard_gets_loose_and_shoots_again():
         f.step(DT)
         seen += f.take()
     assert ("loose", foe.id) in seen and [e for e in seen if e[0] == "shot"]
+
+
+def test_what_is_brought_along_hits_what_your_own_would():
+    """Outland.bolt and Melee.bolt: a step at a time, as something that flies comes along."""
+    _, _, w = land()
+    m = beast(w, 1.2, 0.2, far=6.0)
+    a, way, was = w.eye(), ds.unit(ds.sub(ds.add(m.p, w.up, 0.6), w.eye())), m.health
+
+    def flies(who, a, way, step, most, hurt):
+        for k in range(int(most / step)):
+            d = who.bolt(ds.add(a, way, k * step), way, step, hurt)
+            if d is not None:
+                return k * step + d
+        return None
+    d = flies(w, a, way, 0.5, 30.0, 5.0)
+    assert 5.0 < d < 7.0 and m.health == pytest.approx(was - 5.0)
+    w.mobs.clear()
+    down = ds.unit(ds.add(w.ahead, w.up, -1.0))
+    d = flies(w, a, down, 0.2, 30.0, 5.0)
+    assert d is not None and 1.0 < d < 8.0
+    assert flies(w, a, w.up, 0.5, 40.0, 5.0) is None
+    m = beast(w, 1.2, 0.2, far=20.0)
+    w.heard()
+    assert m.mode == "flee"
+
+
+def test_and_aboard():
+    *_, f = aboard({"frigate": habitat.aboard(hulls.make("frigate", "patched", 0, 0.2))})
+    foe = f.up("theirs")[0]
+    f.folk, f.theirs, f.rest = [foe], [], []
+    foe.at, foe.hits, foe.holds = f._spot_by(f.at, 1.0), 2, True
+    a = f.eye()
+    way = ds.unit((foe.at[0] - a[0], foe.y + 0.95 - a[1], foe.at[1] - a[2]))
+    assert f.bolt(a, way, 0.2, 90.0) is None and foe.hits == 2
+    assert f.bolt(a, way, 3.0, 90.0) < 2.0 and foe.down >= 0
+    assert ("hit", foe.id) in f.take()
+    k = 0                                                # (short steps, and a wall's a wall)
+    while f.bolt(ds.add(a, way, k * 0.1), way, 0.1, 9.0) is None and k < 900:
+        k += 1
+    assert 3 < k < 900
