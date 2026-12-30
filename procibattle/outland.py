@@ -1433,7 +1433,8 @@ class Outland(Delver, Tamer, Pilots, Barrage, strongholds.Footholds, citywork.Fi
         if self.city is not None and self.cave is None:
             stop = self._city_hit(a, way, stop)
         if self.cave is not None:
-            rock = (i * 0.6 for i in range(min(170, int(far / 0.6) + 1)) if self.cave.air(*self.in_cave(add(a, way, i * 0.6))) <= 0)
+            rock = (i * 0.6 for i in range(min(170, int(far / 0.6) + 1))
+                    if self.cave.air(*self.in_cave(add(a, way, i * 0.6))) <= 0)
             stop = min(far, next(rock, far))
         for m in self.mobs.values():
             if m.mode == "down" or m.pet or m.id == self._skip or m.friend and not (self._skip or self.shared.c.duel):
