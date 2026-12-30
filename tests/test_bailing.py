@@ -301,3 +301,12 @@ def test_pods_between_ships_cant_be_hit():
     for _ in range(20):
         u.step(1.0)
     assert [g.name for g in a.crew] == ["A"]
+
+
+def test_told_to_hold_no_place_in_particular():
+    u, sc, (a,) = space("frigate", flown="corvette")
+    a.crew = [crew.Hand(1, "A", "pilot", 3)]
+    a.order, a.task, a.to = "follow", "hold", None
+    foe(sc, "fighter", (0, 0, 2500.0))
+    fly(sc, 2)
+    assert of(sc, a).quarry >= 0
