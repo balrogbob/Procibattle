@@ -867,8 +867,9 @@ class Scene(drones.Drones, fleets.Fleets, bailing.Bails, boarding.Raids, foundin
     # ------------------------------------------------------------------ who's whose foe
     def _foe(self, m):
         """Whether somebody would shoot at you."""
-        return m.side != "you" and m.side not in self.truce and not m.empty and (m.angry or m.quarry == 0 or self.u.hostile("you", m.side)
-                                                     or m.law and self.u.wanted(m.side))
+        if m.side == "you" or m.empty or m.side in self.truce:
+            return False
+        return m.angry or m.quarry == 0 or self.u.hostile("you", m.side) or m.law and self.u.wanted(m.side)
 
     def _foes(self, a, b):
         if a.side == b.side or a.empty or b.empty:

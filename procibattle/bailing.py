@@ -6,14 +6,14 @@ escape pods and make for the nearest harbour, where they'll sign on again for no
 ship of yours that's near, or one that nobody's in, reach a harbour, or call to be picked up.
 
 You can also leave a ship on purpose, for a walk outside (Scene.walk_out) or, from a big one, in the yacht: nobody takes
-to the pods then. She's still yours, with her crew aboard, and holds quite still till you're back (Scene.walk_in). If you
-go into a harbour without her, her pilot sees to her, and takes orders from wherever you are. A game that knows the shape
-of hulls can move whoever's in the suit itself, by Scene.strolls, along with whatever they're beside.
+to the pods then. She's still yours, with her crew aboard, and holds quite still till you're back (Scene.walk_in). If
+you go into a harbour without her, her pilot sees to her, and takes orders from wherever you are. A game that knows the
+shape of hulls can move whoever's in the suit itself, by Scene.strolls, along with whatever they're beside.
 
-The only way to give a ship up is to somebody who's beating you and asks for her: "your ship or your life" (Scene.demand).
-They hold their fire for a little. Hand her over (Scene.give_up) and you and her people get away: they and their
-friends leave you be (Scene.truce) till you dock, go aboard another ship or shoot at them. But if it's a yacht you leave
-in, half the time they'd like that too. Refuse, shoot, or say nothing, and it goes on.
+The only way to give a ship up is to somebody who's beating you and asks for her: "your ship or your life"
+(Scene.demand). They hold their fire for a little. Hand her over (Scene.give_up) and you and her people get away: they
+and their friends leave you be (Scene.truce) till you dock, go aboard another ship or shoot at them. But if it's a yacht
+you leave in, half the time they'd like that too. Refuse, shoot, or say nothing, and it goes on.
 
 Those you fight sometimes do the same, though the bigger the ship the seldomer, and what they leave is yours to claim.
 Now and then there's one adrift that nobody has seen for years.
@@ -172,7 +172,7 @@ def derelict(f):
 class Bails:
     """For Scene."""
 
-    stroll = None  # in a suit that the game moves: (hugs, where from its middle, how fast, how you're turned): see strolls
+    stroll = None  # in a suit that the game moves: what strolls() was told
     hugs = None  # what the game keeps you out of itself, by its true shape: a Mover, a Place, a Rock
 
     demand = None  # (the Mover who wants your ship, seconds left to say)
@@ -316,6 +316,7 @@ class Bails:
         Place), `at` from its middle and `vel` against it in its own axes; or None, with `at` left out and both in the
         chart's. q: how they're turned, on the chart."""
         self.stroll = (hugs, at, vel, q) if self.suited else None
+        self.hugs = hugs if self.suited else None
 
     def _strolled(self, dt):
         s = self.ship
@@ -326,7 +327,7 @@ class Bails:
             s.at = self.space.move(s.at, mul(vel, dt))
         else:
             ship = getattr(hugs, "ship", None)
-            mid, q, v = (ship.at, ship.q, ship.vel) if ship is not None else (hugs.at, self.turned(hugs), (0.0, 0.0, 0.0))
+            mid, q, v = (ship.at, ship.q, ship.vel) if ship is not None else (hugs.at, self.turned(hugs), (0.0, ) * 3)
             s.at, s.vel = self.space.move(mid, ds.qturn(q, at)), add(v, ds.qturn(q, vel))
         s.sense()
 

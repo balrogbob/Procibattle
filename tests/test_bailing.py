@@ -208,12 +208,10 @@ def test_the_game_moves_you_along_a_hull():
     sc.walk_out()
     m = sc.walked
     m.ship.vel, m.ship.q = (30.0, 0.0, 0.0), ds.qabout((0.0, 1.0, 0.0), 0.7)
-    sc.hugs = m
     sc.strolls(m, (1.0, 2.0, 3.0), (0.0, 0.0, 0.0), sc.ship.q)      # (well inside the egg that's round her)
     fly(sc, 1.0)
     at = ds.qback(m.ship.q, sc.space.look(m.ship.at, sc.ship.at))
     assert ds.size(ds.sub(at, (1.0, 2.0, 3.0))) < 1e-3 and sc.hull == 1.0
-    sc.hugs = None
     sc.strolls(None, None, (0.0, 0.0, 5.0), sc.ship.q)
     sc.ship.at = sc.space.move(m.ship.at, (500.0, 0.0, 0.0))
     was = sc.ship.at
