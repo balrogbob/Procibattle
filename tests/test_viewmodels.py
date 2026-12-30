@@ -50,6 +50,17 @@ class ViewmodelTests(unittest.TestCase):
                         got, want = f.parts[arm].offset, apply(f.world_matrix(hand), wrist)
                         self.assertTrue(all(abs(a - b) < 1e-9 for a, b in zip(got, want)), (v, name, k, arm))
 
+    def test_fists_say_how_they_lie(self):
+        """For finer hands in their place: the handle's middle, in the part that holds it."""
+        for a in ASSETS:
+            m = a.build(a.variants[0], 1)
+            fists = m.meta["fists"]
+            self.assertEqual(set(fists), {n for n in m.parts if n.startswith("hand_")}, a.id)
+            for n, at in fists.items():
+                lo, hi = m.parts[n].mesh.bounds()
+                p = [row[3] for row in at[:3]]
+                self.assertTrue(all(b - 0.02 < q < c + 0.02 for b, q, c in zip(lo, p, hi)), (a.id, n, lo, p, hi))
+
     def test_clips(self):
         expect = {"gun": {"fire", "reload", "aim"}, "bow": {"fire"}, "melee": {"attack", "attack_heavy", "block"},
                   "magic": {"cast"}, "fists": {"attack", "attack_heavy", "block"}}
@@ -108,3 +119,41 @@ class ViewmodelTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_what_loads_a_gun_moves():
+    """A slide, a bolt's handle or a pump is a part of its own, that goes back in the fire clip."""
+    for asset, variant, kind, each in (("fps/gun", "pistol", "slide", False), ("fps/gun", "rifle", "bolt", False),
+                                       ("fps/gun", "shotgun", "pump", True), ("fps/gear", "pistol", "slide", False),
+                                       ("fps/gear", "sniper", "bolt", True), ("fps/gear", "shotgun", "pump", True)):
+        m = registry.build(asset, variant, 3)
+        act = m.meta["action"]
+        assert (act["kind"], act["each"]) == (kind, each), (asset, variant)
+        assert m.parts["action"].mesh.tris and m.parts["action"].parent == "weapon"
+        lo, hi = m.parts["action"].mesh.bounds()
+        assert all(a - 0.04 < v < b + 0.04 for a, v, b in zip(lo, act["at"], hi)), (asset, variant, lo, hi)
+        fire = registry.get(asset).clips(variant, 3)["fire"]["models"]
+        assert min(f.parts["action"].offset[2] for f in fire) < -0.7 * act["travel"]
+        assert abs(fire[-1].parts["action"].offset[2]) < 0.002
+    for asset, variant in (("fps/gun", "revolver"), ("fps/gun", "crossbow"), ("fps/gear", "launcher")):
+        assert "action" not in registry.build(asset, variant, 3).meta
+
+
+def test_scopes_and_strings():
+    scoped = 0
+    for seed in range(12):
+        for role in ("pistol", "rifle", "sniper"):
+            m = registry.build("fps/gear", role, seed)
+            s = m.meta.get("scope")
+            assert (s is not None) == (role == "sniper" or m.meta["weapon"]["parts"]["sight"] == "scope")
+            if s is not None:                            # its glass is where it's said to be
+                scoped += 1
+                glass = [p for t in m.parts["weapon"].mesh.tris if t[6] == "glass" for p in t[:3]]
+                assert min(abs(p[2] - s["front"][2]) for p in glass) < 0.01
+                assert min(abs(p[1] - s["front"][1]) for p in glass) < s["r"]
+    assert scoped > 12
+    for asset, variant, params in (("fps/bow", "longbow", {}), ("fps/gear", "rifle", {"era": "tribal"})):
+        m = registry.build(asset, variant, 1, **params)
+        lo, mid, hi = m.meta["string"]
+        a, b = m.parts["string"].mesh.bounds()
+        assert abs(a[1] - lo[1]) < 0.01 and abs(b[1] - hi[1]) < 0.01 and abs(a[2] - mid[2]) < 0.01

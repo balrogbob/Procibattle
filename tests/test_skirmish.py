@@ -50,3 +50,19 @@ def test_no_turrets_nothing_to_keep():
     sc = _scene("fighter")
     sc.target = _foe(sc, 900.0, "Near").id
     assert not sc.u.ship.guns[1] and sc.turret_lock() is None
+
+
+def test_a_way_out_of_dying():
+    """Universe.ask: a game may offer a way out of it, and nothing's settled till that's said."""
+    said = []
+    sc = _scene("corvette")
+    sc.u.ask = lambda die, live: said.append((die, live))
+    sc.docked, sc.safe, sc.bail = None, {}, lambda *a: False
+    sc.hurt_you(1e9)
+    sc.hurt_you(1e9)
+    assert len(said) == 1 and sc.doomed and not any(e[0] == "died" for e in sc.events)
+    said.pop()[1]()                                     # bought back
+    assert not sc.doomed and sc.hull == 0.5 and sc.shield == 1.0
+    sc.hurt_you(1e9)
+    said.pop()[0]()                                     # or not
+    assert not sc.doomed and any(e[0] == "died" for e in sc.events)

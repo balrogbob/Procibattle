@@ -198,6 +198,46 @@ class MachineTests(unittest.TestCase):
                             break
                     self.assertTrue(t.dead)
 
+    def test_a_stick_for_the_legs_and_one_for_the_body(self):
+        b = quiet()
+        u, yaw, at = b.mech, b.mech.yaw, (b.mech.x, b.mech.z)
+        look = yaw - 0.8                                        # looking to the right
+        for _ in range(60):
+            b.step(DT, move=(0.0, 1.0), look=(look, 0.0), legs=0.0)
+        self.assertAlmostEqual(u.yaw, yaw, 6)                   # its legs go straight on
+        self.assertAlmostEqual(W._turn(u.face - look), 0.0, 1)
+        went = u.x - at[0], u.z - at[1]
+        self.assertGreater(went[0] * math.sin(yaw) + went[1] * math.cos(yaw), 5.0)
+        for _ in range(12):
+            b.step(DT, look=(look, 0.0), legs=1.0)              # all of it, to the right
+            look += b.swung
+        self.assertAlmostEqual(W._turn(u.yaw - yaw), -12 * DT * u.spec["turn"], 3)
+        self.assertAlmostEqual(W._turn(u.look - u.yaw), -0.8, 3)
+        for _ in range(40):
+            b.step(DT, look=(look, 0.0), legs=0.0)
+        yaw, at = u.yaw, (u.x, u.z)
+        for _ in range(30):
+            b.step(DT, move=(1.0, 0.0), look=(look, 0.0), legs=0.0)
+        right = -math.cos(yaw) * (u.x - at[0]) + math.sin(yaw) * (u.z - at[1])
+        self.assertGreater(right, 1.0)
+        self.assertAlmostEqual(u.yaw, yaw, 6)
+        for _ in range(30):                                     # no further round than it goes
+            b.step(DT, look=(look - 9.0 * DT, 0.0), legs=0.0)
+            look += b.swung - 9.0 * DT
+        self.assertAlmostEqual(W._turn(u.look - u.yaw), -2.0, 2)
+
+    def test_marking_them_one_after_another(self):
+        b = quiet()
+        u = b.mech
+        self.assertIsNone(b.mark_next())
+        some = [b.add("mech", "raptor", u.x + math.sin(u.yaw + a) * 30, u.z + math.cos(u.yaw + a) * 30, 0.0, 1)
+                for a in (0.5, 0.1, -0.6)]
+        seen = [q for q in some if b.field.sees(u.eye(), q.middle())]
+        got = [b.mark_next() for _ in range(len(seen) + 1)]
+        self.assertGreater(len(seen), 1)
+        self.assertEqual({q.id for q in got}, {q.id for q in seen})
+        self.assertIs(got[-1], got[0])
+
     def test_jets_lift_and_land_it(self):
         b = quiet()
         u, top, seen = b.you, 0.0, []

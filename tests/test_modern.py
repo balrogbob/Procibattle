@@ -209,6 +209,13 @@ class FurnitureTest(unittest.TestCase):
             self.assertGreater(lo[1], -0.05, name)
             self.assertLess(hi[1], 2.8, name)  # under a 3 m storey's ceiling
 
+    def test_what_opens(self):
+        """Desks, cabinets, nightstands and wardrobes are hollow, with drawers and doors apart."""
+        for name, parts in (("desk", 1), ("filing_cabinet", 2), ("nightstand", 1), ("wardrobe", 2)):
+            m = registry.build("modern/furniture", name, 0)
+            moves = [k for k in m.parts if k.startswith(("drawer", "door"))]
+            self.assertGreaterEqual(len(moves), parts, (name, list(m.parts)))
+
     def test_walls(self):
         for style in list(Mo.FACES) + [("brick", "paint_sage")]:
             for opening in ("none", "window", "door", "glass_door", "arch", "lift"):

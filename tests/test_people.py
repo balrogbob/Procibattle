@@ -2,6 +2,8 @@
 
 import unittest
 
+import numpy as np
+
 from procibattle import atlas, figure, people, portraits, registry, texgen
 from procibattle.kits import characters, items
 from tests.test_characters import FOLK, bounds, part_bounds
@@ -126,6 +128,24 @@ class ClothesTests(unittest.TestCase):
 
 
 class DoingTests(unittest.TestCase):
+    def test_a_fist_fight(self):
+        """Each move begins and ends in the guard, on the ground, and has a frame when it lands; no child has any."""
+        kit = registry.get("characters/everyday")
+        m = kit.build("denim_jacket", 0, style="stylized")
+        got = figure.clips(m, figure.BRAWL_CLIPS)
+        self.assertEqual(set(got), set(figure.BRAWL_CLIPS))
+        rest = got["guard"]["models"][0].world_mesh().bounds()
+        for name, c in got.items():
+            low = [f.world_mesh().bounds()[0][1] for f in c["models"]]
+            if name != "flying_kick":
+                self.assertLess(max(map(abs, low)), 0.09, name)
+            if name in ("jab", "cross", "uppercut", "high_kick"):
+                for f in (c["models"][0], c["models"][-1]):
+                    np.testing.assert_allclose(f.world_mesh().bounds(), rest, atol=0.03, err_msg=name)
+                ahead = [f.world_mesh().bounds()[1][2 if name != "uppercut" else 1] for f in c["models"]]
+                self.assertGreater(ahead[c["contact"]], max(ahead) - 0.08, name)
+        self.assertTrue(set(figure.BRAWL_CLIPS) <= figure.FIGHT_CLIPS)
+
     def test_people_and_hero_clips(self):
         m = registry.build("characters/everyday", "tshirt", 1)
         got = figure.clips(m, figure.PEOPLE_CLIPS + figure.HERO_CLIPS)

@@ -70,6 +70,31 @@ def test_walking_running_and_flying_a_little():
     assert w.on and w.f["jet"] == 1.0
 
 
+def test_arms_that_pull_through_water():
+    """Swimming by hand: ahead with a pull that way, and under for as long as you mean to be."""
+    for seed in range(1, 9):
+        u = U.Universe(seed)
+        towns = [p for p in u.spots() if p.kind == "town"]
+        w = next((w for w in (O.Outland(u, p.body, at=p) for p in towns) if w.sea), None)
+        if w is not None:
+            break
+    w.mobs, w.high = {}, lambda d: -60.0                 # (out at sea)
+    w._floor = lambda p: None
+    w.p, w.vel = ds.mul(w.up, w.R - 1.4), O.ZERO
+    go(w, 3)
+    floats, a = w.water, w.p
+    assert 1.1 < floats < 1.6
+    w.pull = ds.mul(w.ahead, 1.5)
+    go(w, 2)
+    assert 1.5 < math.dist(a, w.p) < 4 and w.water < 1.7
+    w.pull = ds.mul(w.up, -1.5)
+    go(w, 3)
+    assert w.water > floats + 2.5
+    w.pull = O.ZERO
+    go(w, 8)
+    assert abs(w.water - floats) < 0.3
+
+
 def test_mining_and_making():
     u, town, w = land(1)
     w.go_to(w.put_flat(town.way, 600.0, 300.0))
@@ -137,7 +162,8 @@ def test_creatures():
     shy, bold = min(kinds, key=lambda s: s.bold), max(kinds, key=lambda s: s.bold)
     a = w._beast(shy, w.put(w.up, 0.0, -12.0))
     face(w, ds.add(a.p, w.up, shy.size * 0.5 + a.lift))
-    got = go(w, 1.5, scan=True)
+    w.step(1 / 60, scan=True)                       # (one press will do)
+    got = go(w, 1.5)
     assert any(e[0] == "species" for e in got) and shy.key in u.you.found
     a.mode, a.t, far = "flee", 5.0, math.dist(a.p, w.p)
     go(w, 3)
@@ -148,6 +174,24 @@ def test_creatures():
     assert any(e[0] == "hurt" for e in got) and w.f["shield"] < 60
     w.strike(b, 1000)
     assert b.mode == "down" and u.you.pack["meat"] >= 1 and u.you.tally["beast"] == 1
+
+
+def test_knives_and_grenades():
+    u, town, w = land(1)
+    w.go_to(w.put_flat(town.way, 900.0, 900.0))
+    m = w._beast(max(w.species, key=lambda s: s.bold), w.put(w.up, 0.0, 5.0))
+    w.mobs = {m.id: m}
+    side = ds.unit(ds.cross(w.up, w.ahead))
+    m.p, m.pet, m.lift = ds.add(w.p, w.ahead, 1.2), False, 0.0
+    chest = ds.add(ds.add(w.p, w.up, m.size * 0.5), w.ahead, 0.3)
+    was = m.health = 500.0
+    assert w.stab(chest, side) is None and w.stab(chest, w.ahead) is m and 0 < was - m.health < 80
+    u.you.pack["grenade"] = 1
+    m.p, was = ds.add(w.p, w.ahead, 9.0), m.health
+    assert w.throw(None, ds.add(ds.mul(w.ahead, 9.0), w.up, 1.0)) and not w.throw() and w.shells[0].what == "grenade"
+    for _ in range(200):
+        w._fly_shells(1 / 60)
+    assert not w.shells and any(e[0] == "boom" for e in w.events) and m.health < was - 15
 
 
 def test_dying_is_not_the_end():
@@ -276,6 +320,23 @@ def test_people_indoors():
         assert all(O.chat(u, "", f) for _ in range(20))
 
 
+def test_jumping_indoors():
+    habitat = pytest.importorskip("procibattle.hifi.habitat")
+    d = O.Deck(habitat.make("bar", "league", 1, 0.2).inside(), "league", 3)
+    floor, ys = d.y, []
+    d.walk((0, 0), 1 / 60, jump=1)
+    for _ in range(60):
+        d.walk((0, 0), 1 / 60)
+        ys.append(d.y - floor)
+    assert 0.55 < max(ys) < 0.72 and ys[-1] == 0 == d.lift
+    high = d.inn.where(*d.at).high
+    d.walk((0, 0), 1 / 60, jump=5.0)  # (as hard as machine legs can: not through the ceiling)
+    assert max((d.walk((0, 0), 1 / 60), d.y - floor)[1] for _ in range(200)) <= high - 1.85 + 1e-6
+    d.y = floor + 1.0  # put down on something: it's the floor from now on, till a step takes you off it
+    d.walk((0, 0), 1 / 60)
+    assert floor < d.y < floor + 1.0
+
+
 def test_things_afield():
     afield = pytest.importorskip("procibattle.hifi.afield")
     for k in afield.KINDS:
@@ -288,3 +349,56 @@ def test_things_afield():
         assert len(afield.make("wall", style["style"]))
     assert "cave" in afield.SITES
     assert not set(O.SITES) - set(afield.SITES) - {"homestead", "vein"}
+
+
+@pytest.mark.parametrize("n", (0, 1))
+def test_nobody_walks_through_a_building(n):
+    """Folk go round what's in their way, strolling or running from you."""
+    u, town, w = land(3, n)
+    folk = [m for m in w.mobs.values() if m.kind == "folk"]
+
+    def inside(m):
+        return math.dist(w._outside(m.p, -0.2), m.p) > 0.05
+
+    houses = [b for b in w.layout(town).places if b.kind in O.OPEN]
+    assert houses and all(math.dist(w._outside(w.put(town.way, *b.at)), w.put(town.way, *b.at)) > 2 for b in houses)
+    for _ in range(300):
+        w.step(0.05)
+        assert not any(inside(m) for m in folk)
+    # straight at the back of a house, from the front of it
+    m, b = folk[0], max(houses, key=lambda b: math.hypot(*b.at))
+    far = math.hypot(*b.at)
+    on = [b.at[i] / far for i in (0, 1)]
+    m.p = w._outside(w.put(town.way, *(b.at[i] - on[i] * b.r for i in (0, 1))))
+    w.p = w.put(town.way, *(b.at[i] - on[i] * (b.r + 8) for i in (0, 1)))
+    began, gone = m.p, 0.0
+    for _ in range(240):
+        for o in folk:
+            o.mode, o.t = "flee", 9.0
+        was = m.p
+        w.step(0.05)
+        gone += math.dist(was, m.p)
+        assert not any(inside(o) for o in folk)
+    assert gone > 40 and math.dist(began, m.p) > b.r  # (it kept running, and got past)
+
+
+def test_low_and_round_corners():
+    """What somebody can shoot at of you, and how near they must be to notice."""
+    _, _, w = land()
+    e = ds.cross(w.up, w.ahead)
+    a = ds.add(ds.add(w.p, e, 12.0), w.up, 1.4)
+    w.hidden = lambda a, b: False
+    b, easy, clear = w.meant(a)
+    assert easy == 1.0 and clear and math.dist(b, ds.add(w.p, w.up, 1.1)) < 1e-6 and w.sights() == w.eye()
+    w.low = 0.7
+    b, easy, clear = w.meant(a)
+    assert easy == pytest.approx(0.55) and ds.dot(ds.sub(b, w.p), w.up) == pytest.approx(0.54)
+    assert ds.dot(ds.sub(w.eye(), w.sights()), w.up) == pytest.approx(0.7) and w._hushed() < 1
+    w.cover = lambda a, b: (1.0, 2.0, 3.0)
+    assert w.meant(a) == ((1.0, 2.0, 3.0), 0.0, False)
+    w.cover, w.low = None, 0.0
+    w.hidden = lambda a, b: ds.dot(ds.sub(b, w.p), e) < 0.2  # (behind a corner)
+    assert w.meant(a) is None
+    w.lean = ds.mul(e, 0.4)
+    b, easy, clear = w.meant(a)
+    assert easy == 0.5 and clear and ds.dot(ds.sub(b, w.p), e) == pytest.approx(0.4)

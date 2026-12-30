@@ -98,12 +98,36 @@ def test_leaving_her_and_coming_back():
     u, sc, _ = space(flown="corvette")
     old = u.ship
     old.cargo["parts"] = 7.0
-    assert sc.bail() and sc.suited and old not in u.you.ships
+    assert sc.bail() and sc.suited and old in u.you.ships
     fly(sc, 2)
     m = sc.boards()
-    assert m.whole is old and not sc._foe(m)
-    assert sc.claim(m) is old and u.ship is old and old.cargo["parts"] == 7.0 and u.you.ships == [old]
+    assert m.craft == old.id and not sc._foe(m) and sc.over(old)
+    assert u.ship is old and old.cargo["parts"] == 7.0 and u.you.ships == [old]
     assert sc.ship.kind == "corvette" and not sc.suited
+
+
+def test_out_of_a_big_one_her_crew_stay():
+    u, sc, _ = space(flown="cruiser")
+    big = u.ship
+    big.crew = [crew.Hand(100 + i, f"H{i}", "pilot" if not i else "gunner", 3) for i in range(20)]
+    assert sc.bail() and u.ship.kind == B.YACHT and big in u.you.ships and len(big.crew) == 20
+    fly(sc, 10)
+    assert "adrift" not in u.you.more and not sc.floats and of(sc, big).mode == "hold"
+
+
+def test_into_harbour_without_her():
+    u, sc, _ = space(flown="corvette")
+    c = u.ship
+    c.crew = [crew.Hand(1, "A", "pilot", 3)]
+    assert sc.walk_out()
+    p = next(p for p in u.spots() if p.dock and not u.hostile("you", p.owner))
+    sc.near, sc.asked = [p], p.id
+    sc._arrive(p)
+    assert sc.docked == p.id and u.ship is not c and u.ship.lent and c in u.you.ships and len(c.crew) == 1
+    assert c.agent and u.piloted(c) and u.order(c, "patrol")       # (told so from the station)
+    for _ in range(100):
+        u.step(1.0)
+    assert u.agents[c.agent].job == "patrol" and c in u.you.ships
 
 
 def test_they_get_out_and_you_claim_her():
@@ -163,3 +187,126 @@ def test_a_suit_is_a_model():
     from procibattle.hifi import hulls
     s = hulls.make("suit", "league")
     assert s.engines and s.body is not None and ds.spec_of("suit")["long"] == s.long
+
+
+def test_a_walk_outside():
+    u, sc, _ = space(flown="corvette")
+    c = u.ship
+    c.crew.append(crew.Hand(1, "A", "gunner", 2))
+    assert sc.may_walk() == "" and sc.walk_out() and sc.suited and got(sc, "walk")
+    m = sc.walked
+    assert m.craft == c.id and c in u.you.ships and len(c.crew) == 1 and not m.empty
+    was = m.ship.at
+    fly(sc, 20)
+    assert ds.size(sc.space.look(was, m.ship.at)) < 1.0 and sc.air < B.AIR - 19     # (she holds still)
+    assert sc.boards() is m and sc.walk_in() and u.ship is c and not sc.suited
+    assert [o.kind for o in u.you.ships] == [c.kind] and "walk" not in u.you.more and "air" not in u.you.more
+
+
+def test_the_game_moves_you_along_a_hull():
+    u, sc, _ = space(flown="corvette")
+    sc.walk_out()
+    m = sc.walked
+    m.ship.vel, m.ship.q = (30.0, 0.0, 0.0), ds.qabout((0.0, 1.0, 0.0), 0.7)
+    sc.strolls(m, (1.0, 2.0, 3.0), (0.0, 0.0, 0.0), sc.ship.q)      # (well inside the egg that's round her)
+    fly(sc, 1.0)
+    at = ds.qback(m.ship.q, sc.space.look(m.ship.at, sc.ship.at))
+    assert ds.size(ds.sub(at, (1.0, 2.0, 3.0))) < 1e-3 and sc.hull == 1.0
+    sc.strolls(None, None, (0.0, 0.0, 5.0), sc.ship.q)
+    sc.ship.at = sc.space.move(m.ship.at, (500.0, 0.0, 0.0))
+    was = sc.ship.at
+    fly(sc, 1.0)
+    assert abs(ds.size(sc.space.look(was, sc.ship.at)) - 5.0) < 0.5
+
+
+def test_no_air_left_on_a_walk():
+    u, sc, _ = space(flown="corvette")
+    c = u.ship
+    sc.walk_out()
+    u.you.more["air"] = 1.0
+    out = fly(sc, 3, lambda: not sc.suited)
+    assert u.ship is c and not sc.docked and any(e[0] == "switched" for e in out)
+
+
+def losing(seed=0, kind="corvette"):
+    u, sc, _ = space(flown=kind)
+    u.ship.crew = [crew.Hand(1, "A", "pilot", 3)]
+    e = foe(sc, "fighter", (0, 0, 2500.0))
+    e.mode, e.quarry, sc.hull = "fight", 0, 0.4
+    sc.rng = random.Random(seed)
+    sc.rng.random = lambda: 0.1
+    return u, sc, e, fly(sc, 0.2)
+
+
+def test_your_ship_or_your_life():
+    u, sc, e, out = losing()
+    c = u.ship
+    assert any(q[0] == "demand" for q in out) and sc.demand[0] is e and not sc.may_walk() == ""
+    was = sc.hull
+    fly(sc, 5)
+    assert sc.demand and sc.hull >= was and not sc.shots                       # (they wait)
+    assert sc.give_up() and sc.suited and c not in u.you.ships and not got(sc, "boom")
+    theirs = next(m for m in sc.movers.values() if m.name == c.name)
+    assert theirs.side == e.side and theirs.kind == c.kind and e.quarry != 0
+    assert len(u.you.more["adrift"][0]["crew"]) == 1                           # (her people got away)
+    fly(sc, 5)
+    assert sc.hull == 1.0 and e.side in sc.truce and not sc._foe(e)
+    f = foe(sc, "fighter", (0, 0, 2000.0))
+    f.mode, f.goal = "loop", f.ship.at
+    fly(sc, 5)
+    assert not sc._foe(f) and f.quarry != 0                                    # (nor do their friends)
+    sc.docked = "x"
+    assert not sc.truce and "truce" not in u.you.more
+
+
+def test_the_yacht_they_want_too():
+    for luck, kept in ((0.1, False), (0.9, True)):
+        u, sc, e, _ = losing(kind="cruiser")
+        assert sc.demand
+        sc.rng.random = lambda: luck
+        assert sc.give_up() and u.ship.kind == B.YACHT and bool(sc.truce) == kept
+        assert (e.quarry == 0) != kept and next(q for q in sc.events if q[0] == "given up")[3] == kept
+        sc.hurt(e, 1.0)
+        assert not sc.truce                                                    # (you shot at them)
+
+
+def test_you_say_no():
+    u, sc, e, _ = losing()
+    sc.step(0.05, fire=True)
+    assert sc.demand is None and got(sc, "refused") and e.quarry == 0 and not sc.give_up()
+    fly(sc, 3)
+    assert sc.demand is None                                                   # (they only ask once)
+    u, sc, e, _ = losing()
+    out = fly(sc, B.TERMS + 1, lambda: sc.demand is None)
+    assert any(q[0] == "refused" for q in out) and u.ship.kind == "corvette"
+
+
+def test_nobody_asks_if_its_left_out():
+    u, sc, _ = space(flown="corvette")
+    u.turn("demands", False)
+    e = foe(sc, "fighter", (0, 0, 2500.0))
+    e.mode, e.quarry, sc.hull = "fight", 0, 0.4
+    fly(sc, 1)
+    assert sc.demand is None
+
+
+def test_pods_between_ships_cant_be_hit():
+    u, sc, (a,) = space("frigate", flown="corvette")
+    h = crew.Hand(1, "A", "gunner", 3)
+    u.ship.crew = [h]
+    assert u.transfer([h], u.ship, a) == 1 and not sc.floats and not sc.pods   # (there's nothing out there to shoot at)
+    foe(sc, "fighter", (0, 0, 2500.0))
+    u.step(1.0)
+    u.time += 3600
+    for _ in range(20):
+        u.step(1.0)
+    assert [g.name for g in a.crew] == ["A"]
+
+
+def test_told_to_hold_no_place_in_particular():
+    u, sc, (a,) = space("frigate", flown="corvette")
+    a.crew = [crew.Hand(1, "A", "pilot", 3)]
+    a.order, a.task, a.to = "follow", "hold", None
+    foe(sc, "fighter", (0, 0, 2500.0))
+    fly(sc, 2)
+    assert of(sc, a).quarry >= 0

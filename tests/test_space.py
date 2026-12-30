@@ -173,3 +173,16 @@ class KitTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_the_stars_themselves():
+    s = space.SpaceSky("deep", 3)
+    p, seen, clouds = s.points(512), s.panorama(512).astype(int), s.panorama(512, stars=False).astype(int)
+    assert len(p) > 1500 and np.allclose(np.linalg.norm(p[:, :3], axis=1), 1.0, atol=1e-5)
+    bright = p[:, 3:].max(1)
+    assert (np.diff(bright) <= 0).all() and len(s.points(512, 30.0)) == (bright >= 30.0).sum()
+    d = space.equirect_dirs(512)
+    for q in p[:150]:                                    # each is where the picture has one
+        y, x = divmod(int(np.argmax(d @ q[:3])), 512)
+        here = slice(max(0, y - 1), y + 2), slice(max(0, x - 1), x + 2)
+        assert seen[here].max() > clouds[y, x].max() + 20 or clouds[y, x].max() > 200

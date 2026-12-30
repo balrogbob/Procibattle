@@ -177,6 +177,27 @@ def test_and_back_to_your_own(rooms):
     assert sc.go_home() is u.you.ships[0] and len(u.you.ships) == 2 and not sc.within
 
 
+def test_knives_and_grenades(rooms):
+    u, sc, e, r, f = aboard(rooms)
+    o = f.up("theirs")[0]
+    f.folk = [o]
+    f.theirs, o.hits, o.at = [], 9, (f.at[0], f.at[1])
+    way = next(w for w in ((0, 1), (1, 0), (0, -1), (-1, 0)) if f.sees(f.at, (f.at[0] + w[0] * 4, f.at[1] + w[1] * 4)))
+    o.at = f.at[0] + way[0] * 0.8, f.at[1] + way[1] * 0.8
+    hand, ahead = (f.at[0], f.y + 1.2, f.at[1]), (way[0], 0.0, way[1])
+    assert f.stab(hand, (-way[0], 0.0, -way[1])) is None and f.stab(hand, ahead) is o
+    f.stab(hand, ahead)
+    assert o.hits == 8 and ("hit", o.id) in f.events                     # (it takes a couple)
+    o.at = f.at[0] + way[0] * 4, f.at[1] + way[1] * 4
+    u.you.pack["grenade"] = 1
+    was = o.hits
+    assert f.throw((f.at[0], f.y + 1.4, f.at[1]), (way[0] * 8.0, 2.0, way[1] * 8.0)) and not f.throw()
+    for _ in range(int(3 / DT)):
+        f._grenades(DT)
+    booms = [e for e in f.events if e[0] == "boom"]
+    assert len(booms) == 1 and not f.live and o.hits < was and f.clear(booms[0][1][0], booms[0][1][2])
+
+
 def test_you_die_in_there(rooms):
     u, sc, e, r, f = aboard(rooms, n=2, level=1)
     out = play(sc, f, 240, until=lambda: f.over)              # you stand there
@@ -344,3 +365,32 @@ def test_nothing_stands_where_the_ship_does(outpost):
     shut = lambda at: at[0] > 3.0  # noqa: E731
     f = sc.storm_within(outpost, shut=shut)
     assert not any(shut((a * S.STEP, b * S.STEP)) for a, b in f.ways)
+
+
+def test_low_and_round_corners(rooms):
+    """Kneeling, you're harder to hit; what you're behind stops shots; and round a corner there's a head to see."""
+    f = aboard(rooms)[-1]
+    foe = f.up("theirs")[0]
+    y, hits = f.y, []
+    f.hurt = lambda n, by="": hits.append(n)
+    foe.at, d = f.at, 6.0
+
+    def rate(**how):
+        f.low, f.lean, f.cover = how.get("low", 0.0), how.get("lean", (0.0, 0.0)), how.get("cover")
+        hits.clear()
+        f.events.clear()
+        f.rng.seed(4)
+        for _ in range(1500):
+            f._fires(foe, f, d)
+        return len(hits)
+    up, down = rate(), rate(low=0.7)
+    assert 0.45 * up < down < 0.65 * up
+    assert min(e[2][1] for e in f.events) < y + 0.7  # (they aim lower)
+    behind = lambda a, b: (1.0, 2.0, 3.0) if b[1] < y + 0.9 else None  # noqa: E731  (a crate)
+    assert rate(cover=behind) == up and rate(low=0.7, cover=behind) == 0
+    assert all(e[2] == (1.0, 2.0, 3.0) for e in f.events)
+    assert f.eye()[1] == pytest.approx(y + 0.92)
+    f.low, f.sees = 0.0, lambda a, b: b != f.at  # (a wall in front of you, not of what's a step aside)
+    assert f.spied((0.0, 0.0)) == 0
+    peek = rate(lean=(0.4, 0.0))
+    assert f.spied((0.0, 0.0)) == 1 and 0.35 * up < peek < 0.65 * up

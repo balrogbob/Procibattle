@@ -49,6 +49,8 @@ royalty-free. See [License](#license).
 | [Recipes](#recipes) | `recipe` | your own assets: a pack asset plus added assets, primitives and edits, saved as JSON in `recipes/`; a new seed varies every part | stdlib |
 | [GUI](#gui) | `gui` | a local web page: browse every kit, tune seeds and params with a live 3D preview and its animations, build recipes from parts and primitives, make asset packs | stdlib + bundled three.js |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
+| [Models from other programs](#models-from-other-programs) | `convert`, `made`, `modelin`, `shapefit` | a `.glb`, `.gltf` or `.obj` made into Python that builds it, to read and change | numpy |
+| [Models worked by hand](#models-worked-by-hand) | `clay`, `signing` | sculpting with clay strokes and cubes, every stroke a step; the steps written out as a Python file; safe to pass on as names and numbers, signed | numpy |
 | [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
 
@@ -240,7 +242,7 @@ assets that share a style and an atlas layout. List them with `python -m prociba
 | `security` | `civic` (8x16) | a camera, a safe, a locker, a vent, a fuse box, a light switch, a beam post, a pedestal: see [Stealth](#stealth) |
 | `dinosaurs` | `alien` | dino (13 kinds; params age, coat, saddle), skeleton (a museum mount on a plinth): see [Dinosaurs and companion pets](#dinosaurs-and-companion-pets) |
 | `pets` | `alien` | pet (17 dogs, cats, small pets, a tortoise and birds; params coat, collar, size), gear (16: beds, bowls, a kennel, a cat tree, cages, an aquarium, toys) |
-| `modern` | `modern` (8x16) | furniture: desks, chairs, sofas, beds, kitchens, bathrooms, shop and roof fittings |
+| `modern` | `modern` (8x16) | furniture: desks, cabinets and wardrobes that open, chairs, sofas, beds, kitchens, bathrooms, shop and roof fittings |
 | `walkable` (megablock) | `mega` (8x16) | megablock: arcology, hab_stack, corp_spire, vertical_slum (100-storey towers, built a few storeys at a time) |
 | `megablock` | `neon` / `mega` | shell (the tower from outside, for the cyber city), furniture: server racks, capsules, stalls, clinics, neon |
 | `tomb` | `tomb` (8x16) | pyramid: stepped, smooth, great; tomb: rock_cut, mastaba, sunken (walkable, with traps), outside, furniture |
@@ -845,6 +847,62 @@ python -m procibattle kit --kits forest --assets patch --variants clearing --par
 ```
 
 ![a swamp and a dune field in the flat style](docs/wilds_flat.png)
+
+### Models from other programs
+
+`convert` makes a program of a `.glb`, `.gltf` or `.obj`: Python that builds the model, to read, change and use like the
+kits' own.
+
+```sh
+python -m procibattle convert chair.glb --height 0.9     # writes chair.py, and says how near it came
+python chair.py out.glb                                  # builds it, as a .glb again (or shows it, with Andopy)
+```
+
+```
+stranger.py: 18 parts, 1740 triangles
+  found: box 10, ball 10, cylinder 3, flat 2, lathe 2; 1126 triangles are in points of their own
+  size: 0.411 x 2 x 0.463 m (across, up, along)
+  nearness: within 0.0036% of its size everywhere, 0.00023% on average
+  clips: idle, walk, run, attack, hit, die
+```
+
+- **Shapes.** Boxes, cylinders, lathes, balls and prisms (`shapefit`) are written as calls with their sizes, places and
+  colours; the same thing many times over becomes a loop. What is none of these stays as points, packed into a text.
+- **Parts, skins and clips.** Nodes that move are parts with joints; soft skins keep two bones a point; clips are keyframes
+  in degrees. Common names ("Rig|Walking") become the kits' own (`walk`).
+- **Colours and pictures.** A picture that is only a palette becomes colours. Others are cut to the piece that's used and
+  packed, at 256 pixels a side at most (`--detail`); `--colours` does without them.
+- **Not kept:** face morphs, clips that change a part's size, glow pictures, see-through blending, compressed (Draco,
+  meshopt) files and `.fbx`: export those as a plain `.glb` first. The report notes what was left out.
+
+`made` is what such a file is written with, and good for writing one by hand: its docstring has an example.
+`made.register("chair.py")` puts it in the registry as `mine/chair`.
+
+### Models worked by hand
+
+`clay` is the engine of a sculpting tool (Andopy's hub has one, for a headset). Every stroke is a step, and the steps are
+the model: `Piece.text()` writes them out as a program, a function for each part, with a line for each stroke.
+
+```python
+from procibattle.clay import Piece, rebuild, strip
+
+p = Piece("mug", {"red": ("paint", (0.7, 0.1, 0.1)), "steel": ("metal", (0.6, 0.6, 0.65))}, grid=0.004)
+b = p.part("body")
+b.can((0, 0.05, 0), (0.04, 0.045, 0.10), "red")
+b.can((0, 0.06, 0), (0.034, 0.039, 0.10), how="cut")
+b.stroke([(0.04, 0.08, 0), (0.07, 0.07, 0), (0.04, 0.03, 0)], 0.007, "steel", melt=0.01)
+open("mug.py", "w").write(p.text())     # python mug.py shows it; made.register("mug.py") makes it mine/mug
+```
+
+- **Steps.** Balls, boxes, cans and strokes that are added (and melt together), cut, painted or laid beside as hard shapes;
+  smoothing and pulling; blocks of cubes; meshes from the kits (`clay.kit("city/bench")`) or a `.glb` by way of `convert`.
+- **Clay to cubes and back.** `part.to_blocks()` and `part.to_clay()` turn either into the other, meshes too.
+- **Live.** `part.do`, `undo` and `redo` touch only the chunks round a stroke; `part.dirty` says which are to be drawn anew,
+  and `part.chunk` makes their triangles.
+- **Fewer steps.** `p.tidy()` leaves out the strokes that no longer show, and joins cubes into larger boxes.
+- **To others.** `strip(p, "Robin", key)` gives the names of the steps and their numbers, to send as JSON. `rebuild` checks
+  each of them and builds the piece from its own code: nothing that was sent is ever run. With a key of the maker's own
+  (`signing.new_key()`, Ed25519) `signed(d)` tells whose it is, and refuses one that was changed after.
 
 ### Coast and underwater
 
@@ -2267,7 +2325,11 @@ necklace, lanyard, watch, fins), `eyewear`, `mask=("domino", "hero_red")` (or co
 **Clips.** `figure.PEOPLE_CLIPS` are talk, sit_talk, phone, read, cheer, clap, point, shrug, think,
 dance and skip. `figure.HERO_CLIPS` are hero_pose, hover, fly (lying forward, the origin at the
 hips), dash, landing (out of the sky onto one knee), blast and slam; the last three carry `contact`,
-the frame when it lands. `figure.clips_for(age, kinds)` keeps the clips that suit an age.
+the frame when it lands. `figure.BRAWL_CLIPS` are a fist fight, for a side-scrolling brawl: guard and
+advance (standing and walking with the fists up), jab, cross, uppercut, high_kick, flying_kick (its
+last frame is held till they land), grab and heave (up and over, to throw somebody behind), each from
+the guard and back to it, the blows with their `contact`. `figure.clips_for(age, kinds)` keeps the clips
+that suit an age.
 
 ![what people do, and what heroes do](docs/people_clips.png)
 
@@ -2525,6 +2587,8 @@ The parts are `root` (sway and bob), then `weapon`, which holds `hand_r`, `hand_
 fire rate and magazine size from `rpg`. Blades and tools have a `tip` socket, magic has a
 `focus` socket where spells leave, and the torch and lantern have a `light` socket. `skin` and
 `sleeve` are parameters; plate, chainmail and tech-suit sleeves come with gloves.
+`meta["fists"]` has a 4x4 matrix for each hand, in its part: the middle of what it holds, +Y along
+the handle and +Z ahead over the knuckles, to put finer hands (`hifi.hands`) in their place.
 
 ![clips](docs/fps_clips.png)
 
@@ -2611,7 +2675,7 @@ fieldstone and grass, so a house, its cellar and the dungeon under it share one 
   mantel; a `light` socket at the fire).
 - `furniture`: 21 pieces: a bar counter, a bottle shelf, long and round tables, stools, pews, a
   lectern, an anvil, a forge, a cupboard and a wardrobe (their doors open), a rug, a
-  chandelier, a keg rack, a display counter, a dresser, a workbench, a goods shelf, a grindstone
+  chandelier, a keg rack, a display counter, a dresser (its drawers slide), a workbench, a goods shelf, a grindstone
   (its wheel turns), a quench tub and a cradle (it rocks). Wall pieces have their back on z = 0.
   Rooms also use the dungeon kit's tables, chairs, benches, beds, chests and barrels.
 - `room`: a furnished `tavern`, `cottage`, `shop`, `smithy`, `chapel` or `bedroom`, its door in
@@ -3371,7 +3435,7 @@ from procibattle import racetrack as RT, registry
 t = RT.Track("circuit", seed=4)
 racers, drivers = RT.race_field(t, 8, seed=1)       # racers[0] is the player's
 race = RT.Race(t, racers, laps=3)
-# each frame: racers[0].control(throttle, brake, steer); for d in drivers: d.car.control(*d.drive())
+# each frame: racers[0].control(throttle, brake, steer, handbrake); for d in drivers: d.car.control(*d.drive())
 race.step(1 / 60)
 for event in race.pop_events():
     print(event)                                     # ("lap", racer, 1, 92.4), ("finish", racer, 1), ...
@@ -4582,10 +4646,24 @@ arrays = ship.body.arrays()                              # positions, normals, t
   with the way to the halls at the back.
 - `rooms.Interior` puts rooms side by side with doors between, furnishes them by kind, and says where one can stand
   (`floor`, `move`), how to get somewhere (`way`), and who belongs where (`spots`: counters, seats, consoles, beds).
+- What can be moved in a room is known: `inn.solid.loose` has what isn't fixed down, as `(kind, first corner, last, its
+  matrix)`, and `inn.solid.hung` its locker doors, drawers and the lever by each door that's for the lights: `(kind,
+  first, last, matrix, axis, (shut, open), whether it slides, what it's for)`.
 - People do for first person too: `who.within(pose, pitch)` leaves the head off and turns what's over the waist with the
   eyes, and `who.reach(pose, "r", matrix)` puts a hand where it's wanted (on a gun), elbow and all. For hands that a
   player moves, `who.handed("point")` gives the body and each hand apart, its fingers open, round a bar, shut or
-  pointing, and `who.grasp(pose, "r", matrix)` closes one on a bar.
+  pointing, and `who.grasp(pose, "r", matrix)` closes one on a bar
+  (`straight=0.7` puts the elbow about where the wrist needn't bend for it).
+
+From close by, hands are what one sees most of: `hifi.hands` makes them with knuckles, nails, creases and paler palms, in
+anyone's own skin, or in the gloves, spacesuit gloves or metal they'd have. People at `detail=1.0` have them already;
+further off they keep simple ones, which cost a fraction as much.
+
+```python
+who = people.make("human", "crew", 4, detail=0.5, hands="fine")   # or "plain"; None: fine ones at detail 1.0
+who.handed("fist")["r"]                                           # its own right hand, shut: also open, hold, point, rest
+hands.make("hold", "skin", (0.56, 0.38, 0.27))                    # one by itself; "glove", "suit", "shell", "metal"
+```
 
 `hifi.controls` is what a player's own hands work in virtual reality: a flight wheel, a throttle, a stick, a button, a
 switch, a dial, a handle and a small screen, in each people's materials, and the gloved hands that do it.
@@ -4595,6 +4673,8 @@ from procibattle.hifi import controls
 wheel = controls.make("wheel", "league")            # parts, each with arrays() to draw
 wheel.at({"turn": 0.4, "push": 0.05, "shift": 0})   # {part: its matrix} when it's been moved that far
 wheel.grips                                         # where hands close on it, and which way the bar runs
+controls.make("rim", "league")                      # a car's steering wheel, {"steer": -1 to 1}
+controls.cabin("league")                            # what's round a car's driver, from the eye; WHEEL_AT: its wheel's
 controls.make("button").push                        # what a finger presses: (part, place, radius)
 controls.make("screen", size=(0.5, 0.35)).shows     # where a game's own picture goes: (part, matrix, width, height)
 controls.hand("point")                              # a right hand's arrays(): point, fist, open or hold
@@ -6462,7 +6542,7 @@ Seven more are for racing games:
 | group | sounds |
 |---|---|
 | combat | `sword_swing`, `sword_hit`, `blunt_hit`, `flesh_hit`, `shield_block`, `bow_shot`, `arrow_hit`, `trap_spikes` |
-| footsteps | `footstep_stone`, `footstep_wood`, `footstep_grass`, `footstep_gravel`, `footstep_water` |
+| footsteps | `footstep_stone`, `footstep_wood`, `footstep_grass`, `footstep_gravel`, `footstep_water`, `footstep_carpet`, `footstep_tile`, `footstep_wet`, `footstep_grit` |
 | doors and chests | `door_creak`, `door_slam`, `gate_rattle`, `chest_open`, `lever` |
 | items | `coin`, `pickup`, `potion_drink`, `equip`, `page_turn` |
 | magic | `spell_cast`, `magic_bolt`, `fireball`, `heal`, `curse`, `magic_explosion` |
@@ -6476,6 +6556,7 @@ Seven more are for racing games:
 | far futures | `laser`, `plasma_bolt`, `ray` (a beam held), `energy_blade`, `arc_weld`, `acid_spit`, `splatter`, `warp_in`, `burrow` |
 | platformers | `jump`, `stomp` (landing on a foe), `bump` (a head on a block), `spring`, `gem` |
 | table games | `card_flip`, `card_slide`, `shuffle`, `piece_tap` (a piece set on a board), `dice_roll`, `chips`, `match_chime` |
+| the backrooms | `hum_lamps`, `hum_tubes`, `hum_pipes`, `hum_machines`, `hum_office`, `hum_hotel`, `hum_pools`, `anchor_hum`, `steam_jet` (loops), `lamps_out`, `valve_turn`, `torch_click`, `anchor_set`, `place_shift`, `swim_stroke`, `pool_splash`, `balls_wade`, and what's made by who lives there: `chair_leg`, `castor_squeak`, `pipe_knock`, `keys_jangle`, `reed_sigh`... |
 | jingles | `level_up`, `quest_complete`, `discovery`, `fail` |
 | weather | `thunder` (a close crack, then a roll), `thunder_far` (a low rumble far off) |
 | ambient loops (12 s) | `amb_dungeon`, `amb_cave`, `amb_forest`, `amb_night`, `amb_rain`, `amb_rain_roof` (rain heard from under a roof), `amb_wind`, `amb_river`, `amb_tavern`, `amb_fire`, `amb_battle`, `amb_farm`, `amb_forge`, `amb_mine`, `amb_crowd` (a crowd at a match, with cheers) |
@@ -7331,6 +7412,9 @@ print(co.settle(fight))                                   # stars, pay, salvage,
 - **A mech** has a torso, two arms and legs, each with its own plating. An arm takes its weapon with it when it goes,
   and a mech without legs only limps. Legs and torso turn by themselves. Guns make heat, at 100 it shuts down, and
   water, cold country and a flush of coolant bring it back.
+- **`step(legs=...)`** is for a mech with a stick for its legs and one for its body, as in virtual reality: all of it
+  turns by `legs`, `move` steps aside and walks by them, and `look` turns the torso alone. `mark_next()` marks whoever's
+  next in sight.
 - **On foot** (`use=True`) you fit through gates a mech doesn't, throw switches and fetch cases. Somebody on foot can
   also board an enemy mech that is shut down or lamed, fight in it and bring it home. If yours is destroyed you're
   thrown clear, and it isn't over until you are.
@@ -7430,6 +7514,53 @@ for e in w.pop_events(): ...                # shot, burst, dead, built, made, le
 ![their buildings](docs/warfront_buildings.png)
 ![building sites, wrecks, ore and obstacles](docs/warfront_rest.png)
 ![battlefields](docs/warfront_fields.png)
+
+## Cliffs to climb
+
+`procibattle.crag` makes a cliff to be climbed by hand, out of cubes a sixteenth of a metre across: the rock, ledges to
+rest on, a way up it that can be climbed, more holds beside that, and crystals off the way. Nothing in it is drawn, but
+the mesh it gives is ready to be. Game Maker's climbing games are played on them.
+
+```python
+from procibattle import crag
+c = crag.Crag({"seed": 4, "grade": 2, "rock": "sandstone", "tall": 18})   # crag.PLAN has all there is to say
+c.solid, c.stuff                            # [x, y, z] cubes, and what each is: a colour of crag.ROCKS
+c.mesh()                                    # all of it as one mesh, faces alike made one: pos, nor, rock, idx
+c.air(sun=(0.3, 0.8, 0.5))                  # how open each place is to the sky, and to the sun, for the light
+c.grip((0.3, 1.7, 0.1))                     # what a hand there could hold, and for how long; or None
+c.climb()                                   # how high a chain of holds in reach of each other goes (c.top: all the way)
+plan = c.plan()                             # what the seed made of it, to change by hand: holds, ledges, bumps, crystals
+crag.problems(plan)                         # what's wrong with one, in words
+```
+
+What can be held is worked out from the cubes: a lip two of them deep, or a crack a hand goes into. So a ledge or a
+broken corner does as well as a hold, and a hold that's put where the rock buries it doesn't. There are five rocks
+(granite, sandstone in beds, limestone, basalt in columns, ice) and five grades, from gentle to fierce.
+`crag.greedy(cubes)` is the mesher by itself, for any box of voxels.
+
+## Rooms without end
+
+`procibattle.backrooms` makes places that go on for ever and don't stay as they were: yellow rooms, a wet garage, pipe
+tunnels, brick corridors, an empty office, a hotel, and two that have no number, the poolrooms and the playrooms. They're
+made a chunk of 19 m at a time round whoever's in there and let go of behind them. Every so many hours by the clock
+they're made from the next seed, always so that the chunks still standing can be walked into. Nothing in it is drawn,
+but all of it is ready to be. Game Maker's backrooms games are played in them.
+
+```python
+from procibattle import backrooms as B
+w = B.World("garage", seed=7, clock=lambda: hours, period=3.0)     # clock: hours; after each period it shifts
+new, gone = w.walk([(x, z)])                # where everybody is: the chunks that were made, and those let go of
+w.ask("exit")                               # puts the way on somewhere, a few chunks off
+w.plan(0, 0)                                # a chunk's cells, floors, lamps and spots
+b = B.build(w, 0, 0)                        # its meshes, and how light its air is: b["hard"], ["soft"], ["over"], ["light"]
+w.solid(x, z), w.push(x, z, 0.24), w.path(a, b), w.clear(ax, az, bx, bz), w.bright(x, z), w.depth(x, z)
+a = w.anchor(x, z)                          # the chunks round this stay; w.base(a) is all that needs saving
+one = B.lurkers.Lurker(w, "castor", x, z, rng)      # who lives there, and goes by what it hears and sees
+one.step(dt, {"x": x, "z": z, "seen": 0.6}, noises=[(x, z, 8.0)])
+shade, relief = B.surfaces.pictures(B.level("garage").looks, 512)
+```
+
+A level is a class: `backrooms/levels.py` says how to add one with `B.add`.
 
 ## Stealth
 

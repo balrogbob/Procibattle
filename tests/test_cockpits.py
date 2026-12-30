@@ -232,3 +232,29 @@ def test_hands_can_take_hold_of_or_press_it(built, variant):
         assert p["value"] in K.values(m)
         a, b = (K.state(m, {p["value"]: k})[p["part"]] for k in (0.0, 1.0))
         assert a != b
+
+
+def _near(pos, at):
+    """How far a place is from some triangles' surfaces, by many points on them."""
+    w = np.random.default_rng(1).dirichlet((1, 1, 1), (len(pos) // 3, 60))
+    return np.linalg.norm(np.einsum("nkc,ncx->nkx", w, pos.reshape(-1, 3, 3)) - np.array(at), axis=2).min()
+
+
+def test_grips_are_where_hands_go(built):
+    """Every wheel, stick and lever says where it's taken hold of, on a part that moves; and a mech's left stick goes
+    ahead to walk ahead."""
+    kinds = set()
+    for (aid, variant), m in ((k, m) for k, m in built.items() if k[0] != "cockpit/grab"):
+        for g in m.meta.get("grips", []):
+            kinds.add(g["kind"])
+            drives = {d["value"] for d in m.meta["drives"]}
+            assert g["part"] in m.parts and set(g["values"]) <= drives, (aid, variant, g)
+            pos = np.array([p for t in m.parts[g["part"]].mesh.tris for p in t[:3]], float)
+            for at in g["at"]:                              # (there's something in the hand)
+                assert _near(pos, at) < 0.045, (aid, variant, g)
+            if g["kind"] == "wheel":
+                assert np.abs(np.hypot(pos[:, 0], pos[:, 1]) - g["r"]).min() < 0.03
+    assert kinds == {"wheel", "yoke", "stick", "lever"}
+    m = built["cockpit/mech", "combat"]
+    joints = K.state(m, walk=1.0, pitch_stick=1.0)
+    assert joints["stick_left"] > 0 > joints["stick_right"]
