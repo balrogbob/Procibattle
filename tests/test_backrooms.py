@@ -357,3 +357,32 @@ def test_one_gets_to_the_playrooms_on_dry_ground():
         for c in w.recipes:
             for pts, wide, _ in w.plan(*c).data["slides"]:
                 assert min(q[1] for q in pts) - wide >= playrooms.HEAD, (seed, c)
+
+
+def test_the_deep_of_the_playrooms_can_be_waded_round():
+    """Out among the balls there's less and less of a floor, a step at a time; never by a deck, a wall or a doorway."""
+    from procibattle.backrooms import playrooms
+    deep = 0
+    for seed in range(1, 9):
+        w = B.World("playrooms", seed=seed)
+        for x in range(-2, 3):
+            for z in range(-2, 3):
+                w.walk([((x + 0.5) * B.N * w.cell, (z + 0.5) * B.N * w.cell)])
+                p = w.plan(x, z)
+                f, down = p.floor, p.floor < playrooms.PIT - 1e-6
+                deep += bool((f < p.level.over).any())
+                assert f.min() >= playrooms.DEEP - 1e-6
+                for i, j in zip(*np.nonzero(down)):
+                    assert 5 <= i < B.N - 5 and 5 <= j < B.N - 5
+                    near = np.s_[i - 1:i + 2, j - 1:j + 2]
+                    assert np.abs(f[near] - f[i, j]).max() < 0.35 and (p.what[near] == 0).all(), (seed, x, z, i, j)
+                    assert f[i - 4:i + 5, j - 4:j + 5].max() < playrooms.BALLS
+    assert 20 < deep < 180, deep                         # (in some of them)
+
+
+def test_nobody_is_led_through_the_deep():
+    w = B.World("playrooms", seed=2)
+    w.walk([(0.0, 0.0)])
+    over = w.level.over
+    ways = [w.path((3.0, 3.0), (a, b), 1, 40000, True, True) for a, b in ((16.0, 16.0), (-8.0, 12.0), (3.0, 17.0))]
+    assert any(ways) and all(w.floor(*q) > over for way in ways for q in way)
