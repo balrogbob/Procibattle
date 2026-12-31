@@ -207,6 +207,26 @@ def test_a_way_to_the_hub_has_a_dry_floor_and_room(name):
         assert len(B.build(w, *c)["hard"]["idx"]) > 300
 
 
+def test_nobody_has_to_jump_to_a_way_to_the_hub():
+    """Out of the deepest of the balls, a step at a time, each well under what somebody can climb (0.36)."""
+    for seed in range(12):
+        w = B.World("playrooms", seed=seed, size=1)
+        w.walk([(1.0, 1.0)])
+        p = w.plan(*w.ask("hub"))
+        s, = [q for q in p.spots if q["kind"] == "hub"]
+        over = -1e9 if w.level.over is None else w.level.over
+        up, todo = {s["cell"]}, [s["cell"]]
+        while todo:                                      # (from the arch, down again)
+            x, z = todo.pop()
+            for i, j in ((x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)):
+                if 0 <= i < B.N and 0 <= j < B.N and (i, j) not in up and p.free(i, j) and p.floor[i, j] > over \
+                        and p.floor[x, z] - p.floor[i, j] < 0.355:
+                    up.add((i, j))
+                    todo.append((i, j))
+        rest = [(x, z) for x in range(B.N) for z in range(B.N) if p.free(x, z) and p.floor[x, z] > over]
+        assert len(up) > 0.9 * len(rest), seed
+
+
 def test_the_great_halls_of_the_yellow_level():
     from procibattle.backrooms import yellow
     w = B.World("yellow", seed=7)
