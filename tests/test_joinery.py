@@ -308,3 +308,52 @@ def test_a_ray_goes_through_what_it_is_told_to():
     b.wall((0, 0, -2), (4, 3, 0.2), "plaster")
     assert [b.ray((0, 1, 5), (0, 0, -1), but=q)[3] for q in ((), (0, ))] == [0, 1]
     assert b.ray((0, 1, 5), (0, 0, -1), but=(0, 1)) is None
+
+
+def test_what_its_of_shows():
+    """A building's model has its bricks and boards on it, each face cut up along the edges of their picture."""
+    from procibattle import atlas, texgen
+    b = Building("hut", {"brick": ("brick", (0.6, 0.3, 0.2)), "paint": ("paint", (0.6, 0.3, 0.2))})
+    b.box((0, 0, 0), (5.0, 2.7, 0.2), "brick", turn=30)
+    b.box((9, 0, 0), (5.0, 2.7, 0.2), "paint", turn=30)
+    m = b.made()
+    assert m.covered == {"brick": 2}
+    size, area, tris = 0.96 * 2, {}, m.model().world_mesh().tris
+    for *p, ua, ub, uc, colour in tris:
+        p, q = np.array(p), np.array((ua, ub, uc))
+        big = np.linalg.norm(np.cross(p[1] - p[0], p[2] - p[0])) / 2
+        area[colour] = area.get(colour, 0.0) + big
+        assert (q >= 0).all() and (q <= 1).all()
+        if colour == "brick":                            # (as big on it as it is, and not back to front)
+            (a, c), (d, e) = q[1] - q[0], q[2] - q[0]
+            assert (a * e - c * d) / 2 * size * size == pytest.approx(big, rel=1e-6, abs=1e-9)
+    whole = 2 * (5 * 2.7 + 5 * 0.2 + 2.7 * 0.2)
+    assert area["brick"] == pytest.approx(whole) and area["paint"] == pytest.approx(whole)
+    img = texgen.atlas_image(tile=128, layout=m.layout.name)
+    n = img.shape[0] // m.layout.rows
+    (c, r), (d, e) = m.layout.cell("brick"), m.layout.cell("paint")
+    brick, paint = img[r * n:(r + 1) * n, c * n:(c + 1) * n, :3], img[e * n:(e + 1) * n, d * n:(d + 1) * n, :3]
+    assert brick.std((0, 1)).max() > 6 and paint.std((0, 1)).max() == 0
+    flat = m._paint(64, "flat")
+    assert len(np.unique(flat.reshape(-1, flat.shape[2]), axis=0)) <= 2 and atlas.layout(m.layout.name) is m.layout
+    # a field of it hasn't got a million bits
+    b = Building("field", {"brick": ("brick", (0.6, 0.3, 0.2))})
+    b.box((0, 0, 0), (150.0, 0.2, 150.0), "brick")
+    assert len(b.made().model().world_mesh().tris) < 6000
+
+
+def test_cut_up_along_a_picture():
+    from procibattle.joinery import _tiled
+    rng = np.random.default_rng(4)
+    for _ in range(40):
+        a = np.sort(rng.random(6)) * 2 * math.pi
+        p = np.stack([np.cos(a), np.sin(a), 0 * a], 1) * rng.uniform(0.2, 9.0) + rng.uniform(-9, 9, 3) * (1, 1, 0)
+
+        def area(q):
+            q = np.array(q)
+            return float((q[:, 0] * np.roll(q[:, 1], -1) - q[:, 1] * np.roll(q[:, 0], -1)).sum() / 2)
+        bits = _tiled([tuple(v) for v in p], [tuple(v[:2]) for v in p], 1.5)
+        assert sum(area([q for q, _ in bit]) for bit in bits) == pytest.approx(area(p))
+        for bit in bits:
+            uv = np.array([q for _, q in bit])
+            assert (uv >= 0).all() and (uv <= 1).all()

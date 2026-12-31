@@ -407,6 +407,8 @@ class Made:
         self.parts, self.motions, self.skins = {}, {}, []
         self._layout = self._model = self._clips = None
         self.meta = {}                                   # what else its models say of themselves (joints, not_floor)
+        self.covered = {}                                # colours that are drawn as what they're of: {name: how many
+        #                                                  of hifi.surfaces' pictures a tile is across}
         self.building, self.mark = None, ""              # the joinery.Building it's of; and of its file's text
 
     def look(self, colour):
@@ -484,7 +486,8 @@ class Made:
         if self._layout is None:
             names = list(self.colours) + [n for n in self.pictures if n not in self.colours]
             cols = max(1, math.ceil(math.sqrt(len(names))))
-            key = hashlib.sha1(repr((names, sorted(self.colours.items()), sorted(self._texts.items()))).encode())
+            key = hashlib.sha1(repr((names, sorted(self.colours.items()), sorted(self._texts.items()),
+                                     *([sorted(self.covered.items())] if self.covered else []))).encode())
             colours = {n: tuple(int(round(min(max(v, 0), 1) * 255)) for v in self.look(n)[1]) for n in self.colours}
             for n, img in self.pictures.items():
                 seen = img[img[..., 3] > 127][:, :3]
@@ -503,6 +506,8 @@ class Made:
         if self.pictures:
             tile = min(max(tile, max(max(i.shape[:2]) for i in self.pictures.values())),
                        max(32, 4096 // max(lay.cols, lay.rows)))
+        if self.covered and style == "textured":
+            tile = max(tile, min(256, 2048 // max(lay.cols, lay.rows)))
         out = np.full((lay.rows * tile, lay.cols * tile, 4 if lay.cutout else 3), 255, np.uint8)
         at = np.clip(((np.arange(tile) + 0.5) / tile - atlas.PAD) / (1 - 2 * atlas.PAD), 0, 0.9999)
         for n in lay.slots:
@@ -516,7 +521,20 @@ class Made:
                 to[:] = img[j][:, i, :to.shape[2]]
             else:
                 to[..., :3] = lay.colours[n]
+                if n in self.covered and style == "textured":
+                    to[..., :3] = np.clip(to[..., :3] * self._cover(n, tile)[..., None], 0, 255)
         return out
+
+    def _cover(self, n, tile):
+        """How light each pixel of a colour's tile is: its material's picture, lit from above; round its edges too."""
+        from .hifi import surfaces
+        shade, relief = surfaces.pictures()
+        k, size = surfaces.INDEX[self.look(n)[0]], shade.shape[1]
+        light = shade[k, ..., :3].mean(2) / 255.0 * np.clip(1.0 + 0.8 * (relief[k, ..., 1] / 127.5 - 1.0), 0.3, 1.5)
+        fine = max(1, round(size * self.covered[n] / tile))                          # (pixels of it to one of these)
+        at = ((np.arange(tile * fine) + 0.5) / (tile * fine) - atlas.PAD) / (1 - 2 * atlas.PAD) * self.covered[n]
+        at = np.floor(at * size).astype(int) % size
+        return light[at][:, at].reshape(tile, fine, tile, fine).mean((1, 3))
 
     def _pieces(self):
         """{part: [(triangles, uv or None, colour, bones or None), ...]}: skins cut up between the bones they follow
