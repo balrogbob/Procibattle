@@ -810,8 +810,9 @@ class Building:
         return out
 
     def made(self):
-        """A made.Made: the building is one part, a roof that slopes is another, and so is each door's leaf, with a clip
-        "open" and a joint (where it hangs straight), so that who walks about in it can open it."""
+        """A made.Made: the building is one part, a roof that slopes is another, so are the doors' frames, and so is
+        each door's leaf, with a clip "open" and a joint (where it hangs straight), so that who walks about in it can
+        open it."""
         from .made import Made
         colours, kits = dict(self.colours), {}
         for t in self.things():
@@ -822,7 +823,7 @@ class Building:
                     kits[asset, k] = f"{asset.split('/')[-1]} {k}"
                     colours[kits[asset, k]] = c
         m = Made(self.name.replace(" ", "_").replace("-", "_"), colours, smooth=30)
-        body, top, doors, names = m.part("building"), None, {}, list(self.colours)
+        body, top, frames, doors, names = m.part("building"), None, None, {}, list(self.colours)
         for t in self.things():
             if t.mesh is not None:
                 asset = self.steps[t.step].asset
@@ -836,6 +837,8 @@ class Building:
             part, off, s = body, (0.0, 0.0, 0.0), self.steps[t.step]
             if s.name == "roof" and s["kind"] != "flat":
                 part = top = top or m.part("roof")
+            elif s.name == "door":                       # (nobody gets stuck on one)
+                part = frames = frames or m.part("frames")
             if t.hinge is not None:
                 off = t.hinge[0]
                 part = m.part(f"door {len(doors) + 1}", at=off)
@@ -860,6 +863,8 @@ class Building:
             m.clip("open", tracks, loop=False)
         if top is not None:
             m.meta["not_floor"] = [top.name]
+        if frames is not None:
+            m.meta["not_solid"] = [frames.name]
         m.building = self
         return m
 

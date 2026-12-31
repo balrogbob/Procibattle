@@ -224,13 +224,16 @@ def test_walked_about_in(tmp_path):
     s = assembly.scene("lot", layout=m.meta["atlas"])
     assembly.place(s, assembly.scaled(m, 1.0), (20.0, 0.0, 5.0), math.radians(90))
     assert len(s.meta["joints"]) == len(doors)
-    grid = nav.from_model(m, cell=0.25)
-    i = next(k for k, q in enumerate(b.steps) if q.name == "door")
-    way = b.steps[i].matrix
-    inside, out = ((way @ (0, 0, z, 1))[:3] for z in (-1.0, 1.0))
-    if grid.nearest(*out, radius=0.6) is not None:       # (there's a doorstep)
-        assert grid.path(tuple(inside), tuple(out))
-    assert grid.nearest(*inside, radius=1.0) is not None
+    b.box((0, -0.2, 0), (24, 0.2, 24), list(b.colours)[0])                # (some land about it)
+    way = next(q.matrix for q in b.steps if q.name == "door")
+    inside, out = (tuple((way @ (0, 0, z, 1))[:3]) for z in (-1.5, 1.5))
+    for x in (0.0, 0.06, 0.13, 0.19):                    # (however the walk grid lies over the doorway)
+        land = Building("land", b.colours, [q for q in b.steps if q.name != "rail"]).made().model()  # (it's in the way)
+        for p in land.parts.values():
+            if p.parent is None:
+                p.offset = (p.offset[0] + x, p.offset[1], p.offset[2] + x)
+        grid = nav.from_model(land, cell=0.25, bounds=((-12, -12), (12, 12)))
+        assert grid.path((inside[0] + x, inside[1], inside[2] + x), (out[0] + x, out[1], out[2] + x))
     lo = min(t.box[0][1] for t in b.things() if b.steps[t.step].name == "roof")
     assert not (grid.node_y[grid.walk] > lo + 0.5).any()
 
