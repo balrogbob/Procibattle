@@ -1,12 +1,14 @@
 """Buildings as steps: what they come to, their own programs, and what comes from others."""
+import base64
 import copy
 import json
 import math
+import zlib
 
 import numpy as np
 import pytest
 
-from procibattle import csg, joinery, signing
+from procibattle import csg, joinery, made, signing
 from procibattle.joinery import Building, JoineryError
 from test_csg import whole
 
@@ -106,6 +108,46 @@ def test_roofs(kind, size):
     assert hi[0] >= x / 2 and hi[1] <= 3 + y + 0.4
 
 
+def lump(rows=5, sides=8, dent=0.0):
+    """(points, triangles) of a ball, or of one that's pushed in at the top."""
+    p, t = made.shape_ball((0.5, 0.6, 0.5), rows, sides)
+    p, t = np.array(p, float), made.cut(np.array(p, float), t)
+    p[p[:, 1] > 0.5, 1] -= dent
+    return p, t
+
+
+def test_free_forms():
+    b = Building("statue", COLOURS)
+    b.shape("ball", *lump())
+    b.shape("bowl", *lump(dent=0.9))
+    b.mesh("ball", (0, 1, 0), "oak", turn=30)
+    b.mesh("bowl", (3, 1, 0), "slate")
+    ball, bowl = b.things()
+    assert len(ball.shape.pieces) == 1 and ball.shape.volume == pytest.approx(0.45, abs=0.12)
+    assert len(bowl.shape.pieces) > 20 and bowl.shape.volume < 0.15
+    got = b.ray((3, 5, 0), (0, -1, 0))                   # (down into the bowl)
+    assert got[1][1] == pytest.approx(0.7, abs=0.05) and got[3] == 1
+    b.made().model()
+    b.solid().arrays()
+    b.box((0, 0, 0), 9, how="cut")                       # (what's cut is only what was built of parts)
+    assert len(b.things()) == 2
+    b.prop("bowl")
+    c = b.copy("another")
+    assert c.text() == b.text().replace("statue", "another").replace("Statue", "Another") and c.props == {"bowl"}
+    c.all(c.steps[1:])
+    assert len(b.steps) == 3 and c.shapes is not b.shapes
+    assert np.allclose(b.points("ball"), lump()[0], atol=1e-3)
+    for wrong in ("", "nonsense", b.shapes["ball"][:-9], "~~~~~"):
+        with pytest.raises(JoineryError):
+            b.shape("wrong", wrong)
+    with pytest.raises(JoineryError):
+        b.mesh("nothing of the kind", (0, 0, 0), "oak")
+    d = joinery.strip(b)
+    d["shapes"][0][1] = base64.b85encode(zlib.compress(b"\0" * 10**8)).decode()
+    with pytest.raises(JoineryError):
+        joinery.rebuild(d)
+
+
 def test_every_kind_and_its_line():
     """Whatever there is can be built, written out and read back; and passed on."""
     b = Building("all of it", COLOURS)
@@ -115,6 +157,10 @@ def test_every_kind_and_its_line():
             b.slab(at, [(0, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2)], 0.3, "oak", turn=(20, 0, 5))
         elif name == "kit":
             b.kit("castle/tower", at, scale=0.2)
+        elif name == "mesh":
+            b.shape("rock", *lump())
+            b.mesh("rock", at, "slate", scale=(1, 2, 1), name="rock")
+            b.prop("rock")
         elif name == "torus":
             b.torus(at, (1, 0.2, 1.4), "oak", arc=200)
         else:
@@ -135,6 +181,7 @@ def test_every_kind_and_its_line():
     sent = json.loads(json.dumps(joinery.strip(b)))
     theirs = joinery.rebuild(sent)
     assert theirs.steps == b.steps and theirs.colours == b.colours and theirs.text() == b.text()
+    assert theirs.shapes == b.shapes and theirs.props == {"rock"}
 
 
 def test_how():

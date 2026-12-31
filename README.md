@@ -935,7 +935,27 @@ open("cottage.py", "w").write(b.text())
   what's cut keeps its sharp edges and closes without gaps.
 - **What comes out.** `b.solid()` to draw, `b.solids()` for what can't be walked through (convex pieces), `b.things()` with the
   doors' hinges, and `b.made()` for the registry, a `.glb` or a game.
+- **Free forms.** `b.shape(name, points, triangles)` keeps a mesh, `b.mesh(name, at)` stands it there, and
+  `b.prop(label)` says that what has that label isn't fixed.
 - **To others.** `strip`, `signed` and `rebuild`, as with `clay`: names and numbers, and never code.
+
+**From other programs.** `housein` takes a building made elsewhere (`.glb`, `.gltf` or `.obj`) apart into the same steps:
+
+```python
+from procibattle import housein
+
+pack = housein.read("villa.glb")                 # python -m procibattle housein villa.glb -o villa/
+print(pack)                                      # how big it is, what it's made of, and what couldn't be told
+pack.shell                                       # a Building: its walls, floors, roof and doors
+for p in pack.props:                             # what's named or stands apart: each a Building of its own
+    print(p.name, p.at, p.turn, "inside" if p.inside else "outside", p.loose)
+pack.whole()                                     # all of it, with everything where it stood
+```
+
+Flat-sided walls, floors and panels become walls, floors and slabs, with doorways and windows cut in them; round things become
+cylinders, balls, domes and the like; what's none of those stays a mesh. An object called a door gets a hinge. Units and which
+way is up are worked out from how high its doors or its rooms are, or can be given (`unit=`, `up=`, `height=`). A building that's
+one mesh is one building.
 
 ### Coast and underwater
 
