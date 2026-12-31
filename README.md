@@ -7582,13 +7582,16 @@ broken corner does as well as a hold, and a hold that's put where the rock burie
 tunnels, brick corridors, an empty office, a hotel, and two that have no number, the poolrooms and the playrooms. They're
 made a chunk of 19 m at a time round whoever's in there and let go of behind them. Every so many hours by the clock
 they're made from the next seed, always so that the chunks still standing can be walked into. Nothing in it is drawn,
-but all of it is ready to be. Game Maker's backrooms games are played in them.
+but all of it is ready to be. Now and then the yellow rooms open into a hall seven metres high, all pillars, with one
+small chair in it. `luck` is how likely each of the hidden `ways` is to be in a chunk: a painted door ("funrooms"), a
+tiled opening ("poolrooms") and somebody's front door ("street"). Game Maker's backrooms games are played in them.
 
 ```python
 from procibattle import backrooms as B
 w = B.World("garage", seed=7, clock=lambda: hours, period=3.0)     # clock: hours; after each period it shifts
 new, gone = w.walk([(x, z)])                # where everybody is: the chunks that were made, and those let go of
 w.ask("exit")                               # puts the way on somewhere, a few chunks off
+w.ask("hub")                                # or an arch to somewhere else altogether: what's behind it is yours to say
 w.plan(0, 0)                                # a chunk's cells, floors, lamps and spots
 b = B.build(w, 0, 0)                        # its meshes, and how light its air is: b["hard"], ["soft"], ["over"], ["light"]
 w.solid(x, z), w.push(x, z, 0.24), w.path(a, b), w.clear(ax, az, bx, bz), w.bright(x, z), w.depth(x, z)
