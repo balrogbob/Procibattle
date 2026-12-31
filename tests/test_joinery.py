@@ -205,6 +205,36 @@ def test_what_its_for():
     assert len(b.solids(still=False)) > len(solids) > 30 and all(p.shape[1] == 3 and len(p) >= 4 for _, p in solids)
 
 
+def test_walked_about_in(tmp_path):
+    """As a model it has doors that open, for whoever walks through, floors to walk on and a roof nobody's put on."""
+    from procibattle import assembly, made, nav, registry
+    b = cottage()
+    path = tmp_path / "cottage.py"
+    path.write_text(b.text(), encoding="utf-8")
+    try:
+        a = made.register(str(path))
+        assert a.made.building.steps == b.steps and a.made.mark and registry.get(a.id) is a
+        m = a.build()
+    finally:
+        made.forget()
+    doors = [t for t in b.things() if t.hinge is not None]
+    assert len(m.meta["joints"]) == len(doors) > 0 and m.meta["not_floor"] == ["roof"]
+    for j, t in zip(m.meta["joints"], doors):
+        assert j["part"] in m.parts and j["range"][1] == pytest.approx(math.radians(t.hinge[2]))
+    s = assembly.scene("lot", layout=m.meta["atlas"])
+    assembly.place(s, assembly.scaled(m, 1.0), (20.0, 0.0, 5.0), math.radians(90))
+    assert len(s.meta["joints"]) == len(doors)
+    grid = nav.from_model(m, cell=0.25)
+    i = next(k for k, q in enumerate(b.steps) if q.name == "door")
+    way = b.steps[i].matrix
+    inside, out = ((way @ (0, 0, z, 1))[:3] for z in (-1.0, 1.0))
+    if grid.nearest(*out, radius=0.6) is not None:       # (there's a doorstep)
+        assert grid.path(tuple(inside), tuple(out))
+    assert grid.nearest(*inside, radius=1.0) is not None
+    lo = min(t.box[0][1] for t in b.things() if b.steps[t.step].name == "roof")
+    assert not (grid.node_y[grid.walk] > lo + 0.5).any()
+
+
 def test_what_cannot_be():
     b = Building("no", COLOURS)
     for bad in (lambda: b.box((0, 0, 0), (1, 1, 1)), lambda: b.box((0, 0, 0), (1, 1, 1), "pink"),

@@ -406,6 +406,8 @@ class Made:
         self.pictures = {k: unpack_picture(v) for k, v in self._texts.items()}
         self.parts, self.motions, self.skins = {}, {}, []
         self._layout = self._model = self._clips = None
+        self.meta = {}                                   # what else its models say of themselves (joints, not_floor)
+        self.building, self.mark = None, ""              # the joinery.Building it's of; and of its file's text
 
     def look(self, colour):
         """(material, (r, g, b), glow) of a colour's name."""
@@ -555,7 +557,7 @@ class Made:
 
     def _framed(self, places):
         m = Model(self.name, {"atlas": self.layout.name, "kit": KIT, "asset": self.name, "variant": "default",
-                              "seed": 0, "soft": bool(self.skins)})
+                              "seed": 0, "soft": bool(self.skins), **self.meta})
         m.made = self                                    # (procgen.clips asks it for its clips)
         for n, p in self.parts.items():
             local = places[n] if p.parent is None else np.linalg.inv(places[p.parent]) @ places[n]
@@ -656,12 +658,16 @@ def load(path):
 
 
 def load_text(text, path="a model"):
-    """The Made of such a file's text."""
+    """The Made of such a file's text. Its build() may return a joinery.Building too: it's the .building of what this
+    returns."""
     space = {"__name__": "procibattle_made", "__file__": path}
     exec(compile(text, path, "exec"), space)
     made = space["build"]() if callable(space.get("build")) else None
+    if not isinstance(made, Made) and callable(getattr(made, "made", None)):
+        made = made.made()
     if not isinstance(made, Made):
-        raise ValueError(f"{path} has no build() that returns a Made")
+        raise ValueError(f"{path} has no build() that returns a Made or a Building")
+    made.mark = hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
     return made
 
 

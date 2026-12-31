@@ -810,7 +810,8 @@ class Building:
         return out
 
     def made(self):
-        """A made.Made: the building is one part, and each door's leaf another, with a clip "open"."""
+        """A made.Made: the building is one part, a roof that slopes is another, and so is each door's leaf, with a clip
+        "open" and a joint (where it hangs straight), so that who walks about in it can open it."""
         from .made import Made
         colours, kits = dict(self.colours), {}
         for t in self.things():
@@ -821,7 +822,7 @@ class Building:
                     kits[asset, k] = f"{asset.split('/')[-1]} {k}"
                     colours[kits[asset, k]] = c
         m = Made(self.name.replace(" ", "_").replace("-", "_"), colours, smooth=30)
-        body, doors, names = m.part("building"), {}, list(self.colours)
+        body, top, doors, names = m.part("building"), None, {}, list(self.colours)
         for t in self.things():
             if t.mesh is not None:
                 asset = self.steps[t.step].asset
@@ -832,7 +833,9 @@ class Building:
                         p = tris.reshape(-1, 3) @ (at @ place)[:3, :3].T + (at @ place)[:3, 3]
                         body.mesh(p, np.arange(len(p)).reshape(-1, 3), kits[asset, c])
                 continue
-            part, off = body, (0.0, 0.0, 0.0)
+            part, off, s = body, (0.0, 0.0, 0.0), self.steps[t.step]
+            if s.name == "roof" and s["kind"] != "flat":
+                part = top = top or m.part("roof")
             if t.hinge is not None:
                 off = t.hinge[0]
                 part = m.part(f"door {len(doors) + 1}", at=off)
@@ -851,7 +854,13 @@ class Building:
             tracks = {}
             for n, (_, way, far) in doors.items():
                 tracks[n] = [(0.6 * k / 4, None, turn_of(_about(way, far * k / 4))) for k in range(5)]
+                if way[1] > 0.999:
+                    m.meta.setdefault("joints", []).append({"part": n, "type": "rotate", "axis": "y",
+                                                            "range": [0.0, math.radians(far)]})
             m.clip("open", tracks, loop=False)
+        if top is not None:
+            m.meta["not_floor"] = [top.name]
+        m.building = self
         return m
 
     # ------------------------------------------------------------------ its program
