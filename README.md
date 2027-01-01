@@ -49,7 +49,7 @@ royalty-free. See [License](#license).
 | [Recipes](#recipes) | `recipe` | your own assets: a pack asset plus added assets, primitives and edits, saved as JSON in `recipes/`; a new seed varies every part | stdlib |
 | [GUI](#gui) | `gui` | a local web page: browse every kit, tune seeds and params with a live 3D preview and its animations, build recipes from parts and primitives, make asset packs | stdlib + bundled three.js |
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
-| [Models from other programs](#models-from-other-programs) | `convert`, `made`, `modelin`, `shapefit` | a `.glb`, `.gltf` or `.obj` made into Python that builds it, to read and change | numpy |
+| [Models from other programs](#models-from-other-programs) | `convert`, `made`, `modelin`, `fbxin`, `shapefit` | a `.glb`, `.gltf`, `.fbx` or `.obj` made into Python that builds it, to read and change | numpy |
 | [Models worked by hand](#models-worked-by-hand) | `clay`, `signing` | sculpting with clay strokes and cubes, every stroke a step; the steps written out as a Python file; safe to pass on as names and numbers, signed | numpy |
 | [Buildings from parts](#buildings-from-parts) | `joinery`, `csg` | houses from walls, floors, doors, windows, roofs, primitives and kit models, cut and joined exactly; every part a step, written out as a Python file | numpy |
 | [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
@@ -851,8 +851,8 @@ python -m procibattle kit --kits forest --assets patch --variants clearing --par
 
 ### Models from other programs
 
-`convert` makes a program of a `.glb`, `.gltf` or `.obj`: Python that builds the model, to read, change and use like the
-kits' own.
+`convert` makes a program of a `.glb`, `.gltf`, `.fbx` or `.obj`: Python that builds the model, to read, change and use
+like the kits' own.
 
 ```sh
 python -m procibattle convert chair.glb --height 0.9     # writes chair.py, and says how near it came
@@ -873,8 +873,11 @@ stranger.py: 18 parts, 1740 triangles
   in degrees. Common names ("Rig|Walking") become the kits' own (`walk`).
 - **Colours and pictures.** A picture that is only a palette becomes colours. Others are cut to the piece that's used and
   packed, at 256 pixels a side at most (`--detail`); `--colours` does without them.
-- **Not kept:** face morphs, clips that change a part's size, glow pictures, see-through blending, compressed (Draco,
-  meshopt) files and `.fbx`: export those as a plain `.glb` first. The report notes what was left out.
+- **FBX** files are read by `fbxin`, in plain Python: FBX 7.0 (2010) and later, binary or text, whichever way is up and
+  whatever they're measured in, with the pictures inside them, skins and clips. Older ones, and lines and curves
+  (surfaces only), aren't: open them in Blender, and export a `.glb`.
+- **Not kept:** face morphs, clips that change a part's size, glow pictures, see-through blending, and compressed (Draco,
+  meshopt) files: export those as a plain `.glb` first. The report notes what was left out.
 
 `made` is what such a file is written with, and good for writing one by hand: its docstring has an example.
 `made.register("chair.py")` puts it in the registry as `mine/chair`.
@@ -939,7 +942,7 @@ open("cottage.py", "w").write(b.text())
   `b.prop(label)` says that what has that label isn't fixed.
 - **To others.** `strip`, `signed` and `rebuild`, as with `clay`: names and numbers, and never code.
 
-**From other programs.** `housein` takes a building made elsewhere (`.glb`, `.gltf` or `.obj`) apart into the same steps:
+**From other programs.** `housein` takes a building made elsewhere (`.glb`, `.gltf`, `.fbx` or `.obj`) apart into the same steps:
 
 ```python
 from procibattle import housein

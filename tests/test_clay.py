@@ -324,3 +324,47 @@ def test_marks():
         assert signing.verify(public, text, mark) and not signing.verify(public, text + b"x", mark)
         assert not signing.verify(public, text, mark[:-1] + b"\xff") and not signing.verify(b"\xff" * 32, text, mark)
         assert not signing.verify(b"", text, mark)
+
+
+def test_only_what_changed_is_seen_anew():
+    """Chunks that aren't dirty after a step look just as they would if all were made again."""
+    rng = np.random.default_rng(4)
+    piece = clay.Piece("Bits", {"red": ("paint", (0.8, 0.2, 0.2)), "blue": ("paint", (0.2, 0.2, 0.8))}, 0.01)
+    part, seen, most = piece.part("body"), {}, 0
+
+    def look(keys):
+        for k in keys:
+            m = part.chunk(k)
+            if m is None:
+                seen.pop(k, None)
+            else:
+                seen[k] = m
+
+    def at(r=0.2):
+        return tuple(rng.uniform(-r, r, 3))
+    part.ball((0, 0, 0), (0.2, 0.15, 0.2), "red")
+    for n in range(40):
+        way = n % 8
+        if way in (0, 1, 2):
+            a = np.array(at())
+            part.stroke([a, a + at(0.05), a + at(0.1)], 0.03, "blue", melt=0.02 * (way == 1), mirror=way == 2,
+                        how=("add", "cut", "paint")[n // 8 % 3] if way == 0 else "add")
+        elif way == 3:
+            part.smooth(at(), 0.08)
+        elif way == 4:
+            part.pull(at(), at(0.1), 0.08)
+        elif way == 5:
+            part.blocks(tuple(rng.integers(-9, 9, 3)), None, "red")
+        else:
+            part.undo() if way == 6 else part.redo()
+        most = max(most, len(part.dirty))
+        look(part.dirty)
+        part.dirty.clear()
+        was, seen = seen, {}
+        part.all_dirty()
+        assert len(part.dirty) > 40
+        look(part.dirty)
+        part.dirty.clear()
+        assert was.keys() == seen.keys()
+        for k, m in seen.items():
+            assert all(np.array_equal(a, b) for a, b in zip(m, was[k])), (n, k)
