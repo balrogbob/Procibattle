@@ -25,7 +25,7 @@ def solid(b, p, doors=True):
 def leaks(b, start, step=0.075, doors=True):
     """Whether air gets from a place to the outside, in steps that are less than a wall's thick (what's as thin as a
     hatch or a pane is taken for thicker)."""
-    thin = {b.number(n) for n, c in b.colours.items() if c[0] == "glass"}
+    thin = {b.number(n) for n, c in b.colours.items() if c[0] == "glass"} | {H._N["glass"]}
     planes = [(np.array([f.way for f in p.sides]), np.array([f.far for f in p.sides]) +
                (step / 2 if t.hinge is not None or t.shape.faces[0].look in thin else 0.0), np.array(p.box))
               for t in b.things() if t.shape is not None and (doors or t.hinge is None) for p in t.shape.pieces]
@@ -110,6 +110,30 @@ def test_an_airlock_lets_nothing_out_while_it_is_shut():
     assert not leaks(b, (0, 1.2, 0)) and leaks(b, (0, 1.2, 0), doors=False)
     groups = [t.hinge[4] for t in b.things() if t.hinge is not None]
     assert sorted(groups) == [0, 0, 1, 1]
+
+
+def test_a_hangar_door():
+    b = Building("base", COLOURS)
+    b.chamber((0, 0, 0), (12, 8, 6), "hull", "inside")
+    b.hangar((0, H.FLOOR, 2.92), (9, 6, 0.5), "hull", "dark")
+    assert not leaks(b, (0, 1.2, 0)) and leaks(b, (0, 1.2, 0), doors=False)
+    n, some = H.sections(6), [t for t in b.things() if t.hinge is not None]
+    assert len(some) == n - 1 and {t.hinge[3:] for t in some} == {("slide", 0)}
+    for t in some:                                       # all of them end over the way through
+        assert t.shape.box[0][1] + t.hinge[2] > H.FLOOR + 6 * (n - 1) / n - 0.01
+        assert t.shape.box[1][1] + t.hinge[2] < H.FLOOR + 6.4
+
+
+@pytest.mark.parametrize("kind, size", [("round", (0.6, 0.6, 0.3)), ("round", (2, 2, 0.3)), ("wide", (2.4, 1, 0.3)),
+                                        ("wall", (5, 2.3, 0.3))])
+def test_glass_to_see_out_by(kind, size):
+    b = Building("base", COLOURS)
+    b.chamber((0, 0, 0), (7, 3, 5), "hull", "inside")
+    b.porthole((0, 0.4, 2.42), size, "hull", "inside", kind=kind)
+    assert not leaks(b, (0, 1.2, 0))
+    at = (0.13, 0.4 + size[1] * 0.45, 0)
+    d = b.ray(at, (0, 0, 1))                             # the first thing that way is the pane, and nothing's beyond it
+    assert d[3] == 1 and not any(t.shape.holds((at[0], at[1], 2.56)) for t in b.things() if t.step == 0)
 
 
 def test_up_and_down():

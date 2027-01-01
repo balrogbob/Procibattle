@@ -196,6 +196,6 @@ def test_a_suit_goes_along_with_a_rock():
 def test_friends_hear_of_it():
     assert "dig" in convoy.HEARD
     u, sc, k = belt()
-    sc._told_dig(list(k.key), [1.0, 2.0, 3.0, 1.0])
+    sc._told_dig(list(k.key), 0.3, [1.0, 2.0, 3.0, 1.0])
     assert sc.works[k.key].face([(1.0, 2.0, 3.0)])[0] > 0.5
-    sc._told_dig(["nowhere", 1, 2, 3, 4], [1.0, 2.0, 3.0, 1.0])
+    sc._told_dig(["nowhere", 1, 2, 3, 4], 0.3, [1.0, 2.0, 3.0, 1.0])

@@ -933,8 +933,9 @@ open("cottage.py", "w").write(b.text())
 - **Parts.** Floors, walls, columns and rails; doors (plain, panelled, glazed, double, or just an opening or an arch), windows
   (plain, arched, round) and roofs (flat, shed, gable, hip, arched, dome, cone).
 - **Ships and bases.** `b.chamber`, `b.corridor`, `b.airlock`, `b.hatch`, `b.crawlway`, `b.shaft` and `b.lift` are hollow and
-  hold air (`hullparts`): they open into each other where they meet, and are shut everywhere else. `b.bulkhead` and
-  `b.plating` are walls for inside and outside, and there's a `helm`, `console`, `screen`, `seat`, `sleeper`, `bunk` and
+  hold air (`hullparts`): they open into each other where they meet, and are shut everywhere else. `b.hangar` is a big
+  door for ships (`kind="shielded"`: a field keeps the air in while it's open) and `b.porthole` a window, `"round"`,
+  `"wide"` or a whole `"wall"` of glass. `b.bulkhead` and `b.plating` are walls for inside and outside, and there's a `helm`, `console`, `screen`, `seat`, `sleeper`, `bunk` and
   `locker` to put in. All of them go together with the rest: a house can stand in a hull.
 - **Primitives.** Box, wedge, pyramid, can, ball, dome, torus, tube, prism, stairs, and a slab of any outline. `break_up(i)`
   turns a part into the primitives it's made of. `kit("city/bench", at)` stands any of the kits' models in it.
@@ -4634,6 +4635,12 @@ Asteroids can be dug into (`procibattle.rockwork`): `scene.dig_rock(rock, place,
 ore was in it, `scene.lodes_of(rock)` is what a scan finds, and shots and mining beams leave their marks. What's dug is a
 fine grid with a smooth skin, the rest stays the mesh it was, and what's saved is the bites. `scene.work_on(rock)` has it
 all for a renderer: `skin()`, and `arrays(chunk)` for each of `stale`.
+
+Bases can be built on them and inside (`procibattle.hideout`): `scene.found_base(rock, place, turn)` starts one for five
+tonnes of construction supplies, `base.building` takes the same parts as any `joinery` building, and
+`scene.base_done(rock)` digs out what it needs. `base.air` knows which rooms hold air and how much: an open hatch or
+hangar door lets it out into space, and the pumps fill a room again once it's shut. A base is saved with its rock, and
+friends are told of it.
 
 What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
 them: a station's concourse, a shop, a bar, or your own ship with her crew at their places (`crew=ship.crew`). `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
