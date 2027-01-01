@@ -4174,6 +4174,10 @@ dock flies it: to its pad (`sc.berth` says whose), a turn at a steady rate to fa
 for a hangar are laid alongside an arm. `sc.leave(led=True)` lifts it and sends it out the same way. Listen for the events
 `("tow", place, out)`, `("docked", place)` and `("cast", place)`.
 
+Off the ground of a planet `sc.lift_off()` does as much (`procibattle.liftoff`): the engines wind up, she rises and lifts
+her nose, and hangs there, yours; or you have her as soon as she's clear of the ground, if somebody moves the controls.
+`sc.rising` is set meanwhile, and the events are `("rising", body)` and `("aloft", body)`.
+
 **Friends** can be in one galaxy, each with a program of their own. `procibattle.convoy` keeps the programs' Universes
 the same: `Convoy(u, seat, seats, names, send, clock)`, made before the Scene, sends small messages (plain data for JSON)
 through a `send(msg, to, key)` of yours, and takes what the others sent in `hear(seat, msg)`. The first seat's program
