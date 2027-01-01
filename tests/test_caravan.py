@@ -136,6 +136,13 @@ def test_the_ground_itself_is_the_same():
     assert b.pit(d) == "dug" and b.pit(d) == "dug"
     feet(net, 1)
     assert a.pit_at(d)[1] == pytest.approx(b.pit_at(d)[1])
+    from procibattle import deepspace as ds
+    down = ds.add(b.p, b.up, -0.6)
+    for i in range(4):
+        assert isinstance(b.bite(ds.add(down, b.up, -0.9 * i)), dict)
+    feet(net, 1)
+    assert a.dug() == b.dug() and len(a.dug()) == 4
+    assert a.footing(b.p) == pytest.approx(b.footing(b.p), abs=0.02) and a.footing(b.p) < a._face_high(b.up) - 2
     from procibattle.outland import PIECES
     net.us[0].you.pack.update(stone=60, timber=90, metal=60)
     net.us[1].you.pack.update(stone=60, timber=90, metal=60)
@@ -236,7 +243,8 @@ def test_nonsense_on_the_ground():
     t = net.now
     for m in (["me"], ["mv", t, [[1]]], ["mv", "x", []], ["what", t, [[[5, 1, [0, 0, 0], [1, 0, 0]], ["dragon"]]]],
               ["yours", [[1, 2, 3]], []], ["hurt", -5, "x"], ["hurt", "lots", ""], ["land", [{}], []], ["land", 1, 2],
-              ["crater", [[1, 2]]], ["pit", [["x"] * 4]], ["build", [0, 0, 1], {"kind": "wall"}, 1],
+              ["crater", [[1, 2]]], ["pit", [["x"] * 4]], ["bite", [[1, 2, 3]]], ["bite", [["x"] * 4]],
+              ["bite", [[1e99] * 4]], ["build", [0, 0, 1], {"kind": "wall"}, 1],
               ["seen", [["shot"]]],
               ["shell", [1], [2], "cannon"], ["cut", [[1, 1, 1, 1]]], ["fell", 1, 0], ["store", [1, 0, 0], "ore", 5],
               ["hear", 1], ["ask", 5]):

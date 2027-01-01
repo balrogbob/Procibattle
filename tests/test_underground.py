@@ -169,7 +169,7 @@ def test_the_cutter_digs_what_it_points_at():
         land.mobs.clear()
         land.pitch = -1.0
         land.step(0.05, dig=True)
-    assert land._pits() and sum(u.you.pack.values()) > sum(was.values())
+    assert land.dug() and land.delfs and sum(u.you.pack.values()) > sum(was.values())
     assert any(e[0] == "dug" for e in land.take())
 
 

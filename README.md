@@ -4641,6 +4641,16 @@ ore was in it, `scene.lodes_of(rock)` is what a scan finds, and shots and mining
 fine grid with a smooth skin, the rest stays the mesh it was, and what's saved is the bites. `scene.work_on(rock)` has it
 all for a renderer: `skin()`, and `arrays(chunk)` for each of `stale`.
 
+So can planets (`procibattle.groundwork`): `land.bite(place)` takes a bite out of the ground and gives what came of it
+(`{"stone": 2, "gold": 1}`) or says why not: nobody digs under a town's feet or lets the sea in. Pits, shafts and tunnels are
+places like any other: you, creatures, shots and eyes find their floors, walls and roofs, `land.covered()` says whether
+there's rock over you (then there's no weather), and `land.hall()` and `land.room()` cut rooms in it, as `land.found()` does
+for a base begun under a hill. Only the numbers of what was dug are kept (`land.dug()`), and shared with friends; the ground
+comes out of them the same for everybody. Each planet has three sorts of ore of its own (`groundwork.ores_of(kind, seed)`), in
+rocks on its face and deeper down in richer lumps: copper, nickel, titanium, gold and gemstones among them. Close to, it's
+half-metre cells made into a smooth skin, block by block (`Delf.arrays`), and beyond them the ground as it always was.
+`worldground.Ground` has canyons as well as mountain ranges: `ground.canyon(d)` is how much a place is in one.
+
 Bases can be built on them and inside (`procibattle.hideout`): `scene.found_base(rock, place, turn)` starts one for five
 tonnes of construction supplies, `base.building` takes the same parts as any `joinery` building, and
 `scene.base_done(rock)` digs out what it needs. `base.air` knows which rooms hold air and how much: an open hatch or
