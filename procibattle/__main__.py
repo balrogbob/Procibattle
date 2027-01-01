@@ -1983,7 +1983,7 @@ def main(argv=None):
 
     from . import convert, housein
 
-    convert.arguments(sub.add_parser("convert", help="make code of another program's model (.glb, .gltf, .obj)"))
+    convert.arguments(sub.add_parser("convert", help="make code of another program's model (.glb, .gltf, .fbx, .obj)"))
     housein.arguments(sub.add_parser("housein", help="take another program's building apart, to build on (joinery)"))
 
     sp = sub.add_parser("kits", help="list kits, assets and variants")
