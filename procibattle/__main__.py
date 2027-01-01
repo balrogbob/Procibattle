@@ -1981,9 +1981,10 @@ def main(argv=None):
     sp.add_argument("--json-only", action="store_true", help="only faction.json (no numpy needed)")
     sp.set_defaults(func=cmd_faction)
 
-    from . import convert
+    from . import convert, housein
 
     convert.arguments(sub.add_parser("convert", help="make code of another program's model (.glb, .gltf, .obj)"))
+    housein.arguments(sub.add_parser("housein", help="take another program's building apart, to build on (joinery)"))
 
     sp = sub.add_parser("kits", help="list kits, assets and variants")
     sp.set_defaults(func=cmd_kits)

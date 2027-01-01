@@ -187,3 +187,18 @@ class CliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_a_lever_keeps_out_of_its_wall():
+    """It's on a wall behind it (z 0): from up to down, its knob goes round on this side of that."""
+    import math
+    m = registry.build("dungeon/prop", "lever", 0)
+    (joint,), arm = m.meta["joints"], m.world_matrix("arm")
+    lo, hi = joint["range"]
+    ys = []
+    for k in range(9):
+        a = lo + (hi - lo) * k / 8
+        y, z = 0.47 * math.cos(a), 0.47 * math.sin(a)
+        ys.append(sum(arm[1][i] * v for i, v in enumerate((0.0, y, z, 1.0))))
+        assert sum(arm[2][i] * v for i, v in enumerate((0.0, y, z, 1.0))) > 0.1
+    assert ys[0] > 1.6 and ys[-1] < 0.9

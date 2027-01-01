@@ -181,6 +181,65 @@ def test_hidden_ways():
     assert "funrooms" not in {s["kind"] for c in w.recipes for s in w.plan(*c).spots}
 
 
+def test_each_hidden_way_is_as_likely_as_its_luck_says():
+    w, n = B.World("yellow", seed=5, luck=0.006), 160
+    got = [w.decide((x, z))["special"] for x in range(-n, n) for z in range(-n, n) if max(abs(x), abs(z)) > 1]
+    for kind in ("funrooms", "poolrooms", "street"):
+        assert 0.0045 < got.count(kind) / len(got) < 0.0075, kind
+
+
+@pytest.mark.parametrize("name", ["playrooms", "pools"])
+def test_a_way_to_the_hub_has_a_dry_floor_and_room(name):
+    for seed in range(8):
+        w = B.World(name, seed=seed, size=1)
+        w.walk([(1.0, 1.0)])
+        c = w.ask("hub")
+        p = w.plan(*c)
+        s, = [q for q in p.spots if q["kind"] == "hub"]
+        x, z = s["cell"]
+        assert s["y"] == p.floor[x, z] >= -1e-6 and p.top[x, z] - p.floor[x, z] > 2.9
+        dx, dz = s["wall"]
+        for far in range(3):                             # one can stand before it, and walk up to it
+            for k in (-1, 0, 1):
+                i, j = x - dx * far + k * abs(dz), z - dz * far + k * abs(dx)
+                assert not 1 <= i < B.N - 1 or not 1 <= j < B.N - 1 or p.free(i, j) and p.floor[i, j] == s["y"]
+        assert p.parts()[1] == 1
+        assert len(B.build(w, *c)["hard"]["idx"]) > 300
+
+
+def test_nobody_has_to_jump_to_a_way_to_the_hub():
+    """Out of the deepest of the balls, a step at a time, each well under what somebody can climb (0.36)."""
+    for seed in range(12):
+        w = B.World("playrooms", seed=seed, size=1)
+        w.walk([(1.0, 1.0)])
+        p = w.plan(*w.ask("hub"))
+        s, = [q for q in p.spots if q["kind"] == "hub"]
+        over = -1e9 if w.level.over is None else w.level.over
+        up, todo = {s["cell"]}, [s["cell"]]
+        while todo:                                      # (from the arch, down again)
+            x, z = todo.pop()
+            for i, j in ((x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)):
+                if 0 <= i < B.N and 0 <= j < B.N and (i, j) not in up and p.free(i, j) and p.floor[i, j] > over \
+                        and p.floor[x, z] - p.floor[i, j] < 0.355:
+                    up.add((i, j))
+                    todo.append((i, j))
+        rest = [(x, z) for x in range(B.N) for z in range(B.N) if p.free(x, z) and p.floor[x, z] > over]
+        assert len(up) > 0.9 * len(rest), seed
+
+
+def test_the_great_halls_of_the_yellow_level():
+    from procibattle.backrooms import yellow
+    w = B.World("yellow", seed=7)
+    at = next((x, z) for x in range(-20, 20) for z in range(-20, 20) if yellow.hall(w.seed + w.shift, x, z)
+              and max(abs(x), abs(z)) > 1)
+    side = B.N * w.cell
+    w.walk([((at[0] + 0.5) * side, (at[1] + 0.5) * side)])
+    p = w.plan(*at)
+    assert p.top.max() > 6 and (p.what == 1).sum() < 0.35 * B.N ** 2
+    assert p.parts()[1] == 1 and flood(w, w.recipes)[1][0] > 0.9 * sum(flood(w, w.recipes)[1])
+    assert not (p.what[14:30, 1] == 1).all() and not w.solid(at[0] * side + 13 * w.cell, (at[1] + 0.5) * side)
+
+
 @pytest.mark.parametrize("name", NAMES)
 def test_meshes_and_light(name):
     w = B.World(name, seed=1)
@@ -357,3 +416,32 @@ def test_one_gets_to_the_playrooms_on_dry_ground():
         for c in w.recipes:
             for pts, wide, _ in w.plan(*c).data["slides"]:
                 assert min(q[1] for q in pts) - wide >= playrooms.HEAD, (seed, c)
+
+
+def test_the_deep_of_the_playrooms_can_be_waded_round():
+    """Out among the balls there's less and less of a floor, a step at a time; never by a deck, a wall or a doorway."""
+    from procibattle.backrooms import playrooms
+    deep = 0
+    for seed in range(1, 9):
+        w = B.World("playrooms", seed=seed)
+        for x in range(-2, 3):
+            for z in range(-2, 3):
+                w.walk([((x + 0.5) * B.N * w.cell, (z + 0.5) * B.N * w.cell)])
+                p = w.plan(x, z)
+                f, down = p.floor, p.floor < playrooms.PIT - 1e-6
+                deep += bool((f < p.level.over).any())
+                assert f.min() >= playrooms.DEEP - 1e-6
+                for i, j in zip(*np.nonzero(down)):
+                    assert 5 <= i < B.N - 5 and 5 <= j < B.N - 5
+                    near = np.s_[i - 1:i + 2, j - 1:j + 2]
+                    assert np.abs(f[near] - f[i, j]).max() < 0.35 and (p.what[near] == 0).all(), (seed, x, z, i, j)
+                    assert f[i - 4:i + 5, j - 4:j + 5].max() < playrooms.BALLS
+    assert 20 < deep < 180, deep                         # (in some of them)
+
+
+def test_nobody_is_led_through_the_deep():
+    w = B.World("playrooms", seed=2)
+    w.walk([(0.0, 0.0)])
+    over = w.level.over
+    ways = [w.path((3.0, 3.0), (a, b), 1, 40000, True, True) for a, b in ((16.0, 16.0), (-8.0, 12.0), (3.0, 17.0))]
+    assert any(ways) and all(w.floor(*q) > over for way in ways for q in way)

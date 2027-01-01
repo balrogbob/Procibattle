@@ -51,6 +51,7 @@ royalty-free. See [License](#license).
 | [Kitbash](#kitbash) | `kits.kitbash`, `shapes`, `assembly` | hard-surface, architectural and fantasy parts with sockets; assemblies, greebles, prefabs | stdlib |
 | [Models from other programs](#models-from-other-programs) | `convert`, `made`, `modelin`, `shapefit` | a `.glb`, `.gltf` or `.obj` made into Python that builds it, to read and change | numpy |
 | [Models worked by hand](#models-worked-by-hand) | `clay`, `signing` | sculpting with clay strokes and cubes, every stroke a step; the steps written out as a Python file; safe to pass on as names and numbers, signed | numpy |
+| [Buildings from parts](#buildings-from-parts) | `joinery`, `csg` | houses from walls, floors, doors, windows, roofs, primitives and kit models, cut and joined exactly; every part a step, written out as a Python file | numpy |
 | [Voxels](#voxels) | `voxel` | any model as MagicaVoxel `.vox` or a voxel-faced `.glb`, at N voxels per metre | numpy |
 | [Engine exports](#engine-exports) | `anim`, `gltf`, `views`, `tiles`, `export`, `bundle` | animated glTF/GLB, side / iso / top-down sprite sheets, autotile tilesets and tilemaps for Godot, raylib, pygame, Tiled, Phaser, libGDX | stdlib (glTF) / numpy |
 
@@ -903,6 +904,58 @@ open("mug.py", "w").write(p.text())     # python mug.py shows it; made.register(
 - **To others.** `strip(p, "Robin", key)` gives the names of the steps and their numbers, to send as JSON. `rebuild` checks
   each of them and builds the piece from its own code: nothing that was sent is ever run. With a key of the maker's own
   (`signing.new_key()`, Ed25519) `signed(d)` tells whose it is, and refuses one that was changed after.
+
+### Buildings from parts
+
+![a brick house with a porch and a round tower, and the same house from inside](docs/joinery.png)
+
+`joinery` builds what stands still, the way `clay` does what's worked by hand: every part is a step, and
+`Building.text()` writes the steps out as a program, a line for each.
+
+```python
+from procibattle.joinery import Building
+
+b = Building("cottage", {"brick": ("brick", (0.62, 0.30, 0.22)), "oak": ("boards", (0.42, 0.26, 0.14)),
+                         "slate": ("shingles", (0.27, 0.30, 0.36)), "glass": ("glass", (0.4, 0.5, 0.6))})
+b.floor((0, 0, 0), (6, 0.2, 5), "oak")
+b.walls([(-2.9, -2.4), (2.9, -2.4), (2.9, 2.4), (-2.9, 2.4)], 2.6, 0.2, "brick", base=0.2)
+b.door((1, 0.2, 2.4), (0.9, 2.05, 0.2), "oak")                                # it makes its own hole
+b.window((-1.2, 1.1, 2.4), (1.2, 1.1, 0.2), "glass", "oak", kind="arched")
+b.roof((0, 2.8, 0), (6, 1.8, 5), "slate", "brick", kind="gable", over=0.3)
+b.can((2, 0, -1.5), (0.7, 6, 0.7), "brick")
+b.can((2, 3, -1.5), (0.4, 4, 0.4), how="cut")                                 # the chimney's flue
+open("cottage.py", "w").write(b.text())
+```
+
+- **Parts.** Floors, walls, columns and rails; doors (plain, panelled, glazed, double, or just an opening or an arch), windows
+  (plain, arched, round) and roofs (flat, shed, gable, hip, arched, dome, cone).
+- **Primitives.** Box, wedge, pyramid, can, ball, dome, torus, tube, prism, stairs, and a slab of any outline. `break_up(i)`
+  turns a part into the primitives it's made of. `kit("city/bench", at)` stands any of the kits' models in it.
+- **Cutting and joining.** `how=` is `"add"`, `"cut"`, `"join"` or `"common"`. `csg` works with the exact flat sides, so
+  what's cut keeps its sharp edges and closes without gaps.
+- **What comes out.** `b.solid()` to draw, `b.solids()` for what can't be walked through (convex pieces), `b.things()` with the
+  doors' hinges, and `b.made()` for the registry, a `.glb` or a game.
+- **Free forms.** `b.shape(name, points, triangles)` keeps a mesh, `b.mesh(name, at)` stands it there, and
+  `b.prop(label)` says that what has that label isn't fixed.
+- **To others.** `strip`, `signed` and `rebuild`, as with `clay`: names and numbers, and never code.
+
+**From other programs.** `housein` takes a building made elsewhere (`.glb`, `.gltf` or `.obj`) apart into the same steps:
+
+```python
+from procibattle import housein
+
+pack = housein.read("villa.glb")                 # python -m procibattle housein villa.glb -o villa/
+print(pack)                                      # how big it is, what it's made of, and what couldn't be told
+pack.shell                                       # a Building: its walls, floors, roof and doors
+for p in pack.props:                             # what's named or stands apart: each a Building of its own
+    print(p.name, p.at, p.turn, "inside" if p.inside else "outside", p.loose)
+pack.whole()                                     # all of it, with everything where it stood
+```
+
+Flat-sided walls, floors and panels become walls, floors and slabs, with doorways and windows cut in them; round things become
+cylinders, balls, domes and the like; what's none of those stays a mesh. An object called a door gets a hinge. Units and which
+way is up are worked out from how high its doors or its rooms are, or can be given (`unit=`, `up=`, `height=`). A building that's
+one mesh is one building.
 
 ### Coast and underwater
 
@@ -7549,13 +7602,16 @@ broken corner does as well as a hold, and a hold that's put where the rock burie
 tunnels, brick corridors, an empty office, a hotel, and two that have no number, the poolrooms and the playrooms. They're
 made a chunk of 19 m at a time round whoever's in there and let go of behind them. Every so many hours by the clock
 they're made from the next seed, always so that the chunks still standing can be walked into. Nothing in it is drawn,
-but all of it is ready to be. Game Maker's backrooms games are played in them.
+but all of it is ready to be. Now and then the yellow rooms open into a hall seven metres high, all pillars, with one
+small chair in it. `luck` is how likely each of the hidden `ways` is to be in a chunk: a painted door ("funrooms"), a
+tiled opening ("poolrooms") and somebody's front door ("street"). Game Maker's backrooms games are played in them.
 
 ```python
 from procibattle import backrooms as B
 w = B.World("garage", seed=7, clock=lambda: hours, period=3.0)     # clock: hours; after each period it shifts
 new, gone = w.walk([(x, z)])                # where everybody is: the chunks that were made, and those let go of
 w.ask("exit")                               # puts the way on somewhere, a few chunks off
+w.ask("hub")                                # or an arch to somewhere else altogether: what's behind it is yours to say
 w.plan(0, 0)                                # a chunk's cells, floors, lamps and spots
 b = B.build(w, 0, 0)                        # its meshes, and how light its air is: b["hard"], ["soft"], ["over"], ["light"]
 w.solid(x, z), w.push(x, z, 0.24), w.path(a, b), w.clear(ax, az, bx, bz), w.bright(x, z), w.depth(x, z)
