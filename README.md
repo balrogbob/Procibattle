@@ -4647,6 +4647,16 @@ tonnes of construction supplies, `base.building` takes the same parts as any `jo
 hangar door lets it out into space, and the pumps fill a room again once it's shut. A base is saved with its rock, and
 friends are told of it.
 
+A base can have a station (`procibattle.anchorage`). `scene.anchor(rock, "dock", foot)` begins a large dock on a neck that
+stands on the rock (`"capital"` on a bigger rock: that one holds cruisers, carriers and dreadnoughts). Ships of every size
+lie at the ends of its arms. Once it's finished it's a station like any other: a market, people, and something to storm.
+More parts join on to it, and to each other: `u.free_slots(station, "factory")` says where there's room, and
+`u.join(station, "factory", slot)` begins one, of a factory, refinery, shipyard, solar panels, stores, quarters, turrets
+and more docks. They're built bit by bit out of the station's stores and the holds of your ships that are near.
+`scene.step_off()` takes you down to the base in your suit, and `scene.back_up(station)` up again.
+`hifi.anchors.make(part, style)` has the models, and `hifi.anchors.deck(style, seed, parts)` its halls, with a room for
+each kind of part.
+
 What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
 them: a station's concourse, a shop, a bar, or your own ship with her crew at their places (`crew=ship.crew`). `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
 skiff to ride, gates, cargo pods, missiles and more. Give a `Scene` the planet's ground, and ships land on it anywhere:
