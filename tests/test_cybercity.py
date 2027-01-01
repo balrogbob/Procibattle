@@ -133,6 +133,18 @@ def test_people_and_cars_are_about(land):
         assert c.free(q.x, q.z, 0.8), q
 
 
+def test_cars_over_the_streets_are_the_same_ones_a_moment_later(land):
+    stand(land, "towers")
+    was = {q[6]: q for q in land.air_cars(300.0, 99)}
+    land.u.time += 0.1
+    now = {q[6]: q for q in land.air_cars(300.0, 99)}
+    both = was.keys() & now.keys()
+    assert len(both) > 0.8 * len(was) > 4
+    for k in both:
+        a, b = was[k], now[k]
+        assert a[:2] == b[:2] and 1.5 < abs(a[2] - b[2]) + abs(a[4] - b[4]) < 3.0
+
+
 def test_cars_keep_apart_and_go_on(land):
     stand(land, "towers")
     run(land, 5)
