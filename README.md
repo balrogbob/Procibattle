@@ -4662,6 +4662,14 @@ Ships of small and medium size can stand on the big ones, from 200 metres across
 gently, she stands just as well. `scene.perched` is the rock she's on, and pushing up lifts her off. Those rocks have a
 faint pull of their own, `perching.pull_of(rock)`, for whoever walks about on them.
 
+Reavers come of pirate clans (`procibattle.clans`, `u.clans`), each with a home in some lawless system, and every ship
+of theirs you shoot down is one fewer. A clan begins with 50 small ships and makes good 5 that it has lost in a week
+(70 minutes). Left alone it grows on what it robs: an asteroid base, 100 ships and 10 a week; a large dock, 200 and 20;
+a factory, 400 and 40; and at last a shipyard, with 800 ships that are replaced as fast as there's loot to make them of.
+Their bases are asteroid stations with rooms dug in the rock, and send out what they have when they're fought. Shoot one
+to bits, or take it with marines, and the clan is a small one again. With no ship left it's gone: there's a bounty, or
+its base if it had one, `u.take_reward(i, "bounty")` or `"base"`.
+
 What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
 them: a station's concourse, a shop, a bar, or your own ship with her crew at their places (`crew=ship.crew`). `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
 skiff to ride, gates, cargo pods, missiles and more. Give a `Scene` the planet's ground, and ships land on it anywhere:
