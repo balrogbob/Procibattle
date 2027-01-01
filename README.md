@@ -4657,6 +4657,11 @@ and more docks. They're built bit by bit out of the station's stores and the hol
 `hifi.anchors.make(part, style)` has the models, and `hifi.anchors.deck(style, seed, parts)` its halls, with a room for
 each kind of part.
 
+Ships of small and medium size can stand on the big ones, from 200 metres across (`procibattle.perching`).
+`scene.alight(rock)` has the ship find somewhere flat, stop over it, turn upright and let herself down; flown down by hand,
+gently, she stands just as well. `scene.perched` is the rock she's on, and pushing up lifts her off. Those rocks have a
+faint pull of their own, `perching.pull_of(rock)`, for whoever walks about on them.
+
 What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
 them: a station's concourse, a shop, a bar, or your own ship with her crew at their places (`crew=ship.crew`). `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
 skiff to ride, gates, cargo pods, missiles and more. Give a `Scene` the planet's ground, and ships land on it anywhere:
