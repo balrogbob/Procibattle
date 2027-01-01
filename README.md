@@ -4626,6 +4626,11 @@ And if there's a blade in those hands, give `land.ward` (or a `Melee`'s) a funct
 `"block"`, `"parry"` or `None`. Shots at you can then be seen coming (`land.incoming`) instead of being there at once: a
 block stops one, a parry sends it back to whoever fired it, and you can step aside (`procibattle.warding`).
 
+Asteroids can be dug into (`procibattle.rockwork`): `scene.dig_rock(rock, place, 1.3)` takes a bite out of one and says what
+ore was in it, `scene.lodes_of(rock)` is what a scan finds, and shots and mining beams leave their marks. What's dug is a
+fine grid with a smooth skin, the rest stays the mesh it was, and what's saved is the bites. `scene.work_on(rock)` has it
+all for a renderer: `skin()`, and `arrays(chunk)` for each of `stale`.
+
 What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
 them: a station's concourse, a shop, a bar, or your own ship with her crew at their places (`crew=ship.crew`). `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
 skiff to ride, gates, cargo pods, missiles and more. Give a `Scene` the planet's ground, and ships land on it anywhere:
