@@ -4169,6 +4169,11 @@ turrets, missiles, shields, docking, gates, asteroids to mine, cargo adrift, wre
 autopilot (`sc.auto = ("dock", place)`) that goes through as many gates as it needs. It steps the universe too. A battle
 of 26 ships takes about 3 ms a step. Draw it with `procibattle.hifi`: the stations are the same size and shape.
 
+Docks bring ships in themselves (`procibattle.berthing`). Once yours is through a hangar's mouth, `sc.tow` is set and the
+dock flies it: to its pad (`sc.berth` says whose), a turn at a steady rate to face the way out, and down. Ships too big
+for a hangar are laid alongside an arm. `sc.leave(led=True)` lifts it and sends it out the same way. Listen for the events
+`("tow", place, out)`, `("docked", place)` and `("cast", place)`.
+
 **Friends** can be in one galaxy, each with a program of their own. `procibattle.convoy` keeps the programs' Universes
 the same: `Convoy(u, seat, seats, names, send, clock)`, made before the Scene, sends small messages (plain data for JSON)
 through a `send(msg, to, key)` of yours, and takes what the others sent in `hear(seat, msg)`. The first seat's program
