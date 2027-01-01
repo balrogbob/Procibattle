@@ -932,6 +932,10 @@ open("cottage.py", "w").write(b.text())
 
 - **Parts.** Floors, walls, columns and rails; doors (plain, panelled, glazed, double, or just an opening or an arch), windows
   (plain, arched, round) and roofs (flat, shed, gable, hip, arched, dome, cone).
+- **Ships and bases.** `b.chamber`, `b.corridor`, `b.airlock`, `b.hatch`, `b.crawlway`, `b.shaft` and `b.lift` are hollow and
+  hold air (`hullparts`): they open into each other where they meet, and are shut everywhere else. `b.bulkhead` and
+  `b.plating` are walls for inside and outside, and there's a `helm`, `console`, `screen`, `seat`, `sleeper`, `bunk` and
+  `locker` to put in. All of them go together with the rest: a house can stand in a hull.
 - **Primitives.** Box, wedge, pyramid, can, ball, dome, torus, tube, prism, stairs, and a slab of any outline. `break_up(i)`
   turns a part into the primitives it's made of. `kit("city/bench", at)` stands any of the kits' models in it.
 - **Cutting and joining.** `how=` is `"add"`, `"cut"`, `"join"` or `"common"`. `csg` works with the exact flat sides, so
