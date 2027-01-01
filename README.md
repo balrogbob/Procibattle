@@ -4622,6 +4622,10 @@ same on a `Deck`) say what comes of them: people turn round, shy creatures run a
 ones can be picked up and thrown (they land on their feet), and the rest are held for a moment by an arm or a leg, and
 don't shoot meanwhile (`procibattle.touching`).
 
+And if there's a blade in those hands, give `land.ward` (or a `Melee`'s) a function of where a shot was and is that says
+`"block"`, `"parry"` or `None`. Shots at you can then be seen coming (`land.incoming`) instead of being there at once: a
+block stops one, a parry sends it back to whoever fired it, and you can step aside (`procibattle.warding`).
+
 What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
 them: a station's concourse, a shop, a bar, or your own ship with her crew at their places (`crew=ship.crew`). `procibattle.hifi.afield` has the models: every base piece, the landmarks, a
 skiff to ride, gates, cargo pods, missiles and more. Give a `Scene` the planet's ground, and ships land on it anywhere:
