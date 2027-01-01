@@ -116,6 +116,27 @@ def lump(rows=5, sides=8, dent=0.0):
     return p, t
 
 
+def test_props_are_parts():
+    """What stands there loose is a part of its own in the model, and it all looks just as it did."""
+    b = joinery.Building("den", {"oak": ("boards", (0.5, 0.3, 0.2))})
+    b.floor((0, 0, 0), (4, 0.2, 4), "oak")
+    for x in (-0.2, 0.2):
+        b.box((1 + x, 0.2, 1), (0.1, 0.4, 0.4), "oak", name="stool")
+    b.box((1, 0.6, 1), (0.6, 0.05, 0.5), "oak", name="stool")
+    b.kit("kitbash/pipe", (-1, 0.2, 0), name="pipe")
+    whole = b.made().model()
+    assert "props" not in whole.meta
+    for name in ("stool", "pipe"):
+        b.prop(name)
+    m = b.made().model()
+    assert m.meta["props"] == ["prop pipe", "prop stool"] and set(m.parts) >= {"building", "prop stool"}
+    assert np.allclose(m.parts["prop stool"].offset, (1, 0.425, 1))
+
+    def corners(q):
+        return np.sort(np.round(np.array([c for t in q.world_mesh().tris for c in t[:3]]), 4).view(), axis=0)
+    assert np.allclose(corners(whole), corners(m), atol=2e-4)
+
+
 def test_free_forms():
     b = Building("statue", COLOURS)
     b.shape("ball", *lump())
