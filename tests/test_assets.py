@@ -104,6 +104,26 @@ class TextureTests(unittest.TestCase):
             back = pngio.read_png(path)
         self.assertTrue((back[:, :, :3] == img).all())
 
+    def test_png_palette(self):
+        import struct
+        import sys
+        import zlib
+        from unittest import mock
+        from procibattle import pngio
+
+        def chunk(kind, body):
+            return struct.pack(">I4s", len(body), kind) + body + struct.pack(">I", zlib.crc32(kind + body))
+        data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 3, 0, 0, 0)) + \
+            chunk(b"PLTE", bytes((255, 0, 0, 0, 255, 0, 0, 0, 255))) + chunk(b"tRNS", bytes((9,))) + \
+            chunk(b"IDAT", zlib.compress(bytes((0, 0, 1, 2, 2, 0)))) + chunk(b"IEND", b"")
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "p.png")
+            with open(path, "wb") as f:
+                f.write(data)
+            with mock.patch.dict(sys.modules, {"PIL": None}):
+                back = pngio.read_png(path)
+        self.assertEqual(back.tolist(), [[[255, 0, 0, 9], [0, 255, 0, 255]], [[0, 0, 255, 255], [0, 255, 0, 255]]])
+
     def test_render(self):
         from procibattle import render, texgen
         sprite = render.render(units.tank("light", 0), texgen.atlas_image(tile=32), size=48)
