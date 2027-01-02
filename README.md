@@ -4676,6 +4676,13 @@ Ships of small and medium size can stand on the big ones, from 200 metres across
 gently, she stands just as well. `scene.perched` is the rock she's on, and pushing up lifts her off. Those rocks have a
 faint pull of their own, `perching.pull_of(rock)`, for whoever walks about on them.
 
+They can also come into a base by its hangar doors (`procibattle.hangaring`), on a rock of any size. `scene.may_house()`
+gives a plan for the nearest door she fits through, or says why none will do, and `scene.house(plan)` has her brought in:
+the door opens, she goes in nose first, is turned to face the way out if there's room for it, and is let down. Flown in by
+hand through an open door, she's taken over from there. Pushing up, or `scene.unhouse()`, sends her out again, and the door
+shuts behind her. Shut doors and a base's walls are solid to her. Set `ship.girth = (half width, top)` from the hull you
+draw, so that it's that one which has to fit. `scene.base_done` clears the rock away before each door that leads outside.
+
 Reavers come of pirate clans (`procibattle.clans`, `u.clans`), each with a home in some lawless system, and every ship
 of theirs you shoot down is one fewer. A clan begins with 50 small ships and makes good 5 that it has lost in a week
 (70 minutes). Left alone it grows on what it robs: an asteroid base, 100 ships and 10 a week; a large dock, 200 and 20;
