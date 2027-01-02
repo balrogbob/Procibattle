@@ -185,7 +185,8 @@ def test_every_kind_and_its_line():
         elif name == "torus":
             b.torus(at, (1, 0.2, 1.4), "oak", arc=200)
         else:
-            b.add(name, at, (1, 1.2, 0.5), "oak", "slate" if name in joinery.TRIMMED else None, turn=30, name="n 1")
+            size = (2.4, 5, 2.4) if name in joinery.hullparts.NAMES else (1, 1.2, 0.5)
+            b.add(name, at, size, "oak", "slate" if name in joinery.TRIMMED else None, turn=30, name="n 1")
     for kind in joinery.DOORS:
         b.door((0, 0, 5), (0.9, 2, 0.2), "oak", kind=kind)
     for kind in joinery.WINDOWS:

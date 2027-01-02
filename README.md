@@ -932,6 +932,11 @@ open("cottage.py", "w").write(b.text())
 
 - **Parts.** Floors, walls, columns and rails; doors (plain, panelled, glazed, double, or just an opening or an arch), windows
   (plain, arched, round) and roofs (flat, shed, gable, hip, arched, dome, cone).
+- **Ships and bases.** `b.chamber`, `b.corridor`, `b.airlock`, `b.hatch`, `b.crawlway`, `b.shaft` and `b.lift` are hollow and
+  hold air (`hullparts`): they open into each other where they meet, and are shut everywhere else. `b.hangar` is a big
+  door for ships (`kind="shielded"`: a field keeps the air in while it's open) and `b.porthole` a window, `"round"`,
+  `"wide"` or a whole `"wall"` of glass. `b.bulkhead` and `b.plating` are walls for inside and outside, and there's a `helm`, `console`, `screen`, `seat`, `sleeper`, `bunk` and
+  `locker` to put in. All of them go together with the rest: a house can stand in a hull.
 - **Primitives.** Box, wedge, pyramid, can, ball, dome, torus, tube, prism, stairs, and a slab of any outline. `break_up(i)`
   turns a part into the primitives it's made of. `kit("city/bench", at)` stands any of the kits' models in it.
 - **Cutting and joining.** `how=` is `"add"`, `"cut"`, `"join"` or `"common"`. `csg` works with the exact flat sides, so
@@ -4164,6 +4169,15 @@ turrets, missiles, shields, docking, gates, asteroids to mine, cargo adrift, wre
 autopilot (`sc.auto = ("dock", place)`) that goes through as many gates as it needs. It steps the universe too. A battle
 of 26 ships takes about 3 ms a step. Draw it with `procibattle.hifi`: the stations are the same size and shape.
 
+Docks bring ships in themselves (`procibattle.berthing`). Once yours is through a hangar's mouth, `sc.tow` is set and the
+dock flies it: to its pad (`sc.berth` says whose), a turn at a steady rate to face the way out, and down. Ships too big
+for a hangar are laid alongside an arm. `sc.leave(led=True)` lifts it and sends it out the same way. Listen for the events
+`("tow", place, out)`, `("docked", place)` and `("cast", place)`.
+
+Off the ground of a planet `sc.lift_off()` does as much (`procibattle.liftoff`): the engines wind up, she rises and lifts
+her nose, and hangs there, yours; or you have her as soon as she's clear of the ground, if somebody moves the controls.
+`sc.rising` is set meanwhile, and the events are `("rising", body)` and `("aloft", body)`.
+
 **Friends** can be in one galaxy, each with a program of their own. `procibattle.convoy` keeps the programs' Universes
 the same: `Convoy(u, seat, seats, names, send, clock)`, made before the Scene, sends small messages (plain data for JSON)
 through a `send(msg, to, key)` of yours, and takes what the others sent in `hear(seat, msg)`. The first seat's program
@@ -4621,6 +4635,61 @@ If your player has hands, `land.touch(mob)`, `land.hold(mob)`, `land.drag(mob, p
 same on a `Deck`) say what comes of them: people turn round, shy creatures run and bold ones don't take it kindly; small
 ones can be picked up and thrown (they land on their feet), and the rest are held for a moment by an arm or a leg, and
 don't shoot meanwhile (`procibattle.touching`).
+
+And if there's a blade in those hands, give `land.ward` (or a `Melee`'s) a function of where a shot was and is that says
+`"block"`, `"parry"` or `None`. Shots at you can then be seen coming (`land.incoming`) instead of being there at once: a
+block stops one, a parry sends it back to whoever fired it, and you can step aside (`procibattle.warding`).
+
+Asteroids can be dug into (`procibattle.rockwork`): `scene.dig_rock(rock, place, 1.3)` takes a bite out of one and says what
+ore was in it, `scene.lodes_of(rock)` is what a scan finds, and shots and mining beams leave their marks. What's dug is a
+fine grid with a smooth skin, the rest stays the mesh it was, and what's saved is the bites. `scene.work_on(rock)` has it
+all for a renderer: `skin()`, and `arrays(chunk)` for each of `stale`.
+
+So can planets (`procibattle.groundwork`): `land.bite(place)` takes a bite out of the ground and gives what came of it
+(`{"stone": 2, "gold": 1}`) or says why not: nobody digs under a town's feet or lets the sea in. Pits, shafts and tunnels are
+places like any other: you, creatures, shots and eyes find their floors, walls and roofs, `land.covered()` says whether
+there's rock over you (then there's no weather), and `land.hall()` and `land.room()` cut rooms in it, as `land.found()` does
+for a base begun under a hill. Only the numbers of what was dug are kept (`land.dug()`), and shared with friends; the ground
+comes out of them the same for everybody. Each planet has three sorts of ore of its own (`groundwork.ores_of(kind, seed)`), in
+rocks on its face and deeper down in richer lumps: copper, nickel, titanium, gold and gemstones among them. Close to, it's
+half-metre cells made into a smooth skin, block by block (`Delf.arrays`), and beyond them the ground as it always was.
+`worldground.Ground` has canyons as well as mountain ranges: `ground.canyon(d)` is how much a place is in one.
+
+Bases can be built on them and inside (`procibattle.hideout`): `scene.found_base(rock, place, turn)` starts one for five
+tonnes of construction supplies, `base.building` takes the same parts as any `joinery` building, and
+`scene.base_done(rock)` digs out what it needs. `base.air` knows which rooms hold air and how much: an open hatch or
+hangar door lets it out into space, and the pumps fill a room again once it's shut. A base is saved with its rock, and
+friends are told of it.
+
+A base can have a station (`procibattle.anchorage`). `scene.anchor(rock, "dock", foot)` begins a large dock on a neck that
+stands on the rock (`"capital"` on a bigger rock: that one holds cruisers, carriers and dreadnoughts). Ships of every size
+lie at the ends of its arms. Once it's finished it's a station like any other: a market, people, and something to storm.
+More parts join on to it, and to each other: `u.free_slots(station, "factory")` says where there's room, and
+`u.join(station, "factory", slot)` begins one, of a factory, refinery, shipyard, solar panels, stores, quarters, turrets
+and more docks. They're built bit by bit out of the station's stores and the holds of your ships that are near.
+`scene.step_off()` takes you down to the base in your suit, and `scene.back_up(station)` up again.
+`hifi.anchors.make(part, style)` has the models, and `hifi.anchors.deck(style, seed, parts)` its halls, with a room for
+each kind of part.
+
+Ships of small and medium size can stand on the big ones, from 200 metres across (`procibattle.perching`).
+`scene.alight(rock)` has the ship find somewhere flat, stop over it, turn upright and let herself down; flown down by hand,
+gently, she stands just as well. `scene.perched` is the rock she's on, and pushing up lifts her off. Those rocks have a
+faint pull of their own, `perching.pull_of(rock)`, for whoever walks about on them.
+
+They can also come into a base by its hangar doors (`procibattle.hangaring`), on a rock of any size. `scene.may_house()`
+gives a plan for the nearest door she fits through, or says why none will do, and `scene.house(plan)` has her brought in:
+the door opens, she goes in nose first, is turned to face the way out if there's room for it, and is let down. Flown in by
+hand through an open door, she's taken over from there. Pushing up, or `scene.unhouse()`, sends her out again, and the door
+shuts behind her. Shut doors and a base's walls are solid to her. Set `ship.girth = (half width, top)` from the hull you
+draw, so that it's that one which has to fit. `scene.base_done` clears the rock away before each door that leads outside.
+
+Reavers come of pirate clans (`procibattle.clans`, `u.clans`), each with a home in some lawless system, and every ship
+of theirs you shoot down is one fewer. A clan begins with 50 small ships and makes good 5 that it has lost in a week
+(70 minutes). Left alone it grows on what it robs: an asteroid base, 100 ships and 10 a week; a large dock, 200 and 20;
+a factory, 400 and 40; and at last a shipyard, with 800 ships that are replaced as fast as there's loot to make them of.
+Their bases are asteroid stations with rooms dug in the rock, and send out what they have when they're fought. Shoot one
+to bits, or take it with marines, and the clan is a small one again. With no ship left it's gone: there's a bounty, or
+its base if it had one, `u.take_reward(i, "bounty")` or `"base"`.
 
 What you carry and build is saved with the universe. `outland.Deck` puts people in a `hifi` interior and walks you among
 them: a station's concourse, a shop, a bar, or your own ship with her crew at their places (`crew=ship.crew`). `procibattle.hifi.afield` has the models: every base piece, the landmarks, a

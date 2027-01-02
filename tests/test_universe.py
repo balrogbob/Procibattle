@@ -201,7 +201,7 @@ def fly(sc, seconds, dt=1 / 30, **more):
     for _ in range(int(seconds / dt)):
         sc.step(dt, **more)
         out += sc.take()
-        if not sc.auto and not more:
+        if not sc.auto and sc.tow is None and not more:  # (a dock has the helm at the last)
             break
     return out
 

@@ -98,12 +98,33 @@ def same(net, *skip):
     return out
 
 
+def stale(net, seconds=4.0):
+    """What differs between the galaxies and isn't only on its way: the host hasn't had it so for a while."""
+    a, had = net.cs[0], {}
+    for _ in range(int(seconds / 0.25)):
+        for k in a._keys():
+            for f, (v, _) in (a._fields(k) or {}).items():
+                had.setdefault((k, f), []).append(v)
+        net.run(0.25, dt=0.25)
+    out = []
+    for e in same(net):
+        k, f = e[0], e[1]
+        if len(e) < 4 or f in ("t0", "t1"):
+            continue
+        before, w = had.get((k, f), []), e[3]
+        if w in before or isinstance(w, (int, float)) and before and min(before) <= w <= max(before):
+            continue
+        out.append(e)
+    return out
+
+
 def test_one_galaxy():
     net = Net(quiet=False)
     net.run(400, dt=0.25)
     assert net.us[0].time == pytest.approx(1000, abs=1) and net.us[1].time == pytest.approx(1000, abs=1)
-    bad = [e for e in same(net) if e[1] not in ("t0", "t1")]
-    assert len(bad) < 12, bad[:20]  # (what's on its way)
+    bad = stale(net)                                     # (everybody works out the trade themselves, between being told)
+    assert not [e for e in bad if not e[1].startswith("stock")] and len(bad) < 40, bad[:20]
+    assert not [e for e in same(net) if e[1] == "missing"][3:]
     assert net.size / 400 < 9000  # (bytes a second)
     a, b = net.us
     where = [math.dist(a.where(x), b.where(b.agents[i])) for i, x in a.agents.items() if i in b.agents]
