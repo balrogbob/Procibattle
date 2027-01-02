@@ -14,8 +14,8 @@ air, hangars with their doors (hangaring), ships that land on it (perching), fri
 holds air holds the water out, and a hangar door's field does both; through an open hatch the water comes in, and is
 pumped out again once that's shut.
 
-Events: ("moored", name), ("held", name, whether), ("sunk", name: it's where it was sent). Standard library only, but for
-what's built, and what the sea floor is asked."""
+Events: ("moored", name), ("pylons", name, whether), ("sunk", name: it's where it was sent). Standard library only, but
+for what's built, and what the sea floor is asked."""
 import math
 
 from . import deepspace as ds, hangaring, hideout
@@ -153,6 +153,11 @@ def den(name="deep", ship=(8.0, 4.0, 3.0, 9.0)):
     b.chamber((0, 0, 0), (x, y, z), "hull", "inside")
     b.hangar((0, 0.2, z / 2 - 0.1), (door[0], door[1], 0.6), "hull", "steel", kind="shielded")
     b.hatch((0, 0.2, -z / 2), (1.2, 2.1, 0.5), "inside", "steel")
+    for e in (-1, 1):
+        b.porthole((e * (x / 2), 1.6, 0), (min(6.0, z * 0.3), 1.6, 0.3), "glass", "inside", turn=90, kind="wide")
+        for u in (-1, 1):                                # (lights, to find it by)
+            b.can((e * (x / 2 - 0.5), y, u * (z / 2 - 0.5)), (0.4, 0.5, 0.4), "lamp")
+        b.can((e * (door[0] / 2 + 0.6), 0.2, z / 2 + 0.25), (0.3, 1.2, 0.3), "lamp")
     c = -z / 2 - 3
     b.chamber((0, 0, c), (8, 3, 6), "hull", "inside")
     b.airlock((5.7, 0, c), (3.4, 2.8, 2.4), "hull", "inside")
@@ -206,20 +211,27 @@ class Seaholds:
         bed, out, mid = self.work_on(k), [], [(a + c) / 2 for a, c in zip(lo, hi)]
         sure = True
         long = [(c - a) / 2 for a, c in zip(lo, hi)]
+        some = []                                        # (where there's something to be under)
+        for i in range(-6, 7):
+            for j in range(-6, 7):
+                x, z = mid[0] + long[0] * i * 0.143, mid[2] + long[2] * j * 0.143
+                hit = b.building.ray((x, lo[1] - 1.0, z), (0.0, 1.0, 0.0), hi[1] - lo[1] + 2.0)
+                if hit is not None:
+                    some.append((x, z, lo[1] - 1.0 + float(hit[0]) + 0.05))
+        if not some:
+            return (), True
         ends = lambda n: (-1, 0, 1) if long[n] > 40 else (-1, 1)         # noqa: E731
         for u in ends(0):
             for v in ends(2):
                 if u == 0 == v:
                     continue
-                for share in (0.86, 0.7, 0.5, 0.3, 0.1):  # (under something that's there)
-                    x, z = mid[0] + u * long[0] * share, mid[2] + v * long[2] * share
-                    hit = b.building.ray((x, lo[1] - 1.0, z), (0.0, 1.0, 0.0), hi[1] - lo[1] + 2.0)
-                    if hit is not None:
-                        foot = bed.floor(x, z)
-                        sure &= foot > -1e7
-                        if foot > -1e7 and foot < lo[1] and all(math.hypot(x - o[0], z - o[1]) > 4 for o in out):
-                            out.append((x, z, foot, lo[1] - 1.0 + float(hit[0]) + 0.05))
-                        break
+                x, z, top = max(some, key=lambda s: (s[0] - mid[0]) / long[0] * u + (s[1] - mid[2]) / long[2] * v -
+                                0.3 * (not u) * abs(s[0] - mid[0]) / long[0] -
+                                0.3 * (not v) * abs(s[1] - mid[2]) / long[2])
+                foot = bed.floor(x, z)
+                sure &= foot > -1e7
+                if -1e7 < foot < lo[1] and all(math.hypot(x - o[0], z - o[1]) > 4 for o in out):
+                    out.append((x, z, foot, top))
         return tuple(out), True if sure else None
 
     # ------------------------------------------------------------------ a new one
@@ -365,7 +377,7 @@ class Seaholds:
         k.kept["held"] = bool(on)
         self._shaped(k)
         self.send_base(k.key)
-        self.events.append(("held", self.base_on(k).name, bool(on)))
+        self.events.append(("pylons", self.base_on(k).name, bool(on)))
         return True
 
     def depths(self, k):

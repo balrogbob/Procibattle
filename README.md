@@ -4661,6 +4661,15 @@ tonnes of construction supplies, `base.building` takes the same parts as any `jo
 hangar door lets it out into space, and the pumps fill a room again once it's shut. A base is saved with its rock, and
 friends are told of it.
 
+Bases can be at sea too (`procibattle.seaholds`). From a ship over or in one, `scene.may_moor(kind)` says why not, and
+`scene.moor(kind)` begins one before her: `"floating"`, with a deck and a cabin; `"deep"`, at the depth she's at; or
+`"floor"`, on the sea floor. The last two have a hangar with a field in its door, which keeps the water out. What it gives
+is a `Mooring`: a rock that isn't there, in `scene.moorings`, so everything here that takes a rock takes one, and it goes
+round with its planet. `scene.hold(mooring)` puts pylons under it (`mooring.legs`) where the floor's within 400 metres,
+and `scene.sink(mooring, height)` sends one that isn't held to another depth. Rooms open to the sea flood as others lose
+their air, and `scene.dry` is whether there's no water about you, however deep you are. `scene.ground(body, way)` has to
+give the sea's height, as it does for ships that fly under water.
+
 A base can have a station (`procibattle.anchorage`). `scene.anchor(rock, "dock", foot)` begins a large dock on a neck that
 stands on the rock (`"capital"` on a bigger rock: that one holds cruisers, carriers and dreadnoughts). Ships of every size
 lie at the ends of its arms. Once it's finished it's a station like any other: a market, people, and something to storm.
